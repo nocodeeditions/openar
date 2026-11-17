@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.2 — 2026-11-17
+
+Corrections issues de l'audit de l'interface et des formats (import réel de chaque format dans l'éditeur en ligne).
+
+- **Import qui écrasait un fichier** : le contrôle des noms ne regardait que le fichier principal de chaque média.
+  Importer `clip.mov` seul remplaçait la version iPhone d'une vidéo `clip`. Il compte maintenant aussi les versions
+  iPhone (`alt`) et les suivis d'image (`target`) : le nouveau fichier devient `clip-2.mov` (`Editor.takenFiles()`).
+- **glTF en plusieurs fichiers** (export Blender : `.gltf` + `.bin` + textures) : s'ils sont importés ensemble, le
+  `.bin` et les textures sont intégrés au `.gltf` (adresses `data:`, `embedGltf()` dans `media-import.ts`) et ne
+  deviennent pas des objets à part. Un fichier manquant : le `.gltf` n'est pas importé et le message dit lequel.
+  `.bin` accepté par le sélecteur de fichiers.
+- **Vidéo illisible** (ProRes) : plus importée (elle restait un cube en fil de fer), message avec la marche à suivre.
+- **Paire .mp4 + .mov** du même nom : le .mp4 est la version principale, le .mov la version iPhone (c'était l'inverse).
+- **Vidéos invisibles en mode Modifier** tant que l'aperçu n'avait pas été lancé : la texture reçoit la première
+  image dès le chargement (`VideoTexture.needsUpdate`) et après chaque retour au début.
+- **Objet qui ne s'affiche pas** : cube rouge en fil de fer, message une fois, icône d'alerte dans les calques et
+  raison dans les propriétés (`NodeView.error` → `Editor.setNodeInfo()` / `nodeInfo()`, nouveau `infoVersion`).
+- **Noms identiques** : calques avec type et format sous le nom (« vidéo webm + mov », « animation gif »), sons et
+  images dans les menus avec leur format (« son · mp3 »), fichier rappelé sous le nom de l'objet
+  (`src/core/asset-label.ts`). Les GIF/WebP convertis gardent leur format dans le nom de planche (`anim.gif.sheet.png`).
+- **Section « Animation du modèle »** masquée pour un modèle sans animation ; nombre d'animations affiché s'il y en a
+  plusieurs.
+- **Actions sans fin** : la pastille affiche « ∞ » (ou « × 3 ») ; avertissement quand des actions placées après une
+  action sans fin ne démarreront jamais.
+- **Raccourcis clavier** : bouton clavier dans la barre du haut (ordinateur) et touche `?` ; fenêtre listant tous les
+  raccourcis (⌘ sur Mac, Ctrl ailleurs).
+- **Bandeau « Nouvelle version disponible »** : bouton « Plus tard » (il cachait le bas du panneau Comportements).
+- **Vérifié** (en ligne, Chrome, 1440 px et 375 px) : import `clip.webm`+`clip.mov` puis `clip.mov` seul → `clip-2.mov`,
+  rien d'écrasé ; `.gltf`+`.bin` → modèle affiché, `.gltf` seul → refusé avec message ; ProRes refusé ; paire mp4/mov
+  dans le bon ordre ; vidéo MP4 visible en mode Modifier sans aperçu ; .glb abîmé → message, alerte dans les calques et
+  les propriétés ; section animation selon le modèle ; « ∞ » et avertissement ; aide `?` ; sans débordement à 375 px.
+  **Non vérifié** : `npm run check` (pas de copie locale du dépôt) ; bouton « Plus tard » (bandeau non provoqué).
+- Retiré de l'audit : « une action après Faire tourner ne démarre pas » était une erreur de test (Faire tourner joue
+  une fois par défaut ; le son suivant part bien après 2 s).
+
 ## 0.4.1 — 2026-11-17
 
 Retouches de l'interface demandées par Rudy.
