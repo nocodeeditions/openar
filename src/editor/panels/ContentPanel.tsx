@@ -1,0 +1,79 @@
+// Panneau « Contenu » : import de fichiers et formes de départ.
+
+import { Box, Circle, Cone, Cylinder, Disc, Pyramid, Torus, Type, Upload } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } from "../../core/model.ts";
+import { type Editor, freeSpot, IMPORT_ACCEPT } from "../state.ts";
+
+const SHAPE_ICON: Record<Shape, ReactNode> = {
+  Cube: <Box />,
+  Sphere: <Circle />,
+  Cylinder: <Cylinder />,
+  Cone: <Cone />,
+  Torus: <Torus />,
+  Pyramid: <Pyramid />,
+  Disc: <Disc />,
+};
+
+export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const addShape = (shape: Shape) => {
+    let id = 0;
+    ed.update((p, scene) => {
+      const n = makeNode(p, { Shape: shape }, SHAPE_LABEL[shape], freeSpot(scene), SHAPE_COLOR[shape]);
+      scene.nodes.push(n);
+      id = n.id;
+    });
+    ed.select(id);
+  };
+  const addText = () => {
+    let id = 0;
+    ed.update((p, scene) => {
+      const spot = freeSpot(scene);
+      const n = makeNode(p, { Text: { text: "Bonjour !" } }, "Texte", [spot[0], 0.35, spot[2]], [255, 255, 255]);
+      scene.nodes.push(n);
+      id = n.id;
+    });
+    ed.select(id);
+  };
+  return (
+    <div className="panel-scroll">
+      <button type="button" className="btn btn--primary btn--block" onClick={() => input.current?.click()}>
+        <Upload size={18} /> Importer des fichiers…
+      </button>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        hidden
+        accept={IMPORT_ACCEPT}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (files.length) onImport(files);
+        }}
+      />
+      <p className="muted small">
+        Modèles .glb/.gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg, ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.
+      </p>
+      <p className="muted small">Vidéo à fond transparent : importez ensemble la version WebM (Android, ordinateur) et la version .mov HEVC (iPhone) sous le même nom.</p>
+      <h3 className="section-title">Formes de départ</h3>
+      <div className="tiles">
+        {SHAPES.map((s) => (
+          <button key={s} type="button" className="tile" onClick={() => addShape(s)}>
+            <span className="tile__icon" style={{ color: `rgb(${SHAPE_COLOR[s].join(",")})` }}>
+              {SHAPE_ICON[s]}
+            </span>
+            <span>{SHAPE_LABEL[s]}</span>
+          </button>
+        ))}
+        <button type="button" className="tile" onClick={addText}>
+          <span className="tile__icon">
+            <Type />
+          </span>
+          <span>Texte</span>
+        </button>
+      </div>
+    </div>
+  );
+}

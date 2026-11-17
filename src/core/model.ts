@@ -1,0 +1,558 @@
+// Données d'un projet : scènes, objets, fichiers importés et comportements (déclencheur → actions).
+// Enregistré en `project.json` dans le dossier du projet, à côté d'un dossier `assets/`.
+// La forme JSON est celle de la version Rust (Studio AR, format "studio-ar/1") : les projets
+// existants s'ouvrent tels quels. Les noms de champs restent donc en snake_case.
+
+export const FORMAT = "ar/1";
+const LEGACY_FORMATS = ["studio-ar/1"];
+
+/** Largeur par défaut d'une image repère imprimée (A4 en largeur ≈ 21 cm). */
+export const DEFAULT_ANCHOR_SIZE = 0.2;
+
+/** Taille (en mètres) dans laquelle sont ajustés les modèles importés et les formes de départ. */
+export const FIT_SIZE = 0.3;
+
+export type Vec3 = [number, number, number];
+export type Rgb = [number, number, number];
+
+export type AnchorKind = "Horizontal" | "Vertical" | "Image" | "Geo";
+export const ANCHORS: readonly AnchorKind[] = ["Horizontal", "Vertical", "Image", "Geo"];
+export const ANCHOR_LABEL: Record<AnchorKind, string> = {
+  Horizontal: "Surface horizontale",
+  Vertical: "Surface verticale",
+  Image: "Image",
+  Geo: "Géolocalisation",
+};
+
+export type Shape = "Cube" | "Sphere" | "Cylinder" | "Cone" | "Torus" | "Pyramid" | "Disc";
+export const SHAPES: readonly Shape[] = ["Cube", "Sphere", "Cylinder", "Cone", "Torus", "Pyramid", "Disc"];
+export const SHAPE_LABEL: Record<Shape, string> = {
+  Cube: "Cube",
+  Sphere: "Sphère",
+  Cylinder: "Cylindre",
+  Cone: "Cône",
+  Torus: "Anneau",
+  Pyramid: "Pyramide",
+  Disc: "Disque",
+};
+export const SHAPE_COLOR: Record<Shape, Rgb> = {
+  Cube: [235, 180, 52],
+  Sphere: [64, 140, 230],
+  Cylinder: [70, 170, 90],
+  Cone: [235, 110, 60],
+  Torus: [220, 80, 120],
+  Pyramid: [150, 100, 220],
+  Disc: [200, 200, 205],
+};
+
+export type AssetKind = "Model" | "Image" | "Audio" | "Video" | "Sequence";
+export const ASSET_KINDS: readonly AssetKind[] = ["Model", "Image", "Audio", "Video", "Sequence"];
+
+/** Planche d'images d'une animation (GIF/WebP convertis à l'import) : images rangées en grille, de gauche à droite puis de haut en bas. */
+export interface SpriteSheet {
+  cols: number;
+  rows: number;
+  frames: number;
+  /** Durée de chaque image en millisecondes. */
+  delays: number[];
+  /** Taille d'une image en pixels (sert au rapport largeur/hauteur). */
+  width: number;
+  height: number;
+}
+
+export interface Asset {
+  id: number;
+  name: string;
+  /** Nom du fichier dans le dossier `assets/` du projet. */
+  file: string;
+  kind: AssetKind;
+  /** Vidéo : seconde version pour Safari/iPhone (HEVC avec transparence, .mov/.mp4). */
+  alt?: string;
+  /** Suite d'images : description de la planche. */
+  sheet?: SpriteSheet;
+  /** Image repère : fichier de suivi compilé (.mind, MindAR) à partir de cette image. */
+  target?: string;
+}
+
+export type NodeKind =
+  | { Shape: Shape }
+  | { Model: { asset: number } }
+  | { Image: { asset: number } }
+  | { Video: { asset: number } }
+  | { Sequence: { asset: number } }
+  | { Text: { text: string } };
+
+/** Lecture des médias animés (vidéo, suite d'images, animation d'un modèle). */
+export interface MediaSettings {
+  /** Démarre dès l'ouverture de la scène. */
+  autoplay: boolean;
+  loop: boolean;
+  /** Vidéo : avec le son (le navigateur exige alors un geste du visiteur, fait au bouton « Démarrer »). */
+  sound: boolean;
+}
+
+export const defaultMedia = (): MediaSettings => ({ autoplay: true, loop: true, sound: false });
+
+export interface SceneNode {
+  id: number;
+  name: string;
+  kind: NodeKind;
+  /** Position en mètres (Y vers le haut, l'ancrage est l'origine). */
+  pos: Vec3;
+  /** Rotation en degrés (ordre XYZ). */
+  rot: Vec3;
+  scale: Vec3;
+  color: Rgb;
+  visible: boolean;
+  cast_shadows: boolean;
+  locked: boolean;
+  media: MediaSettings;
+}
+
+export type TriggerKind = "Start" | "Tap" | "ProximityEnter" | "ProximityExit";
+export const TRIGGERS: readonly TriggerKind[] = ["Start", "Tap", "ProximityEnter", "ProximityExit"];
+export const TRIGGER_LABEL: Record<TriggerKind, string> = {
+  Start: "Début",
+  Tap: "Appuyer",
+  ProximityEnter: "Entrer dans la zone de proximité",
+  ProximityExit: "Sortir de la zone de proximité",
+};
+
+export interface Trigger {
+  kind: TriggerKind;
+  /** Objet écouté (appui, proximité). 0 = l'objet du comportement. */
+  target: number;
+  /** Distance de proximité en mètres. */
+  distance: number;
+  /** « Autoriser le redéclenchement ». */
+  restart: boolean;
+  /** « Ignorer si masqué ». */
+  bypass_if_hidden: boolean;
+}
+
+export type ActionKind =
+  | "Move"
+  | "Rotate"
+  | "Scale"
+  | "Spin"
+  | "Bounce"
+  | "Orbit"
+  | "Show"
+  | "Hide"
+  | "Wait"
+  | "MoveTo"
+  | "Follow"
+  | "Aim"
+  | "PlayAudio"
+  | "PlayAnimation"
+  | "OpenUrl"
+  | "ChangeScene";
+export const ACTIONS: readonly ActionKind[] = [
+  "Move",
+  "Rotate",
+  "Scale",
+  "Spin",
+  "Bounce",
+  "Orbit",
+  "Show",
+  "Hide",
+  "Wait",
+  "MoveTo",
+  "Follow",
+  "Aim",
+  "PlayAudio",
+  "PlayAnimation",
+  "OpenUrl",
+  "ChangeScene",
+];
+export const ACTION_LABEL: Record<ActionKind, string> = {
+  Move: "Déplacer",
+  Rotate: "Rotation",
+  Scale: "Redimensionner",
+  Spin: "Faire tourner",
+  Bounce: "Rebond",
+  Orbit: "Orbite",
+  Show: "Afficher",
+  Hide: "Masquer",
+  Wait: "Attendre",
+  MoveTo: "Déplacer vers",
+  Follow: "Suivre",
+  Aim: "Viser",
+  PlayAudio: "Lire le son",
+  PlayAnimation: "Lire l'animation",
+  OpenUrl: "Ouvrir l'URL",
+  ChangeScene: "Changer la scène",
+};
+/** Actions immédiates (pas de durée). */
+export const INSTANT_ACTIONS: ReadonlySet<ActionKind> = new Set(["PlayAudio", "PlayAnimation", "OpenUrl", "ChangeScene"]);
+/** Actions qui se répètent (nombre de lectures). */
+export const COUNTED_ACTIONS: ReadonlySet<ActionKind> = new Set(["Move", "Rotate", "Scale", "Spin", "Bounce", "Orbit"]);
+
+export type Easing = "Linear" | "EaseIn" | "EaseOut" | "EaseInOut";
+export const EASINGS: readonly Easing[] = ["Linear", "EaseIn", "EaseOut", "EaseInOut"];
+export const EASING_LABEL: Record<Easing, string> = {
+  Linear: "Linéaire",
+  EaseIn: "Progressif",
+  EaseOut: "Dégressif",
+  EaseInOut: "Lissage entrée-sortie",
+};
+
+export type Effect = "None" | "Fade" | "Scale" | "FadeAndScale";
+export const EFFECTS: readonly Effect[] = ["None", "Fade", "Scale", "FadeAndScale"];
+export const EFFECT_LABEL: Record<Effect, string> = {
+  None: "Sans",
+  Fade: "Fondu",
+  Scale: "Mise à l'échelle",
+  FadeAndScale: "Fondu et mise à l'échelle",
+};
+
+export type Axis = "X" | "Y" | "Z";
+export const AXES: readonly Axis[] = ["X", "Y", "Z"];
+
+export interface Action {
+  kind: ActionKind;
+  /** Objet animé. 0 = l'objet du comportement. */
+  subject: number;
+  /** Secondes. */
+  duration: number;
+  /** Secondes avant le départ. */
+  delay: number;
+  easing: Easing;
+  /** Nombre de lectures ; 0 = infini. */
+  count: number;
+  /** « Va-et-vient » : aller et retour dans une même lecture. */
+  back_and_forth: boolean;
+  /** Démarre avec l'action précédente au lieu d'après. */
+  with_previous: boolean;
+  /** Déplacer : décalage en cm. Rotation : tangage/lacet/roulis en degrés. */
+  vec: Vec3;
+  /** Redimensionner : multiplicateur. Rebond : hauteur en cm. Déplacer vers/Suivre : distance gardée en cm. Son : volume 0..1. */
+  amount: number;
+  /** Rebond : nombre de rebonds. */
+  rebounds: number;
+  axis: Axis;
+  reverse: boolean;
+  /** Cible de Déplacer vers / Suivre / Viser / Orbite ; 0 = la caméra du visiteur (ou l'ancrage pour l'orbite). */
+  target: number;
+  effect: Effect;
+  /** Viser : garder l'objet droit (« Préserver l'axe vertical »). */
+  billboard: boolean;
+  url: string;
+  asset: number;
+  scene: number;
+  /** Lire l'animation : numéro de l'animation du modèle (0 = la première) ; sans effet pour une vidéo ou une suite d'images. */
+  clip: number;
+}
+
+export interface Behavior {
+  id: number;
+  name: string;
+  /** Objet auquel appartient le comportement. */
+  owner: number;
+  enabled: boolean;
+  trigger: Trigger;
+  actions: Action[];
+  /** Nombre de lectures de toute la séquence ; 0 = infini (« Reproduire »). */
+  repeat: number;
+}
+
+export interface Scene {
+  id: number;
+  name: string;
+  anchor: AnchorKind;
+  /** Ancrage image : id du fichier de l'image repère. */
+  anchor_image: number;
+  /** Ancrage image : largeur réelle de l'image imprimée, en mètres. */
+  anchor_size: number;
+  /** Ancrage géolocalisé : latitude, longitude. */
+  geo: [number, number];
+  nodes: SceneNode[];
+  behaviors: Behavior[];
+}
+
+export interface PublishSettings {
+  /** Adresse publique où le dossier exporté sera servi, ex. https://mon-site.fr/ar/projet/ */
+  base_url: string;
+}
+
+export interface Project {
+  format: string;
+  name: string;
+  scenes: Scene[];
+  assets: Asset[];
+  next_id: number;
+  publish: PublishSettings;
+}
+
+/** Valeurs de départ d'une nouvelle action. */
+export function newAction(kind: ActionKind): Action {
+  const a: Action = {
+    kind,
+    subject: 0,
+    duration: 1,
+    delay: 0,
+    easing: "EaseInOut",
+    count: 1,
+    back_and_forth: false,
+    with_previous: false,
+    vec: [0, 0, 0],
+    amount: 1,
+    rebounds: 3,
+    axis: "Y",
+    reverse: false,
+    target: 0,
+    effect: "Fade",
+    billboard: true,
+    url: "",
+    asset: 0,
+    scene: 0,
+    clip: 0,
+  };
+  switch (kind) {
+    case "Move":
+      a.vec = [0, 20, 0];
+      break;
+    case "Rotate":
+      a.vec = [0, 90, 0];
+      break;
+    case "Scale":
+      a.amount = 1.5;
+      break;
+    case "Spin":
+      a.easing = "Linear";
+      a.duration = 2;
+      break;
+    case "Bounce":
+      a.amount = 20;
+      a.easing = "Linear";
+      break;
+    case "Orbit":
+      a.duration = 4;
+      a.easing = "Linear";
+      break;
+    case "Show":
+    case "Hide":
+    case "Aim":
+      a.duration = 0.5;
+      break;
+    case "MoveTo":
+      a.amount = 10;
+      a.duration = 2;
+      break;
+    case "Follow":
+      a.amount = 30;
+      a.duration = 5;
+      break;
+    case "OpenUrl":
+      a.url = "https://";
+      break;
+    default:
+      break;
+  }
+  return a;
+}
+
+export function newTrigger(kind: TriggerKind): Trigger {
+  return { kind, target: 0, distance: 1, restart: kind !== "Start", bypass_if_hidden: false };
+}
+
+export function newProject(name: string, anchor: AnchorKind = "Horizontal"): Project {
+  return {
+    format: FORMAT,
+    name,
+    scenes: [{ id: 1, name: "Scène 1", anchor, anchor_image: 0, anchor_size: DEFAULT_ANCHOR_SIZE, geo: [48.8584, 2.2945], nodes: [], behaviors: [] }],
+    assets: [],
+    next_id: 2,
+    publish: { base_url: "" },
+  };
+}
+
+export function newId(p: Project): number {
+  const id = p.next_id;
+  p.next_id += 1;
+  return id;
+}
+
+export function makeNode(p: Project, kind: NodeKind, name: string, pos: Vec3, color: Rgb): SceneNode {
+  return { id: newId(p), name, kind, pos, rot: [0, 0, 0], scale: [1, 1, 1], color, visible: true, cast_shadows: true, locked: false, media: defaultMedia() };
+}
+
+export function findAsset(p: Project, id: number): Asset | undefined {
+  return p.assets.find((a) => a.id === id);
+}
+
+export function nodeAssetId(k: NodeKind): number | null {
+  if ("Model" in k) return k.Model.asset;
+  if ("Image" in k) return k.Image.asset;
+  if ("Video" in k) return k.Video.asset;
+  if ("Sequence" in k) return k.Sequence.asset;
+  return null;
+}
+
+/** Objet dont le contenu peut s'animer (vidéo, suite d'images, modèle avec animations). */
+export function isAnimatable(k: NodeKind): boolean {
+  return "Video" in k || "Sequence" in k || "Model" in k;
+}
+
+// ---------- lecture d'un project.json (validation sans dépendance) ----------
+
+export class ProjectFormatError extends Error {}
+
+type Json = Record<string, unknown>;
+const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const num = (v: unknown, d: number): number => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const str = (v: unknown, d: string): string => (typeof v === "string" ? v : d);
+const bool = (v: unknown, d: boolean): boolean => (typeof v === "boolean" ? v : d);
+const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.find((x) => x === v) ?? d);
+const vec3 = (v: unknown, d: Vec3): Vec3 => (Array.isArray(v) && v.length === 3 ? [num(v[0], d[0]), num(v[1], d[1]), num(v[2], d[2])] : [...d]);
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+
+function parseKind(v: unknown): NodeKind {
+  if (isObj(v)) {
+    if (typeof v.Shape === "string") return { Shape: oneOf(v.Shape, SHAPES, "Cube") };
+    if (isObj(v.Model)) return { Model: { asset: num(v.Model.asset, 0) } };
+    if (isObj(v.Image)) return { Image: { asset: num(v.Image.asset, 0) } };
+    if (isObj(v.Video)) return { Video: { asset: num(v.Video.asset, 0) } };
+    if (isObj(v.Sequence)) return { Sequence: { asset: num(v.Sequence.asset, 0) } };
+    if (isObj(v.Text)) return { Text: { text: str(v.Text.text, "") } };
+  }
+  return { Shape: "Cube" };
+}
+
+function parseNode(v: unknown): SceneNode | null {
+  if (!isObj(v)) return null;
+  return {
+    id: num(v.id, 0),
+    name: str(v.name, "Objet"),
+    kind: parseKind(v.kind),
+    pos: vec3(v.pos, [0, 0, 0]),
+    rot: vec3(v.rot, [0, 0, 0]),
+    scale: vec3(v.scale, [1, 1, 1]),
+    color: vec3(v.color, [255, 255, 255]),
+    visible: bool(v.visible, true),
+    cast_shadows: bool(v.cast_shadows, true),
+    locked: bool(v.locked, false),
+    media: parseMedia(v.media),
+  };
+}
+
+function parseMedia(v: unknown): MediaSettings {
+  const d = defaultMedia();
+  if (!isObj(v)) return d;
+  return { autoplay: bool(v.autoplay, d.autoplay), loop: bool(v.loop, d.loop), sound: bool(v.sound, d.sound) };
+}
+
+function parseSheet(v: unknown): SpriteSheet | undefined {
+  if (!isObj(v)) return undefined;
+  const frames = Math.max(1, Math.round(num(v.frames, 1)));
+  const delays = arr(v.delays).map((d) => num(d, 100));
+  while (delays.length < frames) delays.push(100);
+  return { cols: Math.max(1, num(v.cols, 1)), rows: Math.max(1, num(v.rows, 1)), frames, delays: delays.slice(0, frames), width: num(v.width, 1), height: num(v.height, 1) };
+}
+
+function parseAction(v: unknown): Action | null {
+  if (!isObj(v)) return null;
+  const d = newAction(oneOf(v.kind, ACTIONS, "Wait"));
+  return {
+    kind: d.kind,
+    subject: num(v.subject, d.subject),
+    duration: num(v.duration, d.duration),
+    delay: num(v.delay, d.delay),
+    easing: oneOf(v.easing, EASINGS, d.easing),
+    count: num(v.count, d.count),
+    back_and_forth: bool(v.back_and_forth, d.back_and_forth),
+    with_previous: bool(v.with_previous, d.with_previous),
+    vec: vec3(v.vec, d.vec),
+    amount: num(v.amount, d.amount),
+    rebounds: num(v.rebounds, d.rebounds),
+    axis: oneOf(v.axis, AXES, d.axis),
+    reverse: bool(v.reverse, d.reverse),
+    target: num(v.target, d.target),
+    effect: oneOf(v.effect, EFFECTS, d.effect),
+    billboard: bool(v.billboard, d.billboard),
+    url: str(v.url, d.url),
+    asset: num(v.asset, d.asset),
+    scene: num(v.scene, d.scene),
+    clip: num(v.clip, d.clip),
+  };
+}
+
+function parseBehavior(v: unknown): Behavior | null {
+  if (!isObj(v)) return null;
+  const t = isObj(v.trigger) ? v.trigger : {};
+  const kind = oneOf(t.kind, TRIGGERS, "Start");
+  const dt = newTrigger(kind);
+  return {
+    id: num(v.id, 0),
+    name: str(v.name, "Comportement"),
+    owner: num(v.owner, 0),
+    enabled: bool(v.enabled, true),
+    trigger: {
+      kind,
+      target: num(t.target, dt.target),
+      distance: num(t.distance, dt.distance),
+      restart: bool(t.restart, dt.restart),
+      bypass_if_hidden: bool(t.bypass_if_hidden, dt.bypass_if_hidden),
+    },
+    actions: arr(v.actions).map(parseAction).filter((a): a is Action => a !== null),
+    repeat: num(v.repeat, 1),
+  };
+}
+
+function parseScene(v: unknown): Scene | null {
+  if (!isObj(v)) return null;
+  const geo = arr(v.geo);
+  return {
+    id: num(v.id, 0),
+    name: str(v.name, "Scène"),
+    anchor: oneOf(v.anchor, ANCHORS, "Horizontal"),
+    anchor_image: num(v.anchor_image, 0),
+    anchor_size: Math.min(10, Math.max(0.02, num(v.anchor_size, DEFAULT_ANCHOR_SIZE))),
+    geo: [num(geo[0], 48.8584), num(geo[1], 2.2945)],
+    nodes: arr(v.nodes).map(parseNode).filter((n): n is SceneNode => n !== null),
+    behaviors: arr(v.behaviors).map(parseBehavior).filter((b): b is Behavior => b !== null),
+  };
+}
+
+function parseAsset(v: unknown): Asset | null {
+  if (!isObj(v) || typeof v.file !== "string") return null;
+  const a: Asset = { id: num(v.id, 0), name: str(v.name, v.file), file: v.file, kind: oneOf(v.kind, ASSET_KINDS, "Model") };
+  if (typeof v.alt === "string" && v.alt) a.alt = v.alt;
+  const sheet = parseSheet(v.sheet);
+  if (sheet) a.sheet = sheet;
+  if (typeof v.target === "string" && v.target) a.target = v.target;
+  return a;
+}
+
+/** Lit un project.json (AR ou Studio AR). Les champs manquants prennent leur valeur par défaut. */
+export function parseProject(raw: unknown): Project {
+  if (!isObj(raw)) throw new ProjectFormatError("Ce fichier n'est pas un projet.");
+  const format = str(raw.format, "");
+  if (format !== FORMAT && !LEGACY_FORMATS.includes(format)) throw new ProjectFormatError(`Format de projet inconnu : « ${format || "aucun"} ».`);
+  const scenes = arr(raw.scenes).map(parseScene).filter((s): s is Scene => s !== null);
+  if (scenes.length === 0) throw new ProjectFormatError("Le projet ne contient aucune scène.");
+  const p: Project = {
+    format: FORMAT,
+    name: str(raw.name, "Projet"),
+    scenes,
+    assets: arr(raw.assets).map(parseAsset).filter((a): a is Asset => a !== null),
+    next_id: num(raw.next_id, 1),
+    publish: { base_url: isObj(raw.publish) ? str(raw.publish.base_url, "") : "" },
+  };
+  // next_id doit rester au-dessus de tous les identifiants utilisés.
+  let max = 0;
+  for (const s of p.scenes) {
+    max = Math.max(max, s.id, ...s.nodes.map((n) => n.id), ...s.behaviors.map((b) => b.id));
+  }
+  for (const a of p.assets) max = Math.max(max, a.id);
+  p.next_id = Math.max(p.next_id, max + 1);
+  return p;
+}
+
+/** Contenu de scene.json dans un export WebAR. */
+export interface SceneDocument {
+  fit_size: number;
+  project: Project;
+  /** Version Quick Look de la première scène (fichier .usdz), si elle a été exportée. */
+  quicklook?: string;
+}

@@ -1,0 +1,47 @@
+{
+  "name": "ar",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Éditeur de scènes de réalité augmentée (PWA hors ligne) avec export WebAR à héberger soi-même",
+  "scripts": {
+    "runtime": "vite build -c vite.viewer.config.ts",
+    "dev": "npm run runtime && vite",
+    "build": "npm run runtime && vite build && tsc -p server",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && tsc -p server --noEmit",
+    "test": "vitest run",
+    "check": "eslint . && npm run typecheck && vitest run",
+    "start": "node dist-server/main.js"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "idb-keyval": "6.3.0",
+    "lucide-react": "1.74.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.2",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@types/wicg-file-system-access": "2023.10.7",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.0",
+    "vite": "8.3.8",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

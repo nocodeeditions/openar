@@ -1,0 +1,286 @@
+// Panneau « Propriétés » : la scène (ancrage) ou l'objet sélectionné (position, rotation, taille, couleur).
+
+import { ArrowDownToLine, Copy, Trash } from "lucide-react";
+import { useRef, useState } from "react";
+import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, type SceneNode } from "../../core/model.ts";
+import { type Editor, useEditor } from "../state.ts";
+import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
+
+const hex = (c: readonly [number, number, number]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+const fromHex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+export function InspectorPanel({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const n = ed.selected;
+  return <div className="panel-scroll">{n ? <NodeInspector ed={ed} n={n} /> : <SceneInspector ed={ed} key={st.sceneId} />}</div>;
+}
+
+function SceneInspector({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const scene = ed.scene;
+  const nodeCount = st.project.scenes.reduce((s, x) => s + x.nodes.length, 0);
+  const behCount = st.project.scenes.reduce((s, x) => s + x.behaviors.length, 0);
+  return (
+    <>
+      <h3 className="section-title">Scène</h3>
+      <Field label="Nom">
+        <TextInput value={scene.name} maxLength={40} onChange={(v) => ed.update((_p, s) => void (s.name = v || s.name))} />
+      </Field>
+      <Field label="Ancrage" hint="Où la scène apparaît dans le monde réel.">
+        <div className="radios">
+          {ANCHORS.map((a) => (
+            <label key={a} className="radio">
+              <input type="radio" name="anchor" checked={scene.anchor === a} onChange={() => ed.update((_p, s) => void (s.anchor = a))} />
+              <span>{ANCHOR_LABEL[a]}</span>
+            </label>
+          ))}
+        </div>
+      </Field>
+      {scene.anchor === "Image" ? <ImageAnchor ed={ed} /> : null}
+      {scene.anchor === "Geo" ? (
+        <Field label="Position (latitude, longitude)" hint="Enregistrée ; la page publiée place encore la scène comme sur une surface.">
+          <div className="row">
+            <NumberInput value={scene.geo[0]} step={0.0001} digits={6} min={-90} max={90} onChange={(v) => ed.update((_p, s) => void (s.geo = [v, s.geo[1]]), "geo")} />
+            <NumberInput value={scene.geo[1]} step={0.0001} digits={6} min={-180} max={180} onChange={(v) => ed.update((_p, s) => void (s.geo = [s.geo[0], v]), "geo")} />
+          </div>
+        </Field>
+      ) : null}
+      <h3 className="section-title">Projet</h3>
+      <Field label="Nom du projet">
+        <TextInput value={st.project.name} maxLength={60} onChange={(v) => ed.update((p) => void (p.name = v || p.name))} />
+      </Field>
+      <p className="muted small">
+        {nodeCount} objet(s) · {behCount} comportement(s) · {st.project.scenes.length} scène(s) · {st.project.assets.length} fichier(s)
+      </p>
+      <p className="muted small">Sélectionnez un objet dans la vue pour modifier ses propriétés et ses comportements.</p>
+    </>
+  );
+}
+
+function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
+  const [askDelete, setAskDelete] = useState(false);
+  const edit = (fn: (x: SceneNode) => void, merge?: string) =>
+    ed.update((_p, s) => {
+      const x = s.nodes.find((y) => y.id === n.id);
+      if (x) fn(x);
+    }, merge && `${merge}:${n.id}`);
+  const usedBy = ed.scene.behaviors.filter((b) => b.owner === n.id).length;
+  return (
+    <>
+      <h3 className="section-title">Objet</h3>
+      <Field label="Nom">
+        <TextInput value={n.name} maxLength={40} onChange={(v) => edit((x) => (x.name = v || x.name))} />
+      </Field>
+      {"Text" in n.kind ? (
+        <Field label="Texte">
+          <TextInput
+            value={n.kind.Text.text}
+            maxLength={120}
+            onChange={(v) =>
+              edit((x) => {
+                if ("Text" in x.kind) x.kind.Text.text = v;
+              })
+            }
+          />
+        </Field>
+      ) : null}
+      <Field label="Position (cm)">
+        <Vec3Input value={[n.pos[0] * 100, n.pos[1] * 100, n.pos[2] * 100]} digits={1} onChange={(v) => edit((x) => (x.pos = [v[0] / 100, v[1] / 100, v[2] / 100]), "pos")} />
+      </Field>
+      <Field label="Rotation (°)">
+        <Vec3Input value={n.rot} step={5} digits={1} onChange={(v) => edit((x) => (x.rot = v), "rot")} />
+      </Field>
+      <Field label="Taille (%)">
+        <Vec3Input value={[n.scale[0] * 100, n.scale[1] * 100, n.scale[2] * 100]} step={5} digits={0} onChange={(v) => edit((x) => (x.scale = [Math.max(1, v[0]) / 100, Math.max(1, v[1]) / 100, Math.max(1, v[2]) / 100]), "scale")} />
+      </Field>
+      <Field label="Taille uniforme (%)">
+        <NumberInput
+          value={n.scale[1] * 100}
+          step={5}
+          min={1}
+          digits={0}
+          onChange={(v) =>
+            edit((x) => {
+              const k = v / 100 / Math.max(x.scale[1], 0.0001);
+              x.scale = [Math.max(0.01, x.scale[0] * k), Math.max(0.01, v / 100), Math.max(0.01, x.scale[2] * k)];
+            }, "scale")
+          }
+        />
+      </Field>
+      <Field label={"Shape" in n.kind || "Text" in n.kind ? "Couleur" : "Teinte"}>
+        <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
+      </Field>
+      {isAnimatable(n.kind) ? <MediaSection ed={ed} n={n} edit={edit} /> : null}
+      <div className="stack">
+        <Toggle label="Visible au départ" checked={n.visible} onChange={(v) => edit((x) => (x.visible = v))} />
+        <Toggle label="Projette une ombre" checked={n.cast_shadows} onChange={(v) => edit((x) => (x.cast_shadows = v))} />
+        <Toggle label="Verrouillé" checked={n.locked} onChange={(v) => edit((x) => (x.locked = v))} />
+      </div>
+      <div className="row row--wrap">
+        <button type="button" className="btn btn--ghost" onClick={() => edit((x) => (x.pos = [x.pos[0], 0, x.pos[2]]))}>
+          <ArrowDownToLine size={16} /> Poser au sol
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => duplicateNode(ed, n.id)}>
+          <Copy size={16} /> Dupliquer
+        </button>
+        <button type="button" className="btn btn--danger-ghost" onClick={() => setAskDelete(true)}>
+          <Trash size={16} /> Supprimer
+        </button>
+      </div>
+      <Confirm
+        open={askDelete}
+        title={`Supprimer « ${n.name} » ?`}
+        message={usedBy ? `Ses ${usedBy} comportement(s) seront supprimés aussi. Vous pourrez annuler.` : "Vous pourrez annuler."}
+        confirmLabel="Supprimer"
+        danger
+        onCancel={() => setAskDelete(false)}
+        onConfirm={() => {
+          setAskDelete(false);
+          deleteNode(ed, n.id);
+        }}
+      />
+    </>
+  );
+}
+
+export function duplicateNode(ed: Editor, id: number): void {
+  let copyId: number | null = null;
+  ed.update((p, s) => {
+    const n = s.nodes.find((x) => x.id === id);
+    if (!n) return;
+    const c = structuredClone(n);
+    c.id = newId(p);
+    c.name = `${n.name} copie`.slice(0, 40);
+    c.pos = [n.pos[0] + 0.1, n.pos[1], n.pos[2] + 0.1];
+    s.nodes.push(c);
+    copyId = c.id;
+    // Les comportements de l'objet sont copiés avec lui.
+    for (const b of s.behaviors.filter((x) => x.owner === id)) {
+      const cb = structuredClone(b);
+      cb.id = newId(p);
+      cb.owner = c.id;
+      s.behaviors.push(cb);
+    }
+  });
+  if (copyId !== null) ed.select(copyId);
+}
+
+export function deleteNode(ed: Editor, id: number): void {
+  ed.update((_p, s) => {
+    s.nodes = s.nodes.filter((x) => x.id !== id);
+    s.behaviors = s.behaviors.filter((b) => b.owner !== id);
+    // Les actions et déclencheurs qui visaient l'objet reviennent à « cet objet » / « la caméra ».
+    for (const b of s.behaviors) {
+      if (b.trigger.target === id) b.trigger.target = 0;
+      for (const a of b.actions) {
+        if (a.subject === id) a.subject = 0;
+        if (a.target === id) a.target = 0;
+      }
+    }
+  });
+  ed.select(null);
+}
+
+/** Lecture (vidéo, suite d'images, animation de modèle) et fichiers d'une vidéo. */
+function MediaSection({ ed, n, edit }: { ed: Editor; n: SceneNode; edit: (fn: (x: SceneNode) => void) => void }) {
+  const st = useEditor(ed);
+  const [msg, setMsg] = useState("");
+  const mainInput = useRef<HTMLInputElement>(null);
+  const altInput = useRef<HTMLInputElement>(null);
+  const video = "Video" in n.kind ? findAsset(st.project, n.kind.Video.asset) : undefined;
+  const model = "Model" in n.kind;
+  const replace = async (slot: "file" | "alt", f: File | undefined) => {
+    if (!f || !video) return;
+    setMsg("Copie du fichier…");
+    try {
+      const w = await ed.setVideoFile(video.id, slot, f);
+      setMsg(w.length ? w.join(" · ") : "Fichier remplacé.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <>
+      <h3 className="section-title">{model ? "Animation du modèle" : "Lecture"}</h3>
+      {model ? <p className="muted small">Si le modèle contient des animations, la première se joue selon ces réglages ; l'action « Lire l'animation » choisit laquelle.</p> : null}
+      <div className="stack">
+        <Toggle label="Lecture automatique" checked={n.media.autoplay} onChange={(v) => edit((x) => (x.media.autoplay = v))} />
+        <Toggle label="En boucle" checked={n.media.loop} onChange={(v) => edit((x) => (x.media.loop = v))} />
+        {video ? <Toggle label="Avec le son" checked={n.media.sound} onChange={(v) => edit((x) => (x.media.sound = v))} /> : null}
+      </div>
+      {video ? (
+        <>
+          <Field label="Version principale (Android, ordinateur)" hint="WebM avec transparence, ou MP4 sans transparence.">
+            <div className="file-row">
+              <span className="file-row__name">{video.file}</span>
+              <button type="button" className="btn btn--ghost" onClick={() => mainInput.current?.click()}>
+                Remplacer
+              </button>
+            </div>
+          </Field>
+          <Field label="Version iPhone (Safari)" hint="HEVC avec transparence (.mov exporté de Final Cut, After Effects…). Sans elle, l'iPhone lit la version principale.">
+            <div className="file-row">
+              <span className={`file-row__name${video.alt ? "" : " muted"}`}>{video.alt ?? "aucune"}</span>
+              <button type="button" className="btn btn--ghost" onClick={() => altInput.current?.click()}>
+                {video.alt ? "Remplacer" : "Ajouter"}
+              </button>
+            </div>
+          </Field>
+          <input ref={mainInput} type="file" hidden accept=".webm,.mp4,.mov" onChange={(e) => void replace("file", e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+          <input ref={altInput} type="file" hidden accept=".mov,.mp4" onChange={(e) => void replace("alt", e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+          {msg ? <p className="muted small">{msg}</p> : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Ancrage image : image repère, taille imprimée, préparation du suivi. */
+function ImageAnchor({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const scene = ed.scene;
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const images = st.project.assets.filter((a) => a.kind === "Image");
+  const img = findAsset(st.project, scene.anchor_image);
+  const prepare = async () => {
+    if (!img) return;
+    setError("");
+    setProgress(0);
+    try {
+      await ed.prepareTarget(img.id, setProgress);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProgress(null);
+    }
+  };
+  return (
+    <>
+      <Field label="Image repère" hint="L'affiche, la carte ou le flyer que le visiteur vise avec son téléphone.">
+        <Select value={scene.anchor_image} options={[{ value: 0, label: images.length ? "Choisir une image…" : "Importez d'abord une image" }, ...images.map((a) => ({ value: a.id, label: a.name }))]} onChange={(v) => ed.update((_p, s) => void (s.anchor_image = v))} />
+      </Field>
+      <Field label="Largeur de l'image imprimée" hint="Sert à donner aux objets leur vraie taille sur l'image.">
+        <NumberInput value={scene.anchor_size * 100} step={1} min={2} max={1000} digits={1} unit="cm" onChange={(v) => ed.update((_p, s) => void (s.anchor_size = v / 100), "anchor_size")} />
+      </Field>
+      {img ? (
+        <div className="stack">
+          {progress !== null ? (
+            <p className="muted small">Préparation du suivi : {Math.round(progress)} %</p>
+          ) : img.target ? (
+            <p className="small ok-text">Suivi prêt.</p>
+          ) : (
+            <p className="muted small">Le suivi sera préparé à l'export (quelques secondes), ou dès maintenant :</p>
+          )}
+          {progress === null ? (
+            <button type="button" className="btn btn--ghost" onClick={() => void prepare()}>
+              {img.target ? "Préparer à nouveau" : "Préparer le suivi"}
+            </button>
+          ) : null}
+          {error ? <p className="warn small">{error}</p> : null}
+          <p className="muted small">Les objets se posent sur l'image comme sur un sol. Une image contrastée, riche en détails et sans motif répété se suit le mieux.</p>
+        </div>
+      ) : null}
+    </>
+  );
+}

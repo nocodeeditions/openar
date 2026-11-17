@@ -1,0 +1,54 @@
+// Racine : accueil (projets) ou espace de travail, et mise à jour de l'appli hors ligne (service worker).
+
+import { useEffect, useState } from "react";
+import { useRegisterSW } from "virtual:pwa-register/react";
+import type { Project } from "./core/model.ts";
+import { Editor } from "./editor/state.ts";
+import { Home } from "./editor/Home.tsx";
+import { Workspace } from "./editor/Workspace.tsx";
+import type { ProjectStore } from "./storage/store.ts";
+
+export function App() {
+  const [ed, setEd] = useState<Editor | null>(null);
+  const {
+    needRefresh: [needRefresh],
+    offlineReady: [offlineReady, setOfflineReady],
+    updateServiceWorker,
+  } = useRegisterSW();
+
+  useEffect(() => {
+    if (!offlineReady) return;
+    const t = window.setTimeout(() => setOfflineReady(false), 6000);
+    return () => window.clearTimeout(t);
+  }, [offlineReady, setOfflineReady]);
+
+  const open = (store: ProjectStore, project: Project) => setEd(new Editor(store, project));
+  const close = async () => {
+    if (!ed) return;
+    await ed.saveNow();
+    ed.dispose();
+    setEd(null);
+  };
+
+  return (
+    <>
+      {ed ? <Workspace key={ed.store.key} ed={ed} onClose={() => void close()} /> : <Home onOpen={open} />}
+      {needRefresh ? (
+        <div className="banner" role="status">
+          Nouvelle version de l'appli AR disponible.
+          <button type="button" className="btn btn--primary" onClick={() => void (ed ? ed.saveNow() : Promise.resolve()).then(() => updateServiceWorker(true))}>
+            Mettre à jour
+          </button>
+        </div>
+      ) : null}
+      {offlineReady && !needRefresh ? (
+        <div className="banner" role="status">
+          L'appli AR fonctionne maintenant sans connexion.
+          <button type="button" className="btn btn--ghost" onClick={() => setOfflineReady(false)}>
+            OK
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}

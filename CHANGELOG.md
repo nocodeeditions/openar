@@ -1,0 +1,93 @@
+# Changelog
+
+## 0.4.0 — 2026-11-17
+
+Phase de test sur téléphone : « Tester sur mon téléphone » donne un QR code valable 1 h, 24 h ou 7 jours.
+
+- **Appli avec serveur** (app.okto.it : conteneur nixpacks, port 3000, volume `/app/prisma` via la case « base de
+  données ») : `server/main.ts` (Node, sans dépendance de serveur, compilé dans `dist-server/` par `npm run build`,
+  lancé par `npm start`). Sert l'éditeur (`dist/`) et les tests.
+- `POST /api/tests?ttl=1h|24h|7d` (en-tête `Authorization: Bearer <AR_TEST_KEY>`, archive .zip ≤ 60 Mo) :
+  seuls `scene.json`, `scene.usdz` et `assets/<fichier>` aux extensions de médias autorisées sont gardés, rangés sous
+  `<AR_DATA>/ar-tests/<code>/` avec `meta.json` (expiration). Code de 8 caractères.
+- `GET /test/<code>/` : le lecteur WebAR de l'appli (`dist/runtime`) + les fichiers envoyés ; un HTML/JS envoyé
+  n'est jamais servi ; nom du projet échappé ; requêtes partielles (Range) pour les vidéos sur Safari ; lien expiré →
+  410 « Aperçu expiré » et suppression ; nettoyage toutes les heures. `noindex`.
+- Éditeur : bouton **Tester** (barre du haut) → durée, clé de test (gardée dans le navigateur), suivi d'image préparé
+  si besoin, envoi, QR code + date d'expiration. Le service worker ne sert jamais la page de l'éditeur pour `/test/` et
+  `/api/` (`navigateFallbackDenylist`).
+- **Variables** : `AR_TEST_KEY` ou `AR_TEST_KEY` (sans elle, les tests sont désactivés : 503), `AR_DATA` (défaut
+  `/app/prisma`), `PORT` (défaut 3000).
+- **Vérifié** (local, Chrome/Playwright) : lien créé depuis l'éditeur puis ouvert sur un « téléphone » à fausse
+  caméra → image reconnue ; archive piégée filtrée ; expiration (410 + suppression) ; Range 206 ; clé refusée (401) ;
+  envoi trop lourd (413) ; chemins `..` refusés.
+
+## 0.3.0 — 2026-11-17
+
+Suivi d'image et vraie AR sur iPhone.
+
+- **Suivi d'image (MindAR 1.2.5)** : une scène ancrée sur une image se pose sur l'affiche/la carte visée, sur tous les
+  téléphones (Android et iPhone). L'image est compilée en `.mind` dans l'éditeur (bouton « Préparer le suivi », ou
+  automatiquement à l'export ; ~10 s), rangée dans `assets/` (`Asset.target`). Nouvelle propriété de scène
+  `anchor_size` (largeur imprimée, m) : donne leur vraie taille aux objets. Repère : origine au centre de l'image,
+  scène posée à plat dessus (Y du projet = sortant de l'image), comme l'intégration three.js de MindAR (matrice `post`,
+  champ de vision corrigé du rognage `object-fit: cover`).
+- MindAR n'est **pas installé par npm** (sa dépendance native `canvas` casse l'installation, projet non maintenu depuis
+  01/2024) : fichiers compilés de `mind-ar/dist` dans `src/vendor/mindar/` (MIT) + `mindar-image.prod.d.ts`.
+  `node-fetch` (branche Node de tfjs) remplacé par `src/vendor/node-stub.ts`. Chargé à la demande : 1 Mo (276 Ko
+  compressé) dans `chunks/`, copié dans l'export seulement si une scène est ancrée sur une image
+  (`public/runtime/files.json`, écrit par `vite.viewer.config.ts`).
+- Piège corrigé : MindAR lit la taille de l'image dans les **attributs** `width`/`height` de la vidéo (pas
+  `videoWidth`) ; sans eux, 0 point détecté.
+- **Quick Look (iPhone/iPad)** : l'export ajoute `scene.usdz` (première scène, `USDZExporter`, ancrage sol ou mur).
+  Sur iPhone, la page propose « Voir dans ma pièce » (AR native, vraie détection du sol, sans comportements) et
+  « Version interactive » (caméra + gyroscope). Vidéos, suites d'images et textes figés en panneaux (première image),
+  normales calculées si absentes, faces simples. Option dans « Partager » (cochée par défaut).
+- **Vérifié** (Chrome, Playwright) : compilation d'une affiche (10 s), export (chunk MindAR + `.mind`), page publiée
+  avec une **fausse caméra** filmant l'affiche → image reconnue, cube posé au centre à l'échelle ; export Quick Look
+  (USDZ : 5 objets, 3 textures, ancrage sol) ; parcours iPhone simulé (lien `rel="ar"` ouvert, version interactive) ;
+  parcours 0.1 et 0.2 sans régression. **Non vérifié** : vrai téléphone (suivi en conditions réelles, ouverture de
+  Quick Look).
+
+## 0.2.0 — 2026-11-17
+
+Médias animés (demande de Rudy : vidéo à fond transparent, GIF, WebP) et animations des modèles.
+
+- **Vidéo** : import .webm/.mp4/.mov (`AssetKind` `Video`, nœud `{ Video: { asset } }`). Deux fichiers de même nom
+  (`x.webm` + `x.mov`) = une vidéo avec `alt` (version iPhone). La page publiée choisit `alt` sur WebKit (Safari, tous
+  les navigateurs iPhone/iPad : pas de transparence WebM) — `prefersHevcAlpha()` dans `src/core/views.ts`. Version
+  iPhone ajoutable/remplaçable dans les propriétés. Lecture sur un panneau non éclairé (`VideoTexture`).
+- **GIF / WebP animés** : décodés à l'import (`ImageDecoder`, Chrome/Edge) en planche PNG (`AssetKind` `Sequence`,
+  `sheet` : grille, durées par image), 64 images de 512 px au plus. WebP fixe → image. Sans `ImageDecoder` (Safari) :
+  GIF refusé avec message, WebP importé fixe.
+- **Modèles glTF animés** : `AnimationMixer`, première animation jouée selon les réglages.
+- **Réglages de lecture par objet** (`SceneNode.media` : lecture automatique, en boucle, avec le son) et nouvelle action
+  **Lire l'animation** (`PlayAnimation`, champ `clip`). Dans la page publiée, les médias démarrent au placement de la
+  scène (geste du visiteur, qui autorise le son) ; son refusé → lecture muette.
+- **Poids** : alerte au-delà de 10 Mo par vidéo, poids total de l'export affiché, alerte au-delà de 30 Mo. Le .mov
+  illisible dans le navigateur (ProRes) est signalé à l'import.
+- Export : les versions iPhone des vidéos sont copiées aussi. Format `project.json` : champs ajoutés (`media`, `clip`,
+  `alt`, `sheet`), anciens projets lus avec les valeurs par défaut.
+- **Vérifié** (Chrome, Playwright) : import GLB animé + GIF + WebP + paire WebM/MOV, conversion en planches, aperçu animé,
+  lecture sur appui, export (8 fichiers), page exportée animée ; parcours 0.1 sans régression ; 11 tests.
+  **Non vérifié** : lecture HEVC avec transparence sur un vrai iPhone (pas de fichier HEVC alpha de test).
+
+## 0.1.0 — 2026-11-17
+
+Première version : réécriture complète en TypeScript du prototype Rust/egui « Studio AR ».
+
+- **Pourquoi** : un seul moteur pour l'éditeur et la page publiée (le prototype avait les comportements en double,
+  `runtime.rs` + `runtime.js`), rendu GPU (le prototype dessinait la 3D au processeur), appli utilisable dans le
+  navigateur et hors ligne.
+- **Pile** : Vite 8, React 19, three.js 0.187, TypeScript 5.9 strict (`noUncheckedIndexedAccess`), eslint
+  `recommendedTypeChecked`, vitest, vite-plugin-pwa (service worker généré, lecteur WebAR mis en cache).
+- **Format** : `project.json` identique à Studio AR (champs snake_case, énumérations serde), format `ar/1` ;
+  `studio-ar/1` est lu tel quel. Les réglages FTP de Studio AR sont ignorés (plus d'envoi FTP : export dossier/.zip).
+- **Fichiers** : `ProjectStore` avec deux modes, dossier local (File System Access, poignées gardées dans IndexedDB,
+  permission redemandée au clic) et stockage du navigateur (OPFS, `navigator.storage.persist()` demandé).
+- **Moteur** : `src/core/engine.ts`, porté de `runtime.js`, mêmes règles ; tests repris de `runtime.rs` (3 scénarios)
+  + lecture d'un projet Studio AR.
+- **Vérifié** (Chrome, Playwright) : création, formes, import GLB/PNG/WAV, comportements, annuler/rétablir,
+  enregistrement auto, réouverture, aperçu, export .zip, page exportée servie en HTTP (vue 3D), rechargement hors
+  ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sélecteur de dossier non automatisable),
+  WebXR et caméra sur téléphone réel.
