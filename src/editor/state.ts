@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { type Asset, FIT_SIZE, makeNode, newId, type AssetKind, type NodeKind, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { renameRecent, type ProjectStore } from "../storage/store.ts";
 import { compileImageTarget } from "./image-target.ts";
-import { canDecodeAnimations, decodeAnimation, LIMITS, mb, probeVideo } from "./media-import.ts";
+import { canDecodeAnimations, decodeAnimation, embedGltf, LIMITS, mb, probeVideo } from "./media-import.ts";
 
 export type Mode = "edit" | "preview";
 export type Tool = "select" | "move" | "rotate" | "scale";
@@ -23,6 +23,16 @@ export interface EditorState {
   canRedo: boolean;
   /** Incrémenté quand un fichier du projet change (les vues rechargent leurs médias). */
   assetsVersion: number;
+  /** Incrémenté quand la vue 3D a fini de charger un objet (voir nodeInfo). */
+  infoVersion: number;
+}
+
+/** Ce que la vue 3D a appris d'un objet en le chargeant. */
+export interface NodeInfo {
+  /** Nombre d'animations d'un modèle. */
+  clips: number;
+  /** Pourquoi l'objet ne s'affiche pas (fichier manquant ou illisible) ; null s'il s'affiche. */
+  error: string | null;
 }
 
 const HISTORY_MAX = 100;
@@ -45,9 +55,8 @@ export const IMPORT_KINDS: Record<string, AssetKind> = {
   mov: "Video",
   gif: "Sequence",
 };
-export const IMPORT_ACCEPT = Object.keys(IMPORT_KINDS)
-  .map((e) => `.${e}`)
-  .join(",");
+// .bin : seulement avec le .gltf qui l'utilise (intégré à l'import).
+export const IMPORT_ACCEPT = [...Object.keys(IMPORT_KINDS), "bin"].map((e) => `.${e}`).join(",");
 
 export class Editor {
   private state: EditorState;
@@ -58,6 +67,7 @@ export class Editor {
   private lastMerge: { key: string; at: number } | null = null;
   private saveTimer = 0;
   private urls = new Map<string, string>();
+  private info = new Map<number, NodeInfo>();
 
   constructor(
     readonly store: ProjectStore,
@@ -74,6 +84,7 @@ export class Editor {
       canUndo: false,
       canRedo: false,
       assetsVersion: 0,
+      infoVersion: 0,
     };
   }
 
@@ -96,6 +107,18 @@ export class Editor {
   get selected(): SceneNode | null {
     const id = this.state.selection;
     return id === null ? null : (this.scene.nodes.find((n) => n.id === id) ?? null);
+  }
+
+  /** Renseigné par la vue 3D quand un objet a fini de se charger. */
+  setNodeInfo(id: number, info: NodeInfo): void {
+    const old = this.info.get(id);
+    if (old?.clips === info.clips && old.error === info.error) return;
+    this.info.set(id, info);
+    this.set({ infoVersion: this.state.infoVersion + 1 });
+  }
+
+  nodeInfo(id: number): NodeInfo | undefined {
+    return this.info.get(id);
   }
 
   // ---------- modifications ----------
@@ -201,13 +224,25 @@ export class Editor {
     this.listeners.clear();
   }
 
+  /** Tous les fichiers déjà dans assets/ (versions iPhone et suivis d'image compris), en minuscules. */
+  private takenFiles(): Set<string> {
+    return new Set(
+      this.state.project.assets
+        .flatMap((a) => [a.file, a.alt ?? "", a.target ?? ""])
+        .filter((x) => x !== "")
+        .map((x) => x.toLowerCase()),
+    );
+  }
+
   /**
    * Importe des fichiers : copie dans assets/, puis ajoute un objet pour les modèles, images, vidéos et animations.
    * Deux vidéos du même nom (ex. danse.webm + danse.mov) deviennent une seule vidéo avec sa version iPhone.
+   * Un .gltf importé avec son .bin et ses textures devient un seul fichier.
    */
   async importFiles(files: File[]): Promise<ImportReport> {
     const report: ImportReport = { added: 0, refused: [], warnings: [] };
-    const taken = new Set(this.state.project.assets.map((a) => a.file.toLowerCase()));
+    // Un import ne doit jamais écraser un fichier du projet, quel que soit son rôle.
+    const taken = this.takenFiles();
     const store = async (name: string, data: Blob): Promise<string> => {
       const file = uniqueName(safeFileName(name), taken);
       taken.add(file.toLowerCase());
@@ -217,10 +252,34 @@ export class Editor {
     const ready: { label: string; asset: Omit<Asset, "id"> }[] = [];
     const videos = new Map<string, File[]>();
 
+    // Les .gltf d'abord : leurs .bin et textures sont intégrés, pas importés à part.
+    const skip = new Set<File>();
+    const gltfData = new Map<File, Blob>();
+    for (const g of files.filter((f) => extOf(f.name) === "gltf")) {
+      skip.add(g);
+      try {
+        const r = await embedGltf(
+          g,
+          files.filter((f) => f !== g),
+        );
+        for (const u of r.used) skip.add(u);
+        if (r.missing.length) report.warnings.push(`${g.name} non importé : il manque ${r.missing.join(", ")}. Importez le .gltf avec son .bin et ses textures en même temps, ou exportez le modèle en .glb.`);
+        else gltfData.set(g, r.blob);
+      } catch (e) {
+        report.warnings.push(`${g.name} non importé : ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
     for (const f of files) {
       const ext = extOf(f.name);
-      const kind = IMPORT_KINDS[ext];
       const label = f.name.replace(/\.[^.]+$/, "");
+      const gltf = gltfData.get(f);
+      if (gltf) {
+        ready.push({ label, asset: { name: label, file: await store(f.name, gltf), kind: "Model" } });
+        continue;
+      }
+      if (skip.has(f)) continue;
+      const kind = IMPORT_KINDS[ext];
       if (!kind) {
         report.refused.push(f.name);
         continue;
@@ -239,7 +298,8 @@ export class Editor {
           const anim = await decodeAnimation(f);
           if (!anim) ready.push({ label, asset: { name: label, file: await store(f.name, f), kind: "Image" } });
           else {
-            const file = await store(`${label}.sheet.png`, anim.png);
+            // anim.gif.sheet.png : le format d'origine reste lisible dans le nom.
+            const file = await store(`${f.name}.sheet.png`, anim.png);
             ready.push({ label, asset: { name: label, file, kind: "Sequence", sheet: anim.sheet } });
             if (anim.sheet.frames >= LIMITS.frames) report.warnings.push(`${f.name} : réduit à ${LIMITS.frames} images`);
           }
@@ -256,7 +316,10 @@ export class Editor {
       const main = pair.main;
       const label = main.name.replace(/\.[^.]+$/, "");
       const probe = await probeVideo(main);
-      if (!probe.ok) report.warnings.push(`${main.name} ne se lit pas dans ce navigateur (un .mov ProRes doit être converti en HEVC ou WebM)`);
+      if (!probe.ok) {
+        report.warnings.push(`${main.name} non importé : ce navigateur ne sait pas le lire. Un .mov ProRes doit être exporté en WebM (et en HEVC avec transparence pour l'iPhone).`);
+        continue;
+      }
       for (const v of [main, pair.alt]) if (v && v.size > LIMITS.videoBytes) report.warnings.push(`${v.name} pèse ${mb(v.size)} (conseillé : 10 Mo au plus)`);
       const asset: Omit<Asset, "id"> = { name: label, file: await store(main.name, main), kind: "Video" };
       if (pair.alt) asset.alt = await store(pair.alt.name, pair.alt);
@@ -286,8 +349,7 @@ export class Editor {
   /** Remplace un fichier d'une vidéo : la version principale (WebM/MP4) ou la version iPhone (HEVC). */
   async setVideoFile(assetId: number, slot: "file" | "alt", f: File): Promise<string[]> {
     const warnings: string[] = [];
-    const taken = new Set(this.state.project.assets.flatMap((a) => [a.file, a.alt ?? ""]).map((x) => x.toLowerCase()));
-    const file = uniqueName(safeFileName(f.name), taken);
+    const file = uniqueName(safeFileName(f.name), this.takenFiles());
     if (f.size > LIMITS.videoBytes) warnings.push(`${f.name} pèse ${mb(f.size)} (conseillé : 10 Mo au plus)`);
     if (slot === "file" && !(await probeVideo(f)).ok) warnings.push(`${f.name} ne se lit pas dans ce navigateur`);
     await this.store.writeAsset(file, f);
@@ -333,14 +395,19 @@ export interface ImportReport {
 
 const extOf = (name: string): string => name.split(".").pop()?.toLowerCase() ?? "";
 
-/** WebM (ou MP4) = version principale ; .mov / HEVC = version iPhone. Un seul fichier : il sert partout. */
+/**
+ * Version principale : WebM, sinon MP4, sinon MOV. Version iPhone : le .mov (HEVC avec transparence), ou le
+ * .mp4 à côté d'un WebM. Un seul fichier : il sert partout.
+ */
 function pickVideoPair(files: File[]): { main: File; alt: File | null } {
-  const webm = files.find((f) => extOf(f.name) === "webm");
-  const mov = files.find((f) => extOf(f.name) === "mov") ?? files.find((f) => extOf(f.name) === "mp4" && f !== webm);
-  const main = webm ?? mov ?? files[0];
+  const by = (e: string) => files.find((f) => extOf(f.name) === e);
+  const webm = by("webm");
+  const mp4 = by("mp4");
+  const mov = by("mov");
+  const main = webm ?? mp4 ?? mov ?? files[0];
   if (!main) throw new Error("aucune vidéo");
-  const alt = webm && mov ? mov : null;
-  return { main, alt };
+  const second = mov ?? (webm ? mp4 : undefined);
+  return { main, alt: second && second !== main ? second : null };
 }
 
 function nodeKindFor(kind: AssetKind, asset: number): NodeKind | null {

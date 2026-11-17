@@ -10,6 +10,8 @@ import type { ProjectStore } from "./storage/store.ts";
 
 export function App() {
   const [ed, setEd] = useState<Editor | null>(null);
+  // « Plus tard » : le bandeau ne revient qu'au prochain chargement de la page.
+  const [updateLater, setUpdateLater] = useState(false);
   const {
     needRefresh: [needRefresh],
     offlineReady: [offlineReady, setOfflineReady],
@@ -33,9 +35,12 @@ export function App() {
   return (
     <>
       {ed ? <Workspace key={ed.store.key} ed={ed} onClose={() => void close()} /> : <Home onOpen={open} />}
-      {needRefresh ? (
+      {needRefresh && !updateLater ? (
         <div className="banner" role="status">
-          Nouvelle version de l'appli AR disponible.
+          Nouvelle version disponible.
+          <button type="button" className="btn btn--ghost" onClick={() => setUpdateLater(true)}>
+            Plus tard
+          </button>
           <button type="button" className="btn btn--primary" onClick={() => void (ed ? ed.saveNow() : Promise.resolve()).then(() => updateServiceWorker(true))}>
             Mettre à jour
           </button>

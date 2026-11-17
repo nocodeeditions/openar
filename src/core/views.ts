@@ -93,11 +93,14 @@ function textMesh(text: string, color: readonly [number, number, number]): THREE
 const gltfLoader = new GLTFLoader();
 const texLoader = new THREE.TextureLoader();
 
-function placeholder(color: THREE.Color): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(FIT_SIZE, FIT_SIZE, FIT_SIZE), new THREE.MeshBasicMaterial({ color, wireframe: true }));
+/** Cube en fil de fer rouge à la place d'un fichier qui ne s'affiche pas (la raison est dans NodeView.error). */
+function placeholder(): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(FIT_SIZE, FIT_SIZE, FIT_SIZE), new THREE.MeshBasicMaterial({ color: 0xff5d5d, wireframe: true }));
   m.position.y = FIT_SIZE / 2;
   return m;
 }
+
+const MISSING = "fichier introuvable dans le projet";
 
 // ---------- médias animés ----------
 
@@ -130,6 +133,7 @@ export interface Media {
 class VideoMedia implements Media {
   constructor(
     private readonly video: HTMLVideoElement,
+    private readonly tex: THREE.Texture,
     private readonly settings: MediaSettings,
   ) {}
   get playing(): boolean {
@@ -143,6 +147,8 @@ class VideoMedia implements Media {
     this.video.pause();
     this.video.currentTime = 0;
     if (autoplay) this.start();
+    // Vidéo à l'arrêt : la texture ne suit plus les images toute seule, on lui donne la première.
+    else this.video.addEventListener("seeked", () => (this.tex.needsUpdate = true), { once: true });
   }
   private start(): void {
     this.video.muted = !this.settings.sound;
@@ -276,9 +282,16 @@ export class NodeView {
   media: Media | null = null;
   /** Nombre d'animations du modèle (affiché dans l'éditeur). */
   clipCount = 0;
+  /** Pourquoi l'objet ne s'affiche pas (fichier manquant ou illisible) ; null s'il s'affiche. */
+  error: string | null = null;
 
   constructor(readonly id: number) {
     this.group.userData.nodeId = id;
+  }
+
+  private fail(reason: string): void {
+    this.error = reason;
+    this.group.add(placeholder());
   }
 
   static async build(n: SceneNode, p: Project, url: AssetUrl): Promise<NodeView> {
@@ -318,9 +331,9 @@ export class NodeView {
           if (gltf.animations.length > 0) v.media = new ModelMedia(obj, gltf.animations, n.media);
         } catch (e) {
           console.warn("modèle illisible", a?.file, e);
-          v.group.add(placeholder(tint));
+          v.fail("modèle illisible (fichier abîmé, ou .bin et textures manquants : exportez-le en .glb)");
         }
-      } else v.group.add(placeholder(tint));
+      } else v.fail(MISSING);
     } else if ("Image" in k) {
       const a = findAsset(p, k.Image.asset);
       const u = a ? await url(a.file) : null;
@@ -332,7 +345,7 @@ export class NodeView {
         const m = new THREE.Mesh(panelGeometry(asp), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.02 }));
         m.castShadow = n.cast_shadows;
         v.group.add(m);
-      } else v.group.add(placeholder(tint));
+      } else v.fail(u ? "image illisible dans ce navigateur" : MISSING);
     } else if ("Video" in k) {
       const a = findAsset(p, k.Video.asset);
       const u = a ? await url(videoFileFor(a)) : null;
@@ -340,12 +353,14 @@ export class NodeView {
       if (video) {
         const tex = new THREE.VideoTexture(video);
         tex.colorSpace = THREE.SRGBColorSpace;
+        // Première image tout de suite : à l'arrêt (mode Modifier), la vidéo ne prévient pas la texture.
+        tex.needsUpdate = true;
         const asp = video.videoWidth / Math.max(video.videoHeight, 1) || 16 / 9;
         // Matériau sans éclairage : la vidéo garde ses couleurs ; la transparence vient du fichier.
         const m = new THREE.Mesh(panelGeometry(asp), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, color: tint }));
         v.group.add(m);
-        v.media = new VideoMedia(video, n.media);
-      } else v.group.add(placeholder(tint));
+        v.media = new VideoMedia(video, tex, n.media);
+      } else v.fail(u ? "vidéo illisible dans ce navigateur" : MISSING);
     } else if ("Sequence" in k) {
       const a = findAsset(p, k.Sequence.asset);
       const u = a?.sheet ? await url(a.file) : null;
@@ -357,7 +372,7 @@ export class NodeView {
         const m = new THREE.Mesh(panelGeometry(a.sheet.width / Math.max(a.sheet.height, 1)), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.02, color: tint }));
         v.group.add(m);
         v.media = new SheetMedia(tex, a.sheet, n.media);
-      } else v.group.add(placeholder(tint));
+      } else v.fail(u ? "animation illisible" : MISSING);
     } else {
       v.group.add(textMesh(k.Text.text, n.color));
     }

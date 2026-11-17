@@ -54,8 +54,9 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
         }}
       />
       <p className="muted small">
-        Modèles .glb/.gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg, ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.
+        Modèles .glb ou .gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg/.aac, ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.
       </p>
+      <p className="muted small">Un .gltf qui a un .bin et des textures à côté : sélectionnez-les tous ensemble.</p>
       <p className="muted small">Vidéo à fond transparent : importez ensemble la version WebM (Android, ordinateur) et la version .mov HEVC (iPhone) sous le même nom.</p>
       <h3 className="section-title">Formes de départ</h3>
       <div className="tiles">

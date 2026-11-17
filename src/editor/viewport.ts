@@ -194,6 +194,10 @@ export class Viewport {
         if (cur) v.apply(cur, 1, 1, editing);
         if (cur && !editing) v.media?.reset(cur.media.autoplay);
         this.clipCounts.set(n.id, v.clipCount);
+        // Un fichier qui ne s'affiche pas : on le dit une fois (les propriétés et les calques le gardent affiché).
+        const before = this.ed.nodeInfo(n.id)?.error ?? null;
+        if (v.error && v.error !== before) this.onNotice(`« ${cur?.name ?? n.name} » ne s'affiche pas : ${v.error}`);
+        this.ed.setNodeInfo(n.id, { clips: v.clipCount, error: v.error });
         this.syncGizmo(this.ed.get(), this.ed.scene);
         this.invalidate();
       });
