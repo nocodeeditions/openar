@@ -20,13 +20,14 @@ import {
   Undo2,
   Zap,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ANCHOR_LABEL, newId } from "../core/model.ts";
 import { BehaviorsPanel } from "./panels/BehaviorsPanel.tsx";
 import { ContentPanel } from "./panels/ContentPanel.tsx";
 import { deleteNode, duplicateNode, InspectorPanel } from "./panels/InspectorPanel.tsx";
 import { LayersPanel } from "./panels/LayersPanel.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
+import { Splitter, usePanelSizes } from "./Splitter.tsx";
 import { TestDialog } from "./TestDialog.tsx";
 import { type Editor, type Tool, useEditor } from "./state.ts";
 import { Confirm, Segmented } from "./ui.tsx";
@@ -47,6 +48,8 @@ const SAVE_LABEL = { saved: "Enregistré", pending: "Modifié", saving: "Enregis
 export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) {
   const st = useEditor(ed);
   const host = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = usePanelSizes();
   const [vp, setVp] = useState<Viewport | null>(null);
   const [left, setLeft] = useState<LeftTab>("content");
   const [mobile, setMobile] = useState<MobileTab>("content");
@@ -56,6 +59,15 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
   const [dropping, setDropping] = useState(false);
   const [askDeleteScene, setAskDeleteScene] = useState(false);
   const scene = ed.scene;
+
+  // Tailles des panneaux : variables CSS lues par la grille (styles.css, .ws).
+  useLayoutEffect(() => {
+    const el = wsRef.current;
+    if (!el) return;
+    el.style.setProperty("--left-w", `${sizes.left}px`);
+    el.style.setProperty("--right-w", `${sizes.right}px`);
+    el.style.setProperty("--bottom-h", `${sizes.bottom}px`);
+  }, [sizes]);
 
   useEffect(() => {
     if (!notice) return;
@@ -164,6 +176,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
 
   return (
     <div
+      ref={wsRef}
       className={`ws${preview ? " is-preview" : ""}${dropping ? " is-dropping" : ""}`}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -229,6 +242,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
           />
         </div>
         {left === "content" ? <ContentPanel ed={ed} onImport={(f) => void importFiles(f)} /> : <LayersPanel ed={ed} />}
+        <Splitter edge="left" sizes={sizes} onChange={setSizes} />
       </aside>
 
       <main className="stage">
@@ -275,10 +289,12 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
 
       <aside className={`right ${mobileSheet("props")}`}>
         <InspectorPanel ed={ed} />
+        <Splitter edge="right" sizes={sizes} onChange={setSizes} />
       </aside>
 
       <section className={`bottom ${mobileSheet("behaviors")}`}>
         <BehaviorsPanel ed={ed} />
+        <Splitter edge="bottom" sizes={sizes} onChange={setSizes} />
       </section>
 
       <nav className="mobile-tabs" aria-label="Panneaux">
