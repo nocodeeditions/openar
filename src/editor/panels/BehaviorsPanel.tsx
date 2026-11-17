@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Link2, Plus, Trash, Zap } from "lucide-react";
 import { useState } from "react";
+import { assetLabel } from "../../core/asset-label.ts";
 import {
   ACTION_LABEL,
   ACTIONS,
@@ -27,6 +28,14 @@ import { Field, NumberInput, Segmented, Select, TextInput, Toggle, Vec3Input } f
 
 type Filter = "all" | "selected";
 const BACK_AND_FORTH: ReadonlySet<ActionKind> = new Set(["Move", "Rotate", "Scale"]);
+
+/** « 2.0 s », « 2.0 s × 3 » ou « 2.0 s · ∞ » sur la pastille d'une action. */
+function actionMeta(a: Action): string {
+  const d = `${a.duration.toFixed(1)} s`;
+  if (!COUNTED_ACTIONS.has(a.kind)) return d;
+  if (a.count === 0) return `${d} · ∞`;
+  return a.count > 1 ? `${d} × ${a.count}` : d;
+}
 
 export function BehaviorsPanel({ ed }: { ed: Editor }) {
   const st = useEditor(ed);
@@ -144,7 +153,7 @@ function BehaviorCard({ ed, b, open, setOpen }: { ed: Editor; b: Behavior; open:
             {i > 0 ? <span className={`beh__link${a.with_previous ? " is-parallel" : ""}`} title={a.with_previous ? "Avec la précédente" : "Après la précédente"}>{a.with_previous ? <Link2 size={14} /> : <ChevronRight size={14} />}</span> : null}
             <button type="button" className={`chip chip--action${open === i ? " is-on" : ""}`} onClick={() => setOpen(open === i ? null : i)}>
               {ACTION_LABEL[a.kind]}
-              {INSTANT_ACTIONS.has(a.kind) ? null : <span className="chip__meta">{a.duration.toFixed(1)} s</span>}
+              {INSTANT_ACTIONS.has(a.kind) ? null : <span className="chip__meta">{actionMeta(a)}</span>}
             </button>
           </span>
         ))}
@@ -239,6 +248,8 @@ function ActionForm({ ed, b, a, index, edit, onMove, onDelete }: { ed: Editor; b
   const others = scene.nodes.filter((n) => n.id !== b.owner).map((n) => ({ value: n.id, label: n.name }));
   const instant = INSTANT_ACTIONS.has(a.kind);
   const k = a.kind;
+  // Une action sans fin bloque la suite : les actions qui viennent « après » elle ne démarrent jamais.
+  const blocksNext = COUNTED_ACTIONS.has(k) && a.count === 0 && b.actions.slice(index + 1).some((x) => !x.with_previous);
   return (
     <div className="beh__form">
       <div className="beh__form-head">
@@ -320,7 +331,7 @@ function ActionForm({ ed, b, a, index, edit, onMove, onDelete }: { ed: Editor; b
         {k === "PlayAudio" ? (
           <>
             <Field label="Son">
-              <Select value={a.asset} options={[{ value: 0, label: "Choisir un son…" }, ...st.project.assets.filter((x) => x.kind === "Audio").map((x) => ({ value: x.id, label: x.name }))]} onChange={(v) => edit((x) => (x.asset = v))} />
+              <Select value={a.asset} options={[{ value: 0, label: "Choisir un son…" }, ...st.project.assets.filter((x) => x.kind === "Audio").map((x) => ({ value: x.id, label: assetLabel(x) }))]} onChange={(v) => edit((x) => (x.asset = v))} />
             </Field>
             <Field label="Volume">
               <NumberInput value={Math.round(a.amount * 100)} step={5} min={0} max={100} unit="%" digits={0} onChange={(v) => edit((x) => (x.amount = v / 100), "vol")} />
@@ -358,7 +369,7 @@ function ActionForm({ ed, b, a, index, edit, onMove, onDelete }: { ed: Editor; b
           <NumberInput value={a.delay} step={0.1} min={0} max={600} unit="s" onChange={(v) => edit((x) => (x.delay = v), "delay")} />
         </Field>
         {COUNTED_ACTIONS.has(k) ? (
-          <Field label="Lectures">
+          <Field label="Lectures" hint={blocksNext ? "Sans fin : les actions placées après celle-ci ne démarreront jamais. Cochez « Avec la précédente » sur l'action suivante pour les lancer en même temps." : undefined}>
             <div className="row">
               <Toggle label="Infini" checked={a.count === 0} onChange={(v) => edit((x) => (x.count = v ? 0 : 1))} />
               {a.count !== 0 ? <NumberInput value={a.count} step={1} min={1} max={999} digits={0} unit="fois" onChange={(v) => edit((x) => (x.count = Math.round(v)), "count")} /> : null}

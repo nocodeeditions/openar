@@ -1,8 +1,9 @@
 // Panneau « Propriétés » : la scène (ancrage) ou l'objet sélectionné (position, rotation, taille, couleur).
 
-import { ArrowDownToLine, Copy, Trash } from "lucide-react";
+import { ArrowDownToLine, Copy, Trash, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
-import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, type SceneNode } from "../../core/model.ts";
+import { assetLabel } from "../../core/asset-label.ts";
+import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, nodeAssetId, type SceneNode } from "../../core/model.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
 
@@ -58,6 +59,7 @@ function SceneInspector({ ed }: { ed: Editor }) {
 }
 
 function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
+  const st = useEditor(ed);
   const [askDelete, setAskDelete] = useState(false);
   const edit = (fn: (x: SceneNode) => void, merge?: string) =>
     ed.update((_p, s) => {
@@ -65,10 +67,20 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
       if (x) fn(x);
     }, merge && `${merge}:${n.id}`);
   const usedBy = ed.scene.behaviors.filter((b) => b.owner === n.id).length;
+  const info = ed.nodeInfo(n.id);
+  const assetId = nodeAssetId(n.kind);
+  const asset = assetId === null ? undefined : findAsset(st.project, assetId);
+  // Un modèle sans animation n'a rien à lire : pas de section « Animation du modèle ».
+  const showMedia = isAnimatable(n.kind) && !("Model" in n.kind && (info?.clips ?? 0) === 0);
   return (
     <>
       <h3 className="section-title">Objet</h3>
-      <Field label="Nom">
+      {info?.error ? (
+        <p className="status status--error small">
+          <TriangleAlert size={16} /> Ce fichier ne s'affiche pas : {info.error}.
+        </p>
+      ) : null}
+      <Field label="Nom" hint={asset ? `Fichier : ${assetLabel(asset)}` : undefined}>
         <TextInput value={n.name} maxLength={40} onChange={(v) => edit((x) => (x.name = v || x.name))} />
       </Field>
       {"Text" in n.kind ? (
@@ -110,7 +122,7 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
       <Field label={"Shape" in n.kind || "Text" in n.kind ? "Couleur" : "Teinte"}>
         <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
       </Field>
-      {isAnimatable(n.kind) ? <MediaSection ed={ed} n={n} edit={edit} /> : null}
+      {showMedia ? <MediaSection ed={ed} n={n} clips={info?.clips ?? 0} edit={edit} /> : null}
       <div className="stack">
         <Toggle label="Visible au départ" checked={n.visible} onChange={(v) => edit((x) => (x.visible = v))} />
         <Toggle label="Projette une ombre" checked={n.cast_shadows} onChange={(v) => edit((x) => (x.cast_shadows = v))} />
@@ -182,7 +194,7 @@ export function deleteNode(ed: Editor, id: number): void {
 }
 
 /** Lecture (vidéo, suite d'images, animation de modèle) et fichiers d'une vidéo. */
-function MediaSection({ ed, n, edit }: { ed: Editor; n: SceneNode; edit: (fn: (x: SceneNode) => void) => void }) {
+function MediaSection({ ed, n, clips, edit }: { ed: Editor; n: SceneNode; clips: number; edit: (fn: (x: SceneNode) => void) => void }) {
   const st = useEditor(ed);
   const [msg, setMsg] = useState("");
   const mainInput = useRef<HTMLInputElement>(null);
@@ -202,7 +214,11 @@ function MediaSection({ ed, n, edit }: { ed: Editor; n: SceneNode; edit: (fn: (x
   return (
     <>
       <h3 className="section-title">{model ? "Animation du modèle" : "Lecture"}</h3>
-      {model ? <p className="muted small">Si le modèle contient des animations, la première se joue selon ces réglages ; l'action « Lire l'animation » choisit laquelle.</p> : null}
+      {model ? (
+        <p className="muted small">
+          {clips > 1 ? `Ce modèle contient ${clips} animations : la première se joue selon ces réglages ; l'action « Lire l'animation » choisit laquelle.` : "La première animation du modèle se joue selon ces réglages."}
+        </p>
+      ) : null}
       <div className="stack">
         <Toggle label="Lecture automatique" checked={n.media.autoplay} onChange={(v) => edit((x) => (x.media.autoplay = v))} />
         <Toggle label="En boucle" checked={n.media.loop} onChange={(v) => edit((x) => (x.media.loop = v))} />
@@ -258,7 +274,7 @@ function ImageAnchor({ ed }: { ed: Editor }) {
   return (
     <>
       <Field label="Image repère" hint="L'affiche, la carte ou le flyer que le visiteur vise avec son téléphone.">
-        <Select value={scene.anchor_image} options={[{ value: 0, label: images.length ? "Choisir une image…" : "Importez d'abord une image" }, ...images.map((a) => ({ value: a.id, label: a.name }))]} onChange={(v) => ed.update((_p, s) => void (s.anchor_image = v))} />
+        <Select value={scene.anchor_image} options={[{ value: 0, label: images.length ? "Choisir une image…" : "Importez d'abord une image" }, ...images.map((a) => ({ value: a.id, label: assetLabel(a) }))]} onChange={(v) => ed.update((_p, s) => void (s.anchor_image = v))} />
       </Field>
       <Field label="Largeur de l'image imprimée" hint="Sert à donner aux objets leur vraie taille sur l'image.">
         <NumberInput value={scene.anchor_size * 100} step={1} min={2} max={1000} digits={1} unit="cm" onChange={(v) => ed.update((_p, s) => void (s.anchor_size = v / 100), "anchor_size")} />
