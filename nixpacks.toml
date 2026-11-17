@@ -1,0 +1,4 @@
+# nixpacks reconnaît un projet Vite et le servirait en site statique (Caddy) : on lance notre serveur Node,
+# qui sert l'éditeur ET les liens de test (/test/<code>/, /api/tests).
+[start]
+cmd = "node dist-server/main.js"
