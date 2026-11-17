@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.1 — 2026-11-17
+
+Retouches de l'interface demandées par Rudy.
+
+- **Couleur d'accent blanche** au lieu du bleu (`--accent` dans `src/styles.css`) ; texte sombre sur les éléments
+  blancs (`--on-accent` : bouton principal, onglet actif, outil actif, interrupteur). Icône `public/icon.svg` et
+  épingle de géolocalisation de la vue 3D en blanc. Les icônes PNG (192/512) restent à refaire.
+- **Panneaux redimensionnables** (ordinateur) : poignées sur les bords des panneaux Contenu/Calques, Propriétés et
+  Comportements (`src/editor/Splitter.tsx`). Taille gardée dans le navigateur (`ar.panel-sizes`), double-clic = taille
+  d'origine, flèches du clavier quand la poignée a le focus. La grille garde au moins 240 px pour la vue 3D.
+  Pas de poignées sur téléphone (panneaux en onglets).
+- **Textes plus petits** : taille de base 13 px au lieu de 14 ; petits textes, étiquettes et titres réduits d'autant.
+  Cibles au toucher inchangées. Formes de départ en grille qui suit la largeur du panneau.
+- **Vérifié** (en ligne, Chrome) : 1440 px (glisser les trois poignées, vue 3D redimensionnée, tailles gardées), 375 px
+  sans débordement. **Non vérifié** : `npm run check` (pas de copie locale du dépôt ; `Splitter.tsx` vérifié seul
+  avec tsc strict).
+
 ## 0.4.0 — 2026-11-17
 
 Phase de test sur téléphone : « Tester sur mon téléphone » donne un QR code valable 1 h, 24 h ou 7 jours.
