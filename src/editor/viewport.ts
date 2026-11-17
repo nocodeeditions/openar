@@ -220,7 +220,7 @@ export class Viewport {
       wall.position.set(0, 1.2, -0.01);
       this.anchorGroup.add(wall);
     } else if (scene.anchor === "Geo") {
-      const pin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 16).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x4f8cff }));
+      const pin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 16).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xf4f4f6 }));
       pin.position.y = 0.06;
       this.anchorGroup.add(pin);
     } else if (scene.anchor === "Image") {
