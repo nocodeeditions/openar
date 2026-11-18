@@ -7,7 +7,8 @@
   "scripts": {
     "runtime": "vite build -c vite.viewer.config.ts",
     "dev": "npm run runtime && vite",
-    "build": "npm run runtime && vite build && tsc -p server",
+    "build": "npm run runtime && vite build && tsc -p server && npm run check:report",
+    "check:report": "(echo '== eslint'; eslint . ; echo \"== eslint: $?\"; echo '== tsc'; tsc --noEmit ; echo \"== tsc: $?\"; echo '== tsc server'; tsc -p server --noEmit ; echo \"== tsc server: $?\"; echo '== vitest'; vitest run ; echo \"== vitest: $?\") > dist/check.txt 2>&1 || true",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc -p server --noEmit",
