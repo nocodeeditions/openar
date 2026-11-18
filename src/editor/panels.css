@@ -1,5 +1,5 @@
-/* Panneaux : sections pliables, bouton d'import et ses infos, taille L/H/P avec cadenas, champs en panneau étroit.
-   Importé par main.tsx. */
+/* Panneaux : sections pliables, bouton d'import et ses infos, taille L/H/P avec cadenas, champs en panneau étroit,
+   barre des scènes. Importé par main.tsx. */
 
 /* Les panneaux latéraux sont des conteneurs : leur contenu s'adapte à leur largeur (poignées de redimensionnement). */
 .left,
@@ -122,6 +122,32 @@
       padding: 3px 4px;
     }
   }
+}
+
+/* Barre des scènes : avec beaucoup de scènes, les onglets défilent (fine barre de défilement) ; « + Scène » et
+   la corbeille restent collés à droite de la zone, et un trait la sépare de « Ancrage : … ». */
+.scenebar__tabs {
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.scenebar__tabs > .scene-tab--add,
+.scenebar__tabs > .icon-btn {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--bg);
+  box-shadow: -10px 0 8px -2px var(--bg);
+}
+.scenebar__tabs > .scene-tab--add:has(+ .icon-btn) {
+  right: var(--tap);
+}
+.scenebar__anchor {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
 }
 
 /* Légende du quadrillage du sol (vue 3D). */
