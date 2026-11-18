@@ -33,4 +33,8 @@
     padding: 0;
     flex: none;
   }
+  /* Petit téléphone : plus la place pour tous les boutons ; « Annuler » reste, « Rétablir » part. */
+  .topbar .icon-btn[aria-label="Rétablir"] {
+    display: none;
+  }
 }
