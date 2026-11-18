@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.0 — 2026-11-18
+
+Bibliothèque des fichiers du projet (points 8 et 9 de l'audit).
+
+- **Fichiers du projet** (panneau Contenu, sous les formes de départ, `src/editor/panels/MediaLibrary.tsx`) : chaque
+  fichier avec son type, son format et ses utilisations (« 2 objets », « joué 1 fois », « image repère »,
+  « inutilisé », `assetUses()` dans `src/core/asset-label.ts`). Boutons : **ajouter à la scène** (réutiliser un fichier
+  dans une autre scène sans le réimporter), **renommer**, **retirer** ; et « Retirer les fichiers inutilisés ».
+- **Retirer un fichier** (`Editor.removeAssets()`) : les objets qui l'affichent partent avec leurs comportements, les
+  actions « Lire le son » et les images repères qui l'utilisaient reviennent à « aucun ». Annulable tant que le projet
+  est ouvert : le fichier n'est effacé du disque qu'à la fermeture du projet (`Editor.purgeFiles()`, après
+  l'enregistrement). Dossier de l'ordinateur : seuls les fichiers retirés pendant la session sont effacés. Stockage du
+  navigateur : aussi les restes de `assets/` que le projet n'utilise pas. Un fichier vidéo remplacé dans les propriétés
+  est traité de même.
+- `ProjectStore` : `deleteAsset()` et `listAssets()`.
+- **Image repère importable directement** depuis l'ancrage « Image » (bouton « Importer une image repère… ») : elle
+  va dans la bibliothèque sans devenir un objet de la scène (`importFiles(files, { addToScene: false })`, le rapport
+  d'import donne les `ids` créés).
+- Calques : les sons n'y sont plus listés (ils sont dans la bibliothèque) ; supprimer un objet rappelle que son fichier
+  reste dans la bibliothèque.
+- **Vérifié** (en ligne, Chrome, projet dans le navigateur) : import, ajout d'un 2e objet depuis la bibliothèque,
+  renommage, retrait d'une image utilisée (objet supprimé), Annuler / Rétablir, image repère importée sans objet et
+  choisie, retrait des 2 sons inutilisés, fermeture → `photo.jpg`, `son.mp3`, `son.wav` effacés, `cube.glb` et
+  l'image repère gardés ; 375 px sans débordement, boutons de 44 px. **Non vérifié** : `npm run check` ; mode dossier.
+
 ## 0.4.2 — 2026-11-17
 
 Corrections issues de l'audit de l'interface et des formats (import réel de chaque format dans l'éditeur en ligne).
