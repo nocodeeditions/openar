@@ -52,6 +52,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ["E", "Outil Déplacer"],
   ["R", "Outil Faire pivoter"],
   ["S", "Outil Redimensionner"],
+  ["⇧ + poignée", "Redimensionner en gardant les proportions (toujours le cas si le cadenas de la taille est fermé)"],
   ["F", "Cadrer l'objet sélectionné"],
   ["⇧F", "Cadrer toute la scène"],
   ["P", "Passer de Modifier à Aperçu"],
