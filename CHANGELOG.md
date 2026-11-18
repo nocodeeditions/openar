@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.7.0 — 2026-11-18
+
+Export, étape 1 : publication des projets sur le serveur de l'appli (base de la page de scan « Image / World »).
+
+- **Serveur** (`server/main.ts`) : `POST /api/projects` (publier, archive .zip comme pour les tests, clé `AR_TEST_KEY`),
+  `POST /api/projects/<id>` (mettre à jour : même identifiant, même adresse ; la nouvelle version est écrite à côté
+  puis échangée), `DELETE /api/projects/<id>` (dépublier). Rangés sans expiration sous `<AR_DATA>/ar-published/<id>/`
+  avec `meta.json` : première scène posée sur une surface (sol, mur, géolocalisation → liste « World »), scènes
+  ancrées sur une image (fichier de suivi .mind + empreinte SHA-256 de l'image repère), aperçu.
+- **Alertes à la publication** : même image repère dans deux scènes (du projet ou d'un autre projet publié :
+  seule l'une serait reconnue) ; scène ancrée sur une image sans suivi préparé.
+- `GET /api/catalog` : liste publique des projets publiés (nom, aperçu, scène « World », fichiers de suivi). La page
+  de scan (étape 2) s'en servira.
+- `GET /p/<id>/` : le projet seul, avec le lecteur de l'appli (lien direct, en option). Comme pour les tests : seuls
+  scene.json, scene.usdz, thumb.jpg et les médias sont gardés et servis, jamais un HTML/JS envoyé. Le mode hors ligne de
+  l'éditeur ne répond jamais à la place de `/p/` et `/scan` (`navigateFallbackDenylist`).
+- **Éditeur** : bouton **Publier** dans la barre du haut (devient « Publié »), fenêtre `PublishDialog.tsx` : publier /
+  mettre à jour / dépublier (confirmation), suivi d'image préparé avant l'envoi, aperçu de la vue 3D joint, résultat
+  (images reconnues, présence dans « World ») et alertes ; « Lien direct vers ce projet (option) » avec copie et QR
+  code. « Partager en WebAR » devient « Exporter » (dossier à héberger soi-même, inchangé).
+- **Modèle** : `publish.server_id` et `publish.published_at` (facultatifs) dans project.json. Un projet dupliqué depuis
+  l'accueil perd ces champs : le publier crée un nouveau projet en ligne. Mis à jour alors que dépublié ailleurs →
+  republié comme nouveau.
+- Téléphone (≤ 480 px) : « Rétablir » masqué dans la barre du haut pour laisser la place à « Publier ».
+- **Vérifié** : serveur lancé en local (copie de `server/main.ts`, clé d'essai) → mauvaise clé 401 ; projet à 2 scènes
+  image + 1 scène sol publié (2 images, World oui) ; 2e projet réutilisant une image → alerte, scène sans suivi →
+  alerte ; mise à jour (même id, nouveau nom servi) ; catalogue ; page, scene.json et .mind servis, HTML envoyé et chemin
+  `../` refusés ; id inconnu 404 ; dépublier → retiré du catalogue. En ligne : `/api/catalog` répond, mauvaise clé
+  refusée (401), fenêtre Publier jusqu'à l'envoi (préparation, archive, refus de la clé affiché, clé refusée non
+  gardée), barre du haut sans débordement à 375 px, exclusions du mode hors ligne en place. **Non vérifié** : publication
+  réelle sur le serveur en ligne (clé de Rudy) ; `npm run check`.
+
 ## 0.6.4 — 2026-11-18
 
 - **La scène active reste visible** dans la barre des onglets : après un ajout ou un changement de scène, son onglet
