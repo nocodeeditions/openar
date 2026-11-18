@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.1 — 2026-11-18
+
+- **Le lecteur n'est plus gardé une heure** par les téléphones et par le cache de l'hébergeur : après une mise à jour,
+  un téléphone qui avait déjà ouvert la page de scan (ou la page d'un projet) pouvait garder l'ancienne version
+  jusqu'à 1 h. `viewer.js` (sans empreinte dans son nom) est maintenant servi en `no-cache` : redemandé à chaque visite,
+  réponse 304 sans contenu s'il n'a pas changé. Les `chunks/` (MindAR, nom à empreinte) sont gardés un an
+  (`immutable`).
+- `serveFile()` (`server/main.ts`) envoie `ETag` (taille + date) et `Last-Modified`, et répond 304 à
+  `If-None-Match` : vaut aussi pour l'éditeur, scene.json, l'aperçu et les médias des projets.
+- **Vérifié** (en ligne, curl) : `viewer.js` en `no-cache` avec ETag, 304 sur requête conditionnelle (3 fois sur 3) ;
+  chunk MindAR en `immutable` ; requête partielle d'un média toujours 206 ; éditeur, `/scan/` et page de projet 200.
+  Pendant la mise en ligne, l'ancienne et la nouvelle version répondaient en alternance, puis le cache de l'hébergeur
+  servait encore l'ancienne réponse (1 h) sur l'adresse exacte : ce sera le cas une dernière fois. **Non vérifié** :
+  `npm run check`.
+
 ## 0.8.0 — 2026-11-18
 
 Export, étape 2 : la page de scan `/scan/` (un seul lien, un seul QR code pour tous les projets publiés).
