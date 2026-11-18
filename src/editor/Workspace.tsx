@@ -21,12 +21,13 @@ import {
   Undo2,
   Zap,
 } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ANCHOR_LABEL, newId } from "../core/model.ts";
 import { BehaviorsPanel } from "./panels/BehaviorsPanel.tsx";
 import { ContentPanel } from "./panels/ContentPanel.tsx";
 import { deleteNode, duplicateNode, InspectorPanel } from "./panels/InspectorPanel.tsx";
 import { LayersPanel } from "./panels/LayersPanel.tsx";
+import { ASSET_DRAG } from "./panels/MediaLibrary.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Splitter, usePanelSizes } from "./Splitter.tsx";
 import { TestDialog } from "./TestDialog.tsx";
@@ -67,7 +68,8 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
 
 const SAVE_LABEL = { saved: "Enregistré", pending: "Modifié", saving: "Enregistrement…", error: "Échec de l'enregistrement" } as const;
 
-export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) {
+/** `onClose` reçoit l'image de la vue 3D, gardée comme aperçu du projet sur l'accueil. */
+export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob | null) => void }) {
   const st = useEditor(ed);
   const host = useRef<HTMLDivElement>(null);
   const wsRef = useRef<HTMLDivElement>(null);
@@ -130,6 +132,11 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
       setNotice(`Import impossible : ${e instanceof Error ? e.message : String(e)}`);
     }
   };
+
+  const close = () => void (vp ? vp.snapshot() : Promise.resolve(null)).then(onClose);
+
+  /** Un fichier de la bibliothèque se dépose seulement dans la vue 3D. */
+  const overViewport = (e: DragEvent) => e.target instanceof Node && host.current?.contains(e.target) === true;
 
   // Raccourcis clavier.
   useEffect(() => {
@@ -203,7 +210,14 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
       ref={wsRef}
       className={`ws${preview ? " is-preview" : ""}${dropping ? " is-dropping" : ""}`}
       onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes("Files")) return;
+        const types = e.dataTransfer.types;
+        if (types.includes(ASSET_DRAG)) {
+          if (!overViewport(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          return;
+        }
+        if (!types.includes("Files")) return;
         e.preventDefault();
         setDropping(true);
       }}
@@ -213,12 +227,17 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: () => void }) 
       onDrop={(e) => {
         e.preventDefault();
         setDropping(false);
+        const assetId = Number(e.dataTransfer.getData(ASSET_DRAG));
+        if (assetId) {
+          if (overViewport(e)) ed.addAssetToScene(assetId, vp?.groundPoint(e.clientX, e.clientY) ?? undefined);
+          return;
+        }
         const files = [...e.dataTransfer.files];
         if (files.length) void importFiles(files);
       }}
     >
       <header className="topbar">
-        <button type="button" className="icon-btn" aria-label="Mes projets" title="Mes projets" onClick={onClose}>
+        <button type="button" className="icon-btn" aria-label="Mes projets" title="Mes projets" onClick={close}>
           <ArrowLeft size={18} />
         </button>
         <span className="brand">AR</span>
