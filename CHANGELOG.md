@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.3 — 2026-11-18
+
+- **Vue 3D : plus d'anneau d'origine sur une image repère** (demande de Rudy). Quand la scène est ancrée sur une image
+  et qu'une image repère est choisie, l'anneau blanc ne recouvre plus l'image : c'est elle qui montre l'ancrage. Il
+  revient si on retire l'image, et reste pour le sol, le mur et la géolocalisation (`syncAnchor` dans
+  `src/editor/viewport.ts`).
+- **Vérifié** (en ligne, Chrome) : anneau affiché pour le sol et pour une scène Image sans image ; vérification
+  complète au vert (eslint, tsc, 11 tests). **Non vérifié** : la vue avec une image choisie (l'origine du projet
+  d'essai était cachée sous un cube).
+
 ## 0.8.2 — 2026-11-18
 
 Finitions du web : Quick Look dans la page de scan, version affichée, première vérification complète du code.
