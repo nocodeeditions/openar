@@ -5,6 +5,7 @@ import { Box, Film, Image, Images, Pencil, Plus, Trash, Volume2 } from "lucide-r
 import { useState, type ReactNode } from "react";
 import { assetDetail, assetUses, describeUses, isUnused } from "../../core/asset-label.ts";
 import type { Asset, AssetKind } from "../../core/model.ts";
+import { Collapsible } from "../Collapsible.tsx";
 import { type Editor, useEditor } from "../state.ts";
 import { Thumb } from "../thumbs.tsx";
 import { Confirm } from "../ui.tsx";
@@ -34,78 +35,79 @@ export function MediaLibrary({ ed }: { ed: Editor }) {
 
   return (
     <>
-      <h3 className="section-title">Fichiers du projet ({p.assets.length})</h3>
-      {p.assets.length === 0 ? (
-        <p className="muted small">Les fichiers importés apparaissent ici. Vous pourrez les ajouter à plusieurs scènes sans les réimporter.</p>
-      ) : (
-        <p className="muted small desktop-only">Glissez un fichier dans la vue 3D pour le poser à cet endroit.</p>
-      )}
-      <ul className="list">
-        {rows.map(({ a, uses }) => {
-          const placeable = a.kind !== "Audio";
-          return (
-            <li
-              key={a.id}
-              className="list__row"
-              draggable={placeable && renaming !== a.id}
-              onDragStart={(e) => {
-                e.dataTransfer.setData(ASSET_DRAG, String(a.id));
-                e.dataTransfer.effectAllowed = "copy";
-              }}
-            >
-              <span className="list__main">
-                <Thumb ed={ed} asset={a}>
-                  {ICON[a.kind]}
-                </Thumb>
-                {renaming === a.id ? (
-                  <input
-                    className="input"
-                    aria-label="Nouveau nom du fichier"
-                    autoFocus
-                    defaultValue={a.name}
-                    maxLength={40}
-                    onBlur={(e) => {
-                      const v = e.target.value.trim();
-                      if (v && v !== a.name) ed.renameAsset(a.id, v);
-                      setRenaming(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.currentTarget.blur();
-                      if (e.key === "Escape") {
-                        e.currentTarget.value = a.name;
-                        e.currentTarget.blur();
-                      }
-                    }}
-                  />
-                ) : (
-                  <span className="list__label" title={a.alt ? `${a.file} + ${a.alt}` : a.file}>
-                    {a.name}
-                    <span className="list__meta">
-                      {assetDetail(a)} · {describeUses(uses)}
+      <Collapsible id="library" title={`Fichiers du projet (${p.assets.length})`}>
+        {p.assets.length === 0 ? (
+          <p className="muted small">Les fichiers importés apparaissent ici. Vous pourrez les ajouter à plusieurs scènes sans les réimporter.</p>
+        ) : (
+          <p className="muted small desktop-only">Glissez un fichier dans la vue 3D pour le poser à cet endroit.</p>
+        )}
+        <ul className="list">
+          {rows.map(({ a, uses }) => {
+            const placeable = a.kind !== "Audio";
+            return (
+              <li
+                key={a.id}
+                className="list__row"
+                draggable={placeable && renaming !== a.id}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(ASSET_DRAG, String(a.id));
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+              >
+                <span className="list__main">
+                  <Thumb ed={ed} asset={a}>
+                    {ICON[a.kind]}
+                  </Thumb>
+                  {renaming === a.id ? (
+                    <input
+                      className="input"
+                      aria-label="Nouveau nom du fichier"
+                      autoFocus
+                      defaultValue={a.name}
+                      maxLength={40}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v && v !== a.name) ed.renameAsset(a.id, v);
+                        setRenaming(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                        if (e.key === "Escape") {
+                          e.currentTarget.value = a.name;
+                          e.currentTarget.blur();
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span className="list__label" title={a.alt ? `${a.file} + ${a.alt}` : a.file}>
+                      {a.name}
+                      <span className="list__meta">
+                        {assetDetail(a)} · {describeUses(uses)}
+                      </span>
                     </span>
-                  </span>
-                )}
-              </span>
-              {placeable ? (
-                <button type="button" className="icon-btn" aria-label={`Ajouter « ${a.name} » à la scène`} title="Ajouter à la scène" onClick={() => ed.addAssetToScene(a.id)}>
-                  <Plus size={16} />
+                  )}
+                </span>
+                {placeable ? (
+                  <button type="button" className="icon-btn" aria-label={`Ajouter « ${a.name} » à la scène`} title="Ajouter à la scène" onClick={() => ed.addAssetToScene(a.id)}>
+                    <Plus size={16} />
+                  </button>
+                ) : null}
+                <button type="button" className="icon-btn" aria-label={`Renommer « ${a.name} »`} title="Renommer" onClick={() => setRenaming(a.id)}>
+                  <Pencil size={16} />
                 </button>
-              ) : null}
-              <button type="button" className="icon-btn" aria-label={`Renommer « ${a.name} »`} title="Renommer" onClick={() => setRenaming(a.id)}>
-                <Pencil size={16} />
-              </button>
-              <button type="button" className="icon-btn" aria-label={`Retirer « ${a.name} » du projet`} title="Retirer du projet" onClick={() => setToRemove(a)}>
-                <Trash size={16} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {unused.length > 0 ? (
-        <button type="button" className="btn btn--ghost btn--block" onClick={() => setAskPurge(true)}>
-          <Trash size={16} /> Retirer {unused.length > 1 ? `les ${unused.length} fichiers inutilisés` : "le fichier inutilisé"}
-        </button>
-      ) : null}
+                <button type="button" className="icon-btn" aria-label={`Retirer « ${a.name} » du projet`} title="Retirer du projet" onClick={() => setToRemove(a)}>
+                  <Trash size={16} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {unused.length > 0 ? (
+          <button type="button" className="btn btn--ghost btn--block" onClick={() => setAskPurge(true)}>
+            <Trash size={16} /> Retirer {unused.length > 1 ? `les ${unused.length} fichiers inutilisés` : "le fichier inutilisé"}
+          </button>
+        ) : null}
+      </Collapsible>
       <Confirm
         open={toRemove !== null}
         title={`Retirer « ${toRemove?.name ?? ""} » du projet ?`}

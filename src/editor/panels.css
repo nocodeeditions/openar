@@ -1,0 +1,61 @@
+/* Panneaux : sections pliables, bouton d'import et ses infos, taille L/H/P avec cadenas. Importé par main.tsx. */
+.fold__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold__head:hover {
+  color: var(--text);
+}
+.fold__chev {
+  flex: none;
+  transition: transform 0.15s;
+}
+.fold__chev.is-closed {
+  transform: rotate(-90deg);
+}
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.import-row .btn--block {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.icon-btn[aria-pressed="true"] {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.import-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -6px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.size-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.size-row .vec3 {
+  flex: 1;
+  min-width: 0;
+}
