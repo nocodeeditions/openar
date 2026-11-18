@@ -1,8 +1,9 @@
-// Diffusion sur la cible (S3 ou FTP, voir target.ts) : publication des projets, liste catalog.json lue par la page
-// de scan, interrupteur « publié », liens de test qui expirent. Tout est décidé ici, dans l'éditeur : le serveur de
-// l'appli ne fait que déposer les fichiers.
+// Diffusion sur la cible (bucket NoCode, autre S3 ou FTP, voir target.ts) : publication des projets, liste
+// catalog.json lue par la page de scan, interrupteur « publié ». Les liens de test, eux, restent sur le serveur de
+// l'appli (24 h, TestDialog.tsx). Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les
+// fichiers.
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
-// les pages des projets et des tests le chargent depuis là (../../viewer.js).
+// les pages des projets le chargent depuis là (../../viewer.js).
 
 import { findAsset, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
@@ -119,10 +120,10 @@ async function sha256(data: Blob | string): Promise<string> {
 const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * Page du lecteur : `page` dit au lecteur ce qu'il affiche (scan, projet, test) ; `root` mène de la page au lecteur
- * déposé à la racine (« ../../ » pour p/<id>/ et t/<code>/).
+ * Page du lecteur : `page` dit au lecteur ce qu'il affiche (scan ou projet) ; `root` mène de la page au lecteur
+ * déposé à la racine (« ../../ » pour p/<id>/).
  */
-export async function playerPage(title: string, page: "scan" | "project" | "test", root: string, meta: Record<string, string> = {}): Promise<Blob> {
+export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}): Promise<Blob> {
   const html = await (await runtimeFile("index.html")).text();
   const tags = Object.entries({ "ar-page": page, ...meta })
     .map(([k, v]) => `<meta name="${k}" content="${escapeHtml(v)}">`)
@@ -265,56 +266,4 @@ export async function removeProject(t: TargetSettings, id: string): Promise<void
   cat.projects = cat.projects.filter((e) => e.id !== id);
   await writeCatalog(t, cat);
   await removeTargetDir(t, `p/${id}`);
-}
-
-// ---------- liens de test ----------
-
-export interface TestOptions {
-  project: Project;
-  store: ProjectStore;
-  assetUrl: AssetUrl;
-  /** Durée de validité, en secondes. */
-  ttl: number;
-  onStep?: (msg: string) => void;
-}
-
-/**
- * Dépose un test sous t/<code>/, valable `ttl` secondes : sa page affiche « expiré » ensuite. Les tests expirés sont
- * effacés de la cible à l'envoi suivant (tests.json les liste).
- */
-export async function sendTest(t: TargetSettings, opts: TestOptions): Promise<{ path: string; expiresAt: string; size: number }> {
-  const step = opts.onStep;
-  step?.("Lecture de la cible…");
-  const cat = await readCatalog(t);
-  const listBlob = await readTargetFile(t, "tests.json");
-  const now = Date.now();
-  let tests: { code: string; expiresAt: string }[] = [];
-  try {
-    tests = listBlob
-      ? arr(Reflect.get(o(JSON.parse(await listBlob.text())), "tests")).flatMap((x) => {
-          const code = str(o(x), "code");
-          const expiresAt = str(o(x), "expiresAt");
-          return /^[a-z0-9]{8}$/.test(code) && expiresAt ? [{ code, expiresAt }] : [];
-        })
-      : [];
-  } catch {
-    tests = [];
-  }
-  const { files } = await buildExport(opts.project, opts.store, { assetUrl: opts.assetUrl, quickLook: true, onStep: step });
-  const keep: PutFile[] = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
-  const code = randomId(8);
-  const expiresAt = new Date(now + opts.ttl * 1000).toISOString();
-  keep.push({ path: "index.html", data: await playerPage(opts.project.name, "test", "../../", { "ar-expires": expiresAt }) });
-  if (await ensureRuntime(t, cat, step)) await writeCatalog(t, cat);
-  const size = keep.reduce((n, f) => n + f.data.size, 0);
-  step?.(`Envoi (${(size / 1024 / 1024).toFixed(1).replace(".", ",")} Mo)…`);
-  await putTargetFiles(t, `t/${code}`, keep);
-  const expired = tests.filter((x) => Date.parse(x.expiresAt) < now);
-  const live = tests.filter((x) => Date.parse(x.expiresAt) >= now);
-  await putTargetFiles(t, "", [{ path: "tests.json", data: new Blob([JSON.stringify({ tests: [...live, { code, expiresAt }] })], { type: "application/json" }) }]);
-  for (const x of expired) {
-    step?.("Effacement des tests expirés…");
-    await removeTargetDir(t, `t/${x.code}`).catch((e: unknown) => console.warn("test expiré", x.code, e));
-  }
-  return { path: `t/${code}/`, expiresAt, size };
 }
