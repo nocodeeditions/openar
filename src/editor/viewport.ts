@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { BehaviorEngine } from "../core/engine.ts";
-import { findAsset, type Project, type Scene, type SceneNode } from "../core/model.ts";
+import { findAsset, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Editor, EditorState } from "./state.ts";
 
@@ -290,10 +290,15 @@ export class Viewport {
     } else this.ed.select(id);
   };
 
-  private pick(x: number, y: number): number | null {
+  private ray(x: number, y: number): THREE.Raycaster {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    return ray;
+  }
+
+  private pick(x: number, y: number): number | null {
+    const ray = this.ray(x, y);
     const groups = [...this.slots.values()].flatMap((s) => (s.view?.group.visible ? [s.view.group] : []));
     for (const h of ray.intersectObjects(groups, true)) {
       let o: THREE.Object3D | null = h.object;
@@ -302,6 +307,29 @@ export class Viewport {
       if (typeof id === "number") return id;
     }
     return null;
+  }
+
+  /** Point du sol (Y = 0) sous un point de l'écran ; null si on vise le ciel ou trop loin. */
+  groundPoint(x: number, y: number): Vec3 | null {
+    const hit = this.ray(x, y).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (!hit || Math.hypot(hit.x, hit.z) > 20) return null;
+    return [round(hit.x, 4), 0, round(hit.z, 4)];
+  }
+
+  /** Image de la vue (sans les poignées), réduite, pour l'aperçu du projet sur l'accueil. */
+  snapshot(): Promise<Blob | null> {
+    const helper = this.gizmo.getHelper();
+    const was = helper.visible;
+    helper.visible = false;
+    this.renderer.render(this.world, this.camera);
+    const src = this.renderer.domElement;
+    const c = document.createElement("canvas");
+    c.width = 320;
+    c.height = Math.max(1, Math.round((320 * src.height) / Math.max(src.width, 1)));
+    c.getContext("2d")?.drawImage(src, 0, 0, c.width, c.height);
+    helper.visible = was;
+    this.invalidate();
+    return new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.8));
   }
 
   // ---------- caméra ----------
