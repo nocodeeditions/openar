@@ -12,6 +12,11 @@ import type { Editor, EditorState } from "./state.ts";
 
 const DEG = Math.PI / 180;
 
+/** Côté d'un carreau du quadrillage au sol, en mètres (affiché dans la légende de la vue). */
+export const GRID_CELL = 0.25;
+/** Étendue du quadrillage, en mètres (un multiple de 1 m). */
+const GRID_SIZE = 10;
+
 interface Slot {
   view: NodeView | null;
   sig: string;
@@ -61,9 +66,13 @@ export class Viewport {
     this.root.add(this.anchorGroup);
     addLights(this.world);
     this.root.add(shadowFloor());
-    const grid = new THREE.GridHelper(6, 60, 0x5a5d66, 0x3a3c42);
-    grid.position.y = -0.001;
-    this.world.add(grid);
+    // Quadrillage du sol : un carreau = GRID_CELL (25 cm), un trait plus clair tous les mètres.
+    const cells = new THREE.GridHelper(GRID_SIZE, Math.round(GRID_SIZE / GRID_CELL), 0x3e4047, 0x3a3c42);
+    cells.position.y = -0.002;
+    this.world.add(cells);
+    const meters = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, 0x6a6e78, 0x555861);
+    meters.position.y = -0.001;
+    this.world.add(meters);
 
     this.camera.position.set(0.8, 0.65, 1.05);
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
