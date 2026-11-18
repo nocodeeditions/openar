@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.2 — 2026-11-18
+
+Panneaux étroits et quadrillage du sol (demandes de Rudy).
+
+- **Panneaux étroits** : les panneaux latéraux sont des conteneurs CSS (`container-type: inline-size`, dans
+  `src/editor/panels.css`). Sous 250 px : le bouton d'import n'affiche que son icône (texte en info-bulle), le cadenas de
+  la taille passe sous les champs, et à la souris les boutons et vignettes des listes (calques, bibliothèque) se
+  resserrent pour laisser la place aux noms. Champs X/Y/Z et L/H/P : plus de largeur minimale (52 px) ni de marges
+  internes larges, ils rétrécissent au lieu de recouvrir la lettre suivante.
+- **Quadrillage du sol** : un carreau = 25 cm (`GRID_CELL` dans `src/editor/viewport.ts`, sol de 10 m × 10 m), un
+  trait plus clair tous les mètres. **Légende** en bas à droite de la vue (en haut sur téléphone, pour ne pas
+  gêner les outils) : « 1 carreau = 25 cm · trait clair = 1 m » (`src/editor/ScaleLegend.tsx`).
+- **Vérifié** (en ligne, Chrome) : panneaux à 190 et 225 px puis Propriétés à 241, 257 et 273 px → aucun champ ne
+  recouvre sa lettre ni n'est tronqué, cadenas à côté ou dessous sans chevauchement ; texte du bouton d'import masqué à
+  190 px ; place pour les noms des calques doublée à 190 px ; quadrillage et légende visibles ; 375 px : pas de
+  débordement, légende en haut à droite sans toucher les outils, boutons au doigt à 44 px. **Non vérifié** :
+  `npm run check`.
+
 ## 0.6.1 — 2026-11-18
 
 Retouches demandées par Rudy : proportions, sections pliables, bouton d'import.
