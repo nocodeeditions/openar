@@ -75,6 +75,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
   const st = useEditor(ed);
   const host = useRef<HTMLDivElement>(null);
   const wsRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = usePanelSizes();
   const [vp, setVp] = useState<Viewport | null>(null);
   const [left, setLeft] = useState<LeftTab>("content");
@@ -95,6 +96,13 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
     el.style.setProperty("--right-w", `${sizes.right}px`);
     el.style.setProperty("--bottom-h", `${sizes.bottom}px`);
   }, [sizes]);
+
+  // L'onglet de la scène active reste visible (nouvelle scène, changement de scène) ; la marge de défilement
+  // (`scroll-padding-inline-end`, panels.css) l'empêche de passer sous « + Scène ».
+  const sceneCount = st.project.scenes.length;
+  useEffect(() => {
+    tabsRef.current?.querySelector(".scene-tab.is-on")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [st.sceneId, sceneCount]);
 
   useEffect(() => {
     if (!notice) return;
@@ -295,7 +303,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
 
       <main className="stage">
         <div className="scenebar">
-          <div className="scenebar__tabs">
+          <div className="scenebar__tabs" ref={tabsRef}>
             {st.project.scenes.map((s) => (
               <button key={s.id} type="button" className={`scene-tab${s.id === scene.id ? " is-on" : ""}`} onClick={() => ed.setScene(s.id)}>
                 {s.name}
