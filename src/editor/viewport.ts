@@ -263,10 +263,15 @@ export class Viewport {
         if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
       });
     }
-    const white = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.125, 64).rotateX(-Math.PI / 2), white);
-    ring.position.y = 0.002;
-    this.anchorGroup.add(ring);
+    const image = scene.anchor === "Image" ? findAsset(p, scene.anchor_image) : undefined;
+    // Anneau d'origine pour le sol, le mur, la géolocalisation et une scène Image sans image choisie. Une fois l'image
+    // repère choisie, c'est elle qui montre l'ancrage : l'anneau la recouvrirait.
+    if (!image) {
+      const white = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.125, 64).rotateX(-Math.PI / 2), white);
+      ring.position.y = 0.002;
+      this.anchorGroup.add(ring);
+    }
     if (scene.anchor === "Vertical") {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ color: 0x8890a0, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
       wall.position.set(0, 1.2, -0.01);
@@ -276,14 +281,13 @@ export class Viewport {
       pin.position.y = 0.06;
       this.anchorGroup.add(pin);
     } else if (scene.anchor === "Image") {
-      const a = findAsset(p, scene.anchor_image);
       // L'image repère est posée au sol, à sa taille imprimée ; son haut est vers le fond (-Z).
       const w = scene.anchor_size;
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, w).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
       plane.position.y = 0.001;
       this.anchorGroup.add(plane);
-      if (a) {
-        void this.ed.assetUrl(a.file).then(async (u) => {
+      if (image) {
+        void this.ed.assetUrl(image.file).then(async (u) => {
           if (!u) return;
           const tex = await new THREE.TextureLoader().loadAsync(u);
           tex.colorSpace = THREE.SRGBColorSpace;
