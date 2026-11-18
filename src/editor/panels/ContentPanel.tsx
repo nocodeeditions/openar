@@ -43,8 +43,8 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
   return (
     <div className="panel-scroll">
       <div className="import-row">
-        <button type="button" className="btn btn--primary btn--block" onClick={() => input.current?.click()}>
-          <Upload size={18} /> Importer des fichiers…
+        <button type="button" className="btn btn--primary btn--block" aria-label="Importer des fichiers" title="Importer des fichiers" onClick={() => input.current?.click()}>
+          <Upload size={18} /> <span className="btn__label">Importer des fichiers…</span>
         </button>
         <button type="button" className="icon-btn" aria-pressed={info} aria-label="Formats acceptés" title={info ? "Masquer les formats acceptés" : "Formats acceptés"} onClick={() => setInfo(!info)}>
           <Info size={18} />

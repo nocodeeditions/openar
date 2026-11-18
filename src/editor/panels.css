@@ -1,4 +1,12 @@
-/* Panneaux : sections pliables, bouton d'import et ses infos, taille L/H/P avec cadenas. Importé par main.tsx. */
+/* Panneaux : sections pliables, bouton d'import et ses infos, taille L/H/P avec cadenas, champs en panneau étroit.
+   Importé par main.tsx. */
+
+/* Les panneaux latéraux sont des conteneurs : leur contenu s'adapte à leur largeur (poignées de redimensionnement). */
+.left,
+.right {
+  container-type: inline-size;
+}
+
 .fold__head {
   display: flex;
   align-items: center;
@@ -36,6 +44,17 @@
   width: auto;
   min-width: 0;
 }
+.btn__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Panneau Contenu étroit : le bouton d'import n'affiche plus que son icône (le texte reste en info-bulle). */
+@container (max-width: 250px) {
+  .import-row .btn__label {
+    display: none;
+  }
+}
 .icon-btn[aria-pressed="true"] {
   background: var(--panel-2);
   color: var(--text);
@@ -49,6 +68,21 @@
   border-radius: 10px;
   background: var(--panel-2);
 }
+
+/* Champs X/Y/Z et L/H/P : les champs rétrécissent au lieu de déborder sur la lettre suivante. */
+.num__input {
+  min-width: 0;
+}
+.vec3 {
+  gap: 4px;
+}
+.vec3__item {
+  gap: 3px;
+}
+.vec3 .num__input {
+  padding-left: 5px;
+  padding-right: 5px;
+}
 .size-row {
   display: flex;
   align-items: center;
@@ -58,4 +92,47 @@
 .size-row .vec3 {
   flex: 1;
   min-width: 0;
+}
+.size-row .icon-btn {
+  width: 34px;
+}
+/* Panneau Propriétés très étroit : le cadenas passe sous les champs. */
+@container (max-width: 250px) {
+  .size-row {
+    flex-wrap: wrap;
+  }
+  .size-row .vec3 {
+    flex-basis: 100%;
+  }
+}
+
+/* Légende du quadrillage du sol (vue 3D). */
+.scale-legend {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.scale-legend__cell {
+  width: 11px;
+  height: 11px;
+  border: 1px solid currentColor;
+  flex: none;
+}
+@media (max-width: 860px) {
+  .scale-legend {
+    bottom: auto;
+    top: 10px;
+  }
 }
