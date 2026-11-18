@@ -1,8 +1,10 @@
 // Lecteur WebAR : lit scene.json et joue les comportements avec le même moteur que l'éditeur.
-// Deux pages :
-// - /p/<id>/ (ou /test/<code>/) : un seul projet, ses fichiers à côté de la page ;
-// - /scan/ : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois et ouvre la bonne
-//   scène du bon projet ; « World » liste les projets qui ont une scène posée au sol ou au mur.
+// Servi par la cible de diffusion (bucket S3 ou FTP), sans serveur d'appli. La balise <meta name="ar-page"> dit quelle
+// page il affiche :
+// - « project » (p/<id>/) ou « test » (t/<code>/), ou rien (export autonome) : un seul projet, ses fichiers à côté de
+//   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
+// - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
+//   et ouvre la bonne scène du bon projet ; « World » liste les projets qui ont une scène posée au sol ou au mur.
 // Modes d'affichage : WebXR avec détection des surfaces (Android Chrome), caméra + gyroscope (iPhone, ou téléphone
 // sans WebXR), vue 3D (ordinateur, ou ?vue3d), image repère (MindAR, tous les téléphones).
 
@@ -14,7 +16,11 @@ import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { mergeMindFiles } from "./mind-merge.ts";
 
 const DEG = Math.PI / 180;
-const SCAN = /^\/scan(\/|$)/.test(location.pathname);
+const meta = (name: string): string => document.querySelector(`meta[name="${name}"]`)?.getAttribute("content") ?? "";
+const PAGE = meta("ar-page");
+const SCAN = PAGE === "scan";
+/** Page de scan (« Accueil », « Retour ») : celle où l'on est, sans paramètres. */
+const SCAN_HOME = location.pathname;
 
 function el<T extends HTMLElement>(id: string, type: new () => T): T {
   const e = document.getElementById(id);
@@ -72,7 +78,7 @@ world.add(root);
 root.add(shadowFloor());
 
 // ---------- projet affiché ----------
-// `base` : dossier du projet affiché ("" sur la page d'un projet, "/p/<id>/" sur la page de scan).
+// `base` : dossier du projet affiché ("" sur la page d'un projet, "p/<id>/" sur la page de scan).
 interface Doc {
   project: Project;
   quicklook: string | null;
@@ -655,7 +661,32 @@ function run(go: Promise<void>): void {
 }
 
 // ---------- page d'un projet ----------
+/** Page qui ne s'ouvre pas (projet désactivé, test expiré) : un message, sans bouton. */
+function closed(text: string): void {
+  ui.mode.textContent = text;
+  ui.start.hidden = true;
+}
+
+/** Le projet `id` est-il publié (catalog.json à la racine de la cible) ? Sans catalogue lisible, on l'ouvre. */
+async function publishedHere(id: string): Promise<boolean> {
+  try {
+    const res = await fetch("../../catalog.json", { cache: "no-store" });
+    if (!res.ok) return true;
+    const raw: unknown = await res.json();
+    const list = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null);
+    const entry = list.find((o: unknown) => typeof o === "object" && o !== null && Reflect.get(o, "id") === id);
+    return typeof entry === "object" && entry !== null && Reflect.get(entry, "published") !== false;
+  } catch {
+    return true;
+  }
+}
+
 async function mainProject(): Promise<void> {
+  if (PAGE === "test") {
+    const until = Date.parse(meta("ar-expires"));
+    if (Number.isFinite(until) && until < Date.now()) return closed("Ce lien de test a expiré. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
+  }
+  if (PAGE === "project" && !(await publishedHere(meta("ar-id")))) return closed("Cette expérience n'est pas (ou plus) publiée.");
   let doc: Doc;
   try {
     doc = await loadDoc("");
@@ -740,9 +771,12 @@ function parseCatalog(raw: unknown): Entry[] {
       if (typeof i !== "object" || i === null) return [];
       const scene: unknown = Reflect.get(i, "scene");
       const target = str(i, "target");
-      return typeof scene === "number" && target ? [{ scene, target: `/${target}` }] : [];
+      return typeof scene === "number" && target ? [{ scene, target }] : [];
     });
-    return [{ id, name: str(o, "name") ?? "Expérience AR", dir: `/${dir}`, thumb: thumb ? `/${thumb}` : null, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true, images }];
+    // Projet désactivé dans le tableau de bord de l'éditeur : ni reconnu, ni listé.
+    if (Reflect.get(o, "published") === false) return [];
+    // Chemins relatifs à la page de scan (racine de la cible).
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true, images }];
   });
 }
 
@@ -822,7 +856,7 @@ async function mainScan(): Promise<void> {
   document.title = "Scanner";
   let entries: Entry[];
   try {
-    const res = await fetch("/api/catalog", { cache: "no-store" });
+    const res = await fetch("catalog.json", { cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
     entries = parseCatalog(await res.json());
   } catch {
@@ -852,7 +886,7 @@ async function mainScan(): Promise<void> {
   ui.listBack.addEventListener("click", () => {
     ui.list.style.display = "none";
     if (mode === "none") ui.overlay.style.display = "flex";
-    else location.assign("/scan/");
+    else location.assign(SCAN_HOME);
   });
   ui.projects.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -866,7 +900,7 @@ async function mainScan(): Promise<void> {
   // Changer entre Image et World : on repart de la page (la caméra et le suivi ne se partagent pas).
   ui.home.addEventListener("click", (e) => {
     e.stopPropagation();
-    location.assign("/scan/");
+    location.assign(SCAN_HOME);
   });
 }
 

@@ -150,14 +150,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        // Les liens de test, les projets publiés, la page de scan et l'API sont servis par le serveur, jamais par la
-        // page de l'éditeur mise en cache.
-        navigateFallbackDenylist: [/^\/test\//, /^\/p\//, /^\/scan/, /^\/api\//],
+        // L'API (relais de diffusion) est toujours servie par le serveur, jamais par la page de l'éditeur mise en cache.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
   // MindAR (tfjs) importe node-fetch dans une branche réservée à Node.
   resolve: { alias: { "node-fetch": fileURLToPath(new URL("./src/vendor/node-stub.ts", import.meta.url)) } },
+  // Worker de compilation des images repères (src/editor/target-worker.ts) : module ES, comme l'appli.
+  worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 });
