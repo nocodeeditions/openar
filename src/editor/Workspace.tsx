@@ -28,6 +28,7 @@ import { ContentPanel } from "./panels/ContentPanel.tsx";
 import { deleteNode, duplicateNode, InspectorPanel } from "./panels/InspectorPanel.tsx";
 import { LayersPanel } from "./panels/LayersPanel.tsx";
 import { ASSET_DRAG } from "./panels/MediaLibrary.tsx";
+import { ScaleLegend } from "./ScaleLegend.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Splitter, usePanelSizes } from "./Splitter.tsx";
 import { TestDialog } from "./TestDialog.tsx";
@@ -325,6 +326,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
             </div>
           ) : null}
           <p className="viewport__hint">{preview ? "Aperçu : touchez les objets ; approchez la caméra pour la proximité. Le son et les liens fonctionnent." : st.selection === null ? "Cliquez un objet pour le sélectionner. Raccourcis clavier : touche ?" : "Glissez les poignées pour déplacer, faire pivoter ou redimensionner."}</p>
+          <ScaleLegend />
           {dropping ? <div className="dropzone">Déposez vos fichiers pour les importer</div> : null}
           {notice ? (
             <div className="notice" role="status">
