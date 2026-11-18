@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.1 — 2026-11-18
+
+Retouches demandées par Rudy : « Tester » redevient comme avant, la diffusion se fait par défaut dans le bucket NoCode.
+
+- **Tester sur mon téléphone** revient sur le serveur de l'appli, comme en 0.8 : la scène est gardée **24 h** (durée
+  fixe, plus de choix) sous `/test/<code>/`, puis effacée (nettoyage toutes les heures). C'est la seule exception à
+  l'appli sans état. Seuls la scène et les médias sont gardés, jamais de HTML ou de script envoyé. La clé de test est
+  la même que celle de la diffusion. Les tests ne passent plus par la cible (plus de `t/` ni de `tests.json`).
+- **Bucket NoCode réglé sur le serveur** : le serveur lit les mêmes variables que l'appli punchlines
+  (`MINIO_ENDPOINT`, `MINIO_USE_SSL`, `MINIO_REGION`, `MINIO_BUCKET_NAME`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`) ;
+  les fichiers vont dans le dossier `ar/` du bucket (`AR_S3_PREFIX`), à côté des photos de punchlines sans les toucher.
+  Les clés restent sur le serveur, jamais dans le navigateur. Dans **Diffusion**, « NoCode » est le choix par défaut ;
+  « Autre S3 » et « FTP » restent possibles. La fenêtre dit si les variables sont réglées (`/api/health`).
+- **Pages publiées sous `/v/`** : le bucket NoCode est privé (punchlines y lit ses photos par des liens signés), il ne
+  peut pas servir de site web. Le serveur de l'appli le lit donc en lecture seule, à chaque demande, sans rien garder :
+  `/v/` est la page de scan, `/v/p/<id>/` un projet ; requêtes partielles transmises (vidéos sur Safari). Le mode
+  hors ligne de l'éditeur ne répond jamais à la place de `/test/` et `/v/`.
+- **À faire une fois** (dans okto, appli ar) : recopier les six variables `MINIO_*` de l'appli punchlines. Les valeurs
+  ne sont lisibles que dans les réglages d'okto, pas depuis l'appli.
+- **Vérifié** (serveur lancé en local, faux S3 vérifiant les signatures avec botocore, variables `MINIO_*` comme
+  punchlines) : `/api/health` donne le bucket et le dossier ; dépôt dans `ar/` du bucket ; `/v/` → page de scan,
+  `/v/p/<id>` → redirection avec `/`, page du projet, `catalog.json` et vidéo servis avec le bon type et le bon cache,
+  projet absent → 404 « Expérience introuvable », chemin `..` refusé ; test demandé à 7 jours → 24 h, page, scène et
+  lecteur servis, HTML envoyé refusé, mauvaise clé 401. En ligne : tests actifs, bucket NoCode « non réglé » (variables
+  pas encore recopiées). eslint et tsc au vert en local. **Non vérifié** : le vrai bucket NoCode (Garage) ; requête
+  partielle réelle (le faux S3 renvoie le fichier entier).
+
 ## 0.9.0 — 2026-11-18
 
 Appli sans état (demande de Rudy) : l'éditeur, le contenu publié et la page WebAR mobile sont séparés. Le serveur de
