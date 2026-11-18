@@ -150,8 +150,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        // L'API (relais de diffusion) est toujours servie par le serveur, jamais par la page de l'éditeur mise en cache.
-        navigateFallbackDenylist: [/^\/api\//],
+        // Les liens de test, les pages publiées dans le bucket NoCode et l'API sont toujours servis par le serveur, jamais
+        // par la page de l'éditeur mise en cache.
+        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//],
       },
     }),
   ],

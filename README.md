@@ -18,8 +18,9 @@ Les projets Studio AR (`project.json`, format `studio-ar/1`) s'ouvrent tels quel
   « avec la précédente » (déplacer, rotation, redimensionner, faire tourner, rebond, orbite, afficher, masquer,
   attendre, déplacer vers, suivre, viser, lire le son, lire l'animation, ouvrir l'URL, changer la scène), répétition.
 - **Aperçu** dans l'éditeur, avec le même moteur que la page publiée.
-- **Diffusion** (bucket S3 comme Garage, ou FTP) : **Tester** (lien et QR code qui expirent), **Publier** (page de
-  scan « Image / World » commune à tous les projets, lien direct en option), interrupteur **Publié** sur l'accueil.
+- **Tester** : lien et QR code valables 24 h, gardés sur le serveur de l'appli (seule exception à l'appli sans état).
+- **Publier** sur la cible de diffusion (bucket NoCode par défaut, ou autre S3, ou FTP) : page de scan « Image /
+  World » commune à tous les projets, lien direct en option, interrupteur **Publié** sur l'accueil.
 - **Exporter** : dossier (`webar/` du projet ou autre) ou .zip, QR code de l'adresse publique.
   Page publiée : suivi d'image (scène ancrée sur une image, tous les téléphones), WebXR avec détection des surfaces
   (Android Chrome), Quick Look en AR native ou caméra + gyroscope (iPhone), vue 3D (ordinateur, ou `?vue3d`).
@@ -31,36 +32,44 @@ conversion automatique des vidéos (ProRes → HEVC/WebM), application native.
 
 | Morceau | Où | Garde quoi |
 |---|---|---|
-| Éditeur | ce dépôt, servi par `server/main.ts` | rien côté serveur : les projets restent sur l'ordinateur, les réglages de diffusion dans le navigateur |
-| Contenu publié | la **cible de diffusion** (bucket S3 ou serveur FTP) | `catalog.json`, `p/<id>/`, `t/<code>/`, `tests.json` |
-| Page WebAR mobile | la même cible, à son adresse publique | `index.html` (page de scan), `viewer.js`, `chunks/` |
+| Éditeur | ce dépôt, servi par `server/main.ts` | les projets restent sur l'ordinateur ; le serveur ne garde que les tests, 24 h |
+| Contenu publié | la **cible de diffusion** : bucket NoCode (réglé sur le serveur), autre S3 ou FTP (réglés dans l'éditeur) | `catalog.json`, `p/<id>/` |
+| Page WebAR mobile | la même cible | `index.html` (page de scan), `viewer.js`, `chunks/` |
 
-Le serveur de l'appli est **sans état** : `POST /api/target?op=check|read|put|remove` reçoit les réglages de la
-cible (en-tête `x-ar-target`, JSON en base64url) et, pour un envoi, une archive .zip ; il dépose les fichiers puis
-oublie tout. Il ne sert plus aucune page publiée. S3 : signature AWS v4 écrite à la main (`server/targets.ts`),
-adresses path-style comme Garage les attend, région `garage` par défaut. FTP : client minimal en mode passif, FTPS
-explicite (AUTH TLS) conseillé.
+Routes du serveur :
 
-Disposition sur la cible (sous le dossier ou le préfixe choisi) :
+- `POST /api/target?op=check|read|put|remove` (clé `AR_TEST_KEY`) : relais vers la cible (en-tête `x-ar-target`, JSON
+  en base64url : `{"kind":"server"}` pour le bucket NoCode, sinon les réglages S3 ou FTP). Rien n'est gardé.
+- `GET /v/<chemin>` : lecture seule du bucket NoCode (il est privé et ne sert pas de site web) ; `/v/` est la page de
+  scan, `/v/p/<id>/` un projet. Requêtes partielles (vidéos sur Safari) transmises au bucket.
+- `POST /api/tests` (même clé) et `GET /test/<code>/` : liens de test, 24 h, rangés sous `<AR_DATA>/ar-tests/`,
+  effacés à l'expiration (nettoyage toutes les heures). Seuls la scène et les médias sont gardés, jamais de HTML ou
+  de script envoyé.
+
+S3 : signature AWS v4 écrite à la main (`server/targets.ts`), adresses path-style comme Garage les attend. FTP : client
+minimal en mode passif, FTPS explicite (AUTH TLS) conseillé.
+
+Disposition sur la cible (sous le dossier ou le préfixe choisi, `ar/` dans le bucket NoCode) :
 
 ```
 index.html            page de scan (lecteur, <meta name="ar-page" content="scan">)
 viewer.js, chunks/    lecteur, redéposé quand la version de l'appli change (catalog.json → runtime)
 catalog.json          projets publiés : nom, aperçu, scène World, images repères, published, source
 p/<id>/               un projet : index.html (ar-page=project), scene.json, scene.usdz, thumb.jpg, assets/
-t/<code>/             un test : index.html (ar-page=test, ar-expires), scene.json, assets/
-tests.json            tests en cours ; les expirés sont effacés à l'envoi d'un test suivant
 ```
 
-**Garage** : le bucket doit être servi en site web (`garage bucket website --allow <bucket>`, document d'index
-`index.html`) derrière une adresse **https** : c'est l'« adresse publique » à renseigner dans Diffusion. Pas besoin
-de CORS : l'éditeur passe par le serveur de l'appli.
+Variables du serveur (dans okto, appli ar) :
 
-Variables du serveur : `AR_TEST_KEY` (clé du relais, demandée dans Diffusion ; sans elle rien n'est relayé),
-`PORT` (défaut 3000). Plus de volume persistant. Essai en local :
+- `AR_TEST_KEY` : clé des tests et du relais (sans elle, rien n'est relayé ni testé).
+- **Bucket NoCode**, mêmes noms et mêmes valeurs que dans l'appli punchlines : `MINIO_ENDPOINT` (hôte sans https://),
+  `MINIO_USE_SSL`, `MINIO_REGION`, `MINIO_BUCKET_NAME`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` ; `AR_S3_PREFIX`
+  (dossier dans le bucket, `ar` par défaut, pour ne pas toucher aux photos de punchlines).
+- `AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000).
+
+Essai en local :
 
 ```sh
-npm run build && AR_TEST_KEY=essai npm start
+npm run build && AR_TEST_KEY=essai AR_DATA=./data npm start
 ```
 
 ## Développement
@@ -83,7 +92,7 @@ src/editor/    interface React de l'éditeur, vue 3D (viewport.ts), état + hist
 src/storage/   couche fichiers : ProjectStore (dossier local ou OPFS) ; une version Tauri n'aura qu'à en fournir une autre
 src/export/    export WebAR (dossier ou .zip, QR code, Quick Look .usdz), diffusion (target.ts, publish.ts)
 src/vendor/    MindAR compilé (suivi d'image, MIT) : pas installable par npm, voir CHANGELOG 0.3.0
-server/        serveur sans état : éditeur + relais de diffusion S3/FTP
+server/        serveur : éditeur, relais de diffusion S3/FTP, lecture du bucket NoCode (/v/), tests 24 h
 ```
 
 ## Vidéos à fond transparent
