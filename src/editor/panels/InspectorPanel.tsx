@@ -1,14 +1,28 @@
 // Panneau « Propriétés » : la scène (ancrage) ou l'objet sélectionné (position, rotation, taille, couleur).
 
-import { ArrowDownToLine, Copy, ImageUp, Trash, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Copy, ImageUp, Lock, LockOpen, Trash, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { assetLabel } from "../../core/asset-label.ts";
-import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, nodeAssetId, type SceneNode } from "../../core/model.ts";
+import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
+import { SCALE_LOCK, usePref } from "../prefs.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
 
 const hex = (c: readonly [number, number, number]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 const fromHex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+/**
+ * Nouvelle échelle depuis les champs L/H/P (en %). Cadenas fermé : la valeur modifiée donne le rapport, appliqué aux
+ * trois dimensions (les proportions restent).
+ */
+function scaleFrom(old: Vec3, pct: readonly [number, number, number], lock: boolean): Vec3 {
+  const next: Vec3 = [Math.max(1, pct[0]) / 100, Math.max(1, pct[1]) / 100, Math.max(1, pct[2]) / 100];
+  if (!lock) return next;
+  const i = ([0, 1, 2] as const).find((k) => Math.abs(next[k] - old[k]) > 1e-9);
+  if (i === undefined) return next;
+  const k = next[i] / Math.max(old[i], 1e-4);
+  return [Math.max(0.01, old[0] * k), Math.max(0.01, old[1] * k), Math.max(0.01, old[2] * k)];
+}
 
 export function InspectorPanel({ ed }: { ed: Editor }) {
   const st = useEditor(ed);
@@ -61,6 +75,7 @@ function SceneInspector({ ed }: { ed: Editor }) {
 function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
   const st = useEditor(ed);
   const [askDelete, setAskDelete] = useState(false);
+  const [lock, setLock] = usePref(SCALE_LOCK, true);
   const edit = (fn: (x: SceneNode) => void, merge?: string) =>
     ed.update((_p, s) => {
       const x = s.nodes.find((y) => y.id === n.id);
@@ -102,22 +117,13 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
       <Field label="Rotation (°)">
         <Vec3Input value={n.rot} step={5} digits={1} onChange={(v) => edit((x) => (x.rot = v), "rot")} />
       </Field>
-      <Field label="Taille (%)">
-        <Vec3Input value={[n.scale[0] * 100, n.scale[1] * 100, n.scale[2] * 100]} step={5} digits={0} onChange={(v) => edit((x) => (x.scale = [Math.max(1, v[0]) / 100, Math.max(1, v[1]) / 100, Math.max(1, v[2]) / 100]), "scale")} />
-      </Field>
-      <Field label="Taille uniforme (%)">
-        <NumberInput
-          value={n.scale[1] * 100}
-          step={5}
-          min={1}
-          digits={0}
-          onChange={(v) =>
-            edit((x) => {
-              const k = v / 100 / Math.max(x.scale[1], 0.0001);
-              x.scale = [Math.max(0.01, x.scale[0] * k), Math.max(0.01, v / 100), Math.max(0.01, x.scale[2] * k)];
-            }, "scale")
-          }
-        />
+      <Field label="Taille (%) — largeur, hauteur, profondeur" hint={lock ? "Cadenas fermé : les proportions sont gardées, ici et avec la poignée Redimensionner." : "Cadenas ouvert : chaque dimension change seule. Maj en tirant la poignée garde les proportions."}>
+        <div className="size-row">
+          <Vec3Input value={[n.scale[0] * 100, n.scale[1] * 100, n.scale[2] * 100]} step={5} digits={0} labels={["L", "H", "P"]} onChange={(v) => edit((x) => (x.scale = scaleFrom(x.scale, v, lock)), "scale")} />
+          <button type="button" className="icon-btn" aria-pressed={lock} aria-label={lock ? "Déverrouiller les proportions" : "Verrouiller les proportions"} title={lock ? "Proportions verrouillées" : "Proportions libres"} onClick={() => setLock(!lock)}>
+            {lock ? <Lock size={16} /> : <LockOpen size={16} />}
+          </button>
+        </div>
       </Field>
       <Field label={"Shape" in n.kind || "Text" in n.kind ? "Couleur" : "Teinte"}>
         <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
