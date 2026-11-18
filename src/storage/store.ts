@@ -22,12 +22,15 @@ export interface ProjectStore {
   deleteAsset(file: string): Promise<void>;
   /** Noms des fichiers de assets/. */
   listAssets(): Promise<string[]>;
+  /** Aperçu du projet affiché sur l'accueil (thumb.jpg à côté de project.json). */
+  writeThumb(data: Blob): Promise<void>;
   /** Dossier où écrire l'export WebAR (`webar/` du projet), si le mode le permet. */
   exportDir(): Promise<FileSystemDirectoryHandle | null>;
 }
 
 const PROJECT_FILE = "project.json";
 const ASSETS = "assets";
+const THUMB = "thumb.jpg";
 
 class DirStore implements ProjectStore {
   constructor(
@@ -79,6 +82,10 @@ class DirStore implements ProjectStore {
       // Pas encore de dossier assets/.
     }
     return out;
+  }
+
+  async writeThumb(data: Blob): Promise<void> {
+    await writeFile(this.dir, THUMB, data);
   }
 
   async exportDir(): Promise<FileSystemDirectoryHandle | null> {
@@ -236,6 +243,89 @@ export async function openRecent(r: RecentProject): Promise<{ store: ProjectStor
 export async function deleteRecent(r: RecentProject): Promise<void> {
   if (typeof r.handle === "string") await (await opfsProjects()).removeEntry(r.handle, { recursive: true });
   await forgetRecent(r.key);
+}
+
+// ---------- accueil : aperçu, renommer, dupliquer ----------
+
+/** Dossier d'un projet récent ; null si l'accès n'est pas accordé. `ask` : le demander (seulement après un clic). */
+async function recentDir(r: RecentProject, ask: boolean): Promise<FileSystemDirectoryHandle | null> {
+  if (typeof r.handle === "string") {
+    try {
+      return await (await opfsProjects()).getDirectoryHandle(r.handle);
+    } catch {
+      return null;
+    }
+  }
+  const opts = { mode: "readwrite" } as const;
+  if ((await r.handle.queryPermission(opts)) === "granted") return r.handle;
+  if (!ask) return null;
+  return (await r.handle.requestPermission(opts)) === "granted" ? r.handle : null;
+}
+
+/** Aperçu enregistré à la dernière fermeture du projet ; null s'il n'y en a pas ou si le dossier n'est pas encore autorisé. */
+export async function readRecentThumb(r: RecentProject): Promise<Blob | null> {
+  const dir = await recentDir(r, false);
+  if (!dir) return null;
+  try {
+    return await (await dir.getFileHandle(THUMB)).getFile();
+  } catch {
+    return null;
+  }
+}
+
+export async function renameProject(r: RecentProject, name: string): Promise<void> {
+  const dir = await recentDir(r, true);
+  if (!dir) throw new StoreError("Accès au projet refusé.");
+  const store = new DirStore(r.key, r.kind, name, dir);
+  const p = await store.readProject();
+  p.name = name;
+  await store.writeProject(p);
+  await renameRecent(r.key, name);
+}
+
+async function copyDir(from: FileSystemDirectoryHandle, to: FileSystemDirectoryHandle, skip: ReadonlySet<string>): Promise<void> {
+  for await (const [name, h] of from.entries()) {
+    if (skip.has(name)) continue;
+    if (h instanceof FileSystemFileHandle) await writeFile(to, name, await h.getFile());
+    else if (h instanceof FileSystemDirectoryHandle) await copyDir(h, await to.getDirectoryHandle(name, { create: true }), new Set());
+  }
+}
+
+/**
+ * Duplique un projet. Dans le navigateur : une copie à côté. Dans un dossier : une copie dans un autre dossier,
+ * choisi par l'utilisateur (vide, et pas à l'intérieur du projet). L'export WebAR (webar/) n'est pas copié.
+ */
+export async function duplicateRecent(r: RecentProject): Promise<RecentProject | null> {
+  const src = await recentDir(r, true);
+  if (!src) throw new StoreError("Accès au projet refusé.");
+  const name = `${r.name} (copie)`.slice(0, 60);
+  let dir: FileSystemDirectoryHandle;
+  let key: string;
+  let handle: FileSystemDirectoryHandle | string;
+  if (r.kind === "browser") {
+    const id = crypto.randomUUID();
+    dir = await (await opfsProjects()).getDirectoryHandle(id, { create: true });
+    key = `browser:${id}`;
+    handle = id;
+  } else {
+    try {
+      dir = await window.showDirectoryPicker({ id: "ar-project", mode: "readwrite" });
+    } catch {
+      return null; // annulé
+    }
+    if ((await src.isSameEntry(dir)) || (await src.resolve(dir)) !== null) throw new StoreError("Choisissez un dossier en dehors du projet à copier.");
+    if (await hasProjectFile(dir)) throw new StoreError(`Le dossier « ${dir.name} » contient déjà un projet : choisissez un dossier vide.`);
+    key = `folder:${crypto.randomUUID()}`;
+    handle = dir;
+  }
+  await copyDir(src, dir, new Set(["webar"]));
+  const store = new DirStore(key, r.kind, r.kind === "browser" ? name : dir.name, dir);
+  const p = await store.readProject();
+  p.name = name;
+  await store.writeProject(p);
+  const copy: RecentProject = { key, kind: r.kind, name, handle, opened: Date.now() };
+  await remember(copy);
+  return copy;
 }
 
 /** Oublie tout (tests). */

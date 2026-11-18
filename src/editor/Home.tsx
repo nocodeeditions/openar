@@ -1,6 +1,7 @@
-// Accueil : projets récents, nouveau projet (dossier local ou navigateur), ouvrir un dossier.
+// Accueil : projets récents (aperçu, renommer, dupliquer, supprimer), nouveau projet (dossier local ou navigateur),
+// ouvrir un dossier.
 
-import { FolderOpen, FolderPlus, HardDrive, Info, Monitor, Trash, WifiOff } from "lucide-react";
+import { Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
 import {
@@ -9,9 +10,12 @@ import {
   createInBrowser,
   createInFolder,
   deleteRecent,
+  duplicateRecent,
   listRecents,
   openFolder,
   openRecent,
+  readRecentThumb,
+  renameProject,
   type ProjectStore,
   type RecentProject,
 } from "../storage/store.ts";
@@ -19,10 +23,14 @@ import { Confirm, Field, Modal } from "./ui.tsx";
 
 export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Project) => void }) {
   const [recents, setRecents] = useState<RecentProject[] | null>(null);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("Mon expérience AR");
   const [toDelete, setToDelete] = useState<RecentProject | null>(null);
+  const [toRename, setToRename] = useState<RecentProject | null>(null);
+  const [newName, setNewName] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
 
   const refresh = () => {
@@ -41,6 +49,28 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     };
   }, []);
 
+  // Aperçus enregistrés à la fermeture des projets (un dossier pas encore autorisé n'en montre pas).
+  useEffect(() => {
+    if (!recents) return;
+    let alive = true;
+    const made: string[] = [];
+    void Promise.all(recents.map(async (r) => [r.key, await readRecentThumb(r).catch(() => null)] as const)).then((list) => {
+      if (!alive) return;
+      const next: Record<string, string> = {};
+      for (const [key, blob] of list) {
+        if (!blob) continue;
+        const url = URL.createObjectURL(blob);
+        made.push(url);
+        next[key] = url;
+      }
+      setThumbs(next);
+    });
+    return () => {
+      alive = false;
+      for (const u of made) URL.revokeObjectURL(u);
+    };
+  }, [recents]);
+
   const attempt = async (fn: () => Promise<{ store: ProjectStore; project: Project } | null>) => {
     setError("");
     try {
@@ -49,6 +79,32 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       refresh();
+    }
+  };
+
+  const duplicate = async (r: RecentProject) => {
+    setError("");
+    setBusy(`Copie de « ${r.name} »…`);
+    try {
+      if (await duplicateRecent(r)) refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const rename = async () => {
+    const r = toRename;
+    const v = newName.trim();
+    setToRename(null);
+    if (!r || !v || v === r.name) return;
+    setError("");
+    try {
+      await renameProject(r, v);
+      refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -77,6 +133,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         </p>
       ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
+      {busy ? <p className="status status--info">{busy}</p> : null}
 
       <div className="home__actions">
         <button type="button" className="card-btn card-btn--primary" disabled={!supported} onClick={() => setCreating(true)}>
@@ -97,22 +154,46 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       {recents === null ? <p className="muted">Chargement…</p> : null}
       {recents?.length === 0 ? <p className="muted">Aucun projet pour l'instant.</p> : null}
       <ul className="list list--cards">
-        {recents?.map((r) => (
-          <li key={r.key} className="list__row">
-            <button type="button" className="list__main" onClick={() => void attempt(() => openRecent(r))}>
-              <span className="list__icon">{r.kind === "folder" ? <Monitor size={18} /> : <HardDrive size={18} />}</span>
-              <span className="list__label">
-                {r.name}
-                <span className="list__meta">
-                  {r.kind === "folder" ? `Dossier « ${typeof r.handle === "string" ? "" : r.handle.name} »` : "Dans ce navigateur"} · {new Date(r.opened).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+        {recents?.map((r) => {
+          const thumb = thumbs[r.key];
+          return (
+            <li key={r.key} className="list__row">
+              <button type="button" className="list__main" onClick={() => void attempt(() => openRecent(r))}>
+                {thumb ? (
+                  <img className="home-thumb" src={thumb} alt="" />
+                ) : (
+                  <span className="home-thumb" aria-hidden>
+                    {r.kind === "folder" ? <Monitor size={18} /> : <HardDrive size={18} />}
+                  </span>
+                )}
+                <span className="list__label">
+                  {r.name}
+                  <span className="list__meta">
+                    {r.kind === "folder" ? `Dossier « ${typeof r.handle === "string" ? "" : r.handle.name} »` : "Dans ce navigateur"} · {new Date(r.opened).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  </span>
                 </span>
-              </span>
-            </button>
-            <button type="button" className="icon-btn" aria-label={r.kind === "folder" ? "Retirer de la liste" : "Supprimer le projet"} title={r.kind === "folder" ? "Retirer de la liste" : "Supprimer le projet"} onClick={() => setToDelete(r)}>
-              <Trash size={16} />
-            </button>
-          </li>
-        ))}
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Renommer « ${r.name} »`}
+                title="Renommer"
+                onClick={() => {
+                  setNewName(r.name);
+                  setToRename(r);
+                }}
+              >
+                <Pencil size={16} />
+              </button>
+              <button type="button" className="icon-btn" aria-label={`Dupliquer « ${r.name} »`} title={r.kind === "folder" ? "Dupliquer dans un autre dossier" : "Dupliquer"} disabled={busy !== ""} onClick={() => void duplicate(r)}>
+                <Copy size={16} />
+              </button>
+              <button type="button" className="icon-btn" aria-label={r.kind === "folder" ? "Retirer de la liste" : "Supprimer le projet"} title={r.kind === "folder" ? "Retirer de la liste" : "Supprimer le projet"} onClick={() => setToDelete(r)}>
+                <Trash size={16} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet">
@@ -148,6 +229,30 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           ) : null}
         </div>
         <p className="muted small">{canUseFolders ? "Choisissez un dossier vide : le projet (project.json) et ses médias (assets/) y seront enregistrés, lisibles sans connexion." : "Le projet reste sur cet appareil, dans le stockage du navigateur."}</p>
+      </Modal>
+
+      <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Renommer le projet">
+        <Field label="Nom du projet">
+          <input
+            className="input"
+            value={newName}
+            maxLength={60}
+            autoFocus
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void rename();
+            }}
+          />
+        </Field>
+        {toRename?.kind === "folder" ? <p className="muted small">Le nom du dossier sur l'ordinateur ne change pas.</p> : null}
+        <div className="modal__actions">
+          <button type="button" className="btn btn--ghost" onClick={() => setToRename(null)}>
+            Annuler
+          </button>
+          <button type="button" className="btn btn--primary" disabled={!newName.trim()} onClick={() => void rename()}>
+            Renommer
+          </button>
+        </div>
       </Modal>
 
       <Confirm

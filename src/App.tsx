@@ -25,9 +25,11 @@ export function App() {
   }, [offlineReady, setOfflineReady]);
 
   const open = (store: ProjectStore, project: Project) => setEd(new Editor(store, project));
-  const close = async () => {
+  /** `thumb` : image de la vue 3D, gardée comme aperçu du projet sur l'accueil. */
+  const close = async (thumb: Blob | null) => {
     if (!ed) return;
     await ed.saveNow();
+    if (thumb) await ed.store.writeThumb(thumb).catch(() => undefined);
     // Les fichiers retirés de la bibliothèque ne sont effacés qu'ici, une fois le projet enregistré sans eux.
     if (!ed.hasUnsaved) await ed.purgeFiles().catch(() => 0);
     ed.dispose();
@@ -36,7 +38,7 @@ export function App() {
 
   return (
     <>
-      {ed ? <Workspace key={ed.store.key} ed={ed} onClose={() => void close()} /> : <Home onOpen={open} />}
+      {ed ? <Workspace key={ed.store.key} ed={ed} onClose={(thumb) => void close(thumb)} /> : <Home onOpen={open} />}
       {needRefresh && !updateLater ? (
         <div className="banner" role="status">
           Nouvelle version disponible.
