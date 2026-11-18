@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.2 — 2026-11-18
+
+Finitions du web : Quick Look dans la page de scan, version affichée, première vérification complète du code.
+
+- **Pied de page de l'accueil** (demande d'Oktopod) : numéro de version et lien **Nouveautés**, qui ouvre ce
+  CHANGELOG dans une fenêtre (`src/editor/Changelog.tsx`, `changelog.css`). Le fichier est intégré à la construction
+  (`CHANGELOG.md?raw`) et lu par `parseChangelog()` : titres de version, paragraphes, puces sur deux niveaux, gras et
+  code ; affiché en texte seul, jamais en HTML. Le numéro affiché est celui de la première entrée.
+- **Quick Look dans « World » (iPhone, iPad)** : comme sur la page d'un projet, toucher un projet ouvre la vraie AR
+  d'Apple (la scène tient au sol, sans comportements), et un bouton « Version interactive » ouvre la version avec
+  comportements (caméra + gyroscope). Le catalogue indique `quicklook` par projet (`server/main.ts`).
+- **Version Quick Look = la scène « World »** (`src/export/webar.ts`) : `scene.usdz` est fait à partir de la première
+  scène qui n'est pas ancrée sur une image (avant : la première scène, et rien si c'était une image). Les projets
+  déjà publiés doivent être republiés pour avoir Quick Look dans la liste.
+- **Vérification complète à chaque construction** : `npm run check:report` (eslint, tsc de l'appli et du serveur,
+  vitest) écrit son résultat dans `dist/check.txt`, lisible à `/check.txt`, sans bloquer la mise en ligne. Premier
+  passage : tsc et les 11 tests OK, 2 remarques eslint dans le serveur (chaînage optionnel, `??=`), corrigées ; tout
+  est au vert.
+- **Vérifié** : `/check.txt` en ligne (eslint 0, tsc 0, tsc serveur 0, vitest 11/11) ; pied de page et fenêtre
+  Nouveautés en ligne à 375 px (15 versions, puces imbriquées, sans débordement) ; liste World sur une copie locale du
+  serveur avec le lecteur en ligne, en simulant un iPhone : carte → Quick Look sur `/p/<id>/scene.usdz`, « Version
+  interactive » → projet ouvert ; export de Rudy (`Téléchargements/test-webar`) servi en local avec fausse caméra →
+  image reconnue. **Non vérifié** : Quick Look sur un vrai iPhone ; `scene.usdz` d'un projet dont la scène World n'est
+  pas la première (export depuis l'éditeur).
+
 ## 0.8.1 — 2026-11-18
 
 - **Le lecteur n'est plus gardé une heure** par les téléphones et par le cache de l'hébergeur : après une mise à jour,
