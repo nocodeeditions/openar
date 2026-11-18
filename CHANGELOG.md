@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.3 — 2026-11-18
+
+Barre des scènes (demande de Rudy : à partir d'une douzaine de scènes, les onglets chevauchaient « Ancrage »).
+
+- **Trait séparateur** entre les onglets de scènes et « Ancrage : … », qui ne rétrécit plus.
+- **« + Scène » et la corbeille restent visibles**, collés à droite de la zone des onglets (`position: sticky`), les
+  onglets défilent dessous ; fine barre de défilement pour les atteindre à la souris. CSS seul (`src/editor/panels.css`).
+- **Vérifié** (en ligne, Chrome, 1280 px, 12 scènes) : onglets qui débordent et défilent, « + Scène » et corbeille
+  visibles, aucun chevauchement avec « Ancrage », trait de 1 px. **Non vérifié** : `npm run check`. **Reste** : la
+  scène qu'on vient d'ajouter peut être cachée à droite des onglets (pas de défilement automatique vers elle).
+
 ## 0.6.2 — 2026-11-18
 
 Panneaux étroits et quadrillage du sol (demandes de Rudy).
