@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { buildExport, download, exportZip, slug, writeExportToDir } from "../export/webar.ts";
 import { canUseFolders } from "../storage/store.ts";
 import { LIMITS, mb } from "./media-import.ts";
+import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { Field, Modal, TextInput, Toggle } from "./ui.tsx";
 
@@ -31,11 +32,7 @@ export function ShareDialog({ ed, open, onClose }: { ed: Editor; open: boolean; 
 
   const run = async (target: "project" | "pick" | "zip") => {
     try {
-      await ed.saveNow();
-      for (const a of ed.pendingTargets()) {
-        await ed.prepareTarget(a.id, (pc) => setStatus({ kind: "busy", msg: `Préparation du suivi de l'image « ${a.name} » : ${Math.round(pc)} %` }));
-      }
-      await ed.saveNow();
+      await prepareTargets(ed, (msg) => setStatus({ kind: "busy", msg }));
       setStatus({ kind: "busy", msg: "Préparation des fichiers…" });
       const { files, missing } = await buildExport(ed.get().project, ed.store, {
         assetUrl: ed.assetUrl,
@@ -97,7 +94,11 @@ export function ShareDialog({ ed, open, onClose }: { ed: Editor; open: boolean; 
               <Download size={18} /> Télécharger en .zip
             </button>
           </div>
-          {status.kind !== "idle" ? <p className={`status status--${status.kind}`}>{status.msg}</p> : null}
+          {status.kind !== "idle" ? (
+            <p className={`status status--${status.kind}`} role="status" aria-live="polite">
+              {status.msg}
+            </p>
+          ) : null}
         </div>
         <div className="share__qr">
           {qr ? (

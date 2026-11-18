@@ -1,9 +1,12 @@
-// Accueil : projets récents (aperçu, renommer, dupliquer, supprimer), nouveau projet (dossier local ou navigateur),
-// ouvrir un dossier ; en pied de page, la version de l'appli et ses nouveautés.
+// Accueil (tableau de bord) : projets récents (aperçu, interrupteur « Publié », renommer, dupliquer, supprimer),
+// nouveau projet (dossier local ou navigateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
+// de l'appli et ses nouveautés.
 
-import { Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
+import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
+import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
+import { targetLabel, targetProblem } from "../export/target.ts";
 import {
   canUseBrowserStorage,
   canUseFolders,
@@ -20,7 +23,31 @@ import {
   type RecentProject,
 } from "../storage/store.ts";
 import { VersionFooter } from "./Changelog.tsx";
+import { prepareTargets } from "./prepare.ts";
+import { Editor } from "./state.ts";
+import { TargetDialog, useTarget } from "./TargetDialog.tsx";
 import { Confirm, Field, Modal } from "./ui.tsx";
+
+/** Interrupteur « Publié » d'un projet du tableau de bord. */
+function PublishedSwitch({ name, on, disabled, busy, onToggle }: { name: string; on: boolean; disabled: boolean; busy: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={`« ${name} » publié`}
+      title={on ? "Publié : visible sur la page de scan. Toucher pour le masquer." : "Non publié. Toucher pour le publier."}
+      className={`pub-switch${on ? " is-on" : ""}${busy ? " is-busy" : ""}`}
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      <span className="pub-switch__track" aria-hidden>
+        <span className="pub-switch__knob" />
+      </span>
+      <span className="pub-switch__label">{busy ? "…" : on ? "Publié" : "Non publié"}</span>
+    </button>
+  );
+}
 
 export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Project) => void }) {
   const [recents, setRecents] = useState<RecentProject[] | null>(null);
@@ -33,6 +60,12 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const [toRename, setToRename] = useState<RecentProject | null>(null);
   const [newName, setNewName] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
+  const target = useTarget();
+  const targetReady = targetProblem(target) === "";
+  const [settings, setSettings] = useState(false);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [switching, setSwitching] = useState<string | null>(null);
 
   const refresh = () => {
     listRecents()
@@ -49,6 +82,28 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       window.removeEventListener("offline", on);
     };
   }, []);
+
+  // Liste des projets publiés sur la cible : c'est elle qui dit si un projet est publié (l'appli ne garde rien).
+  const [catalogTick, setCatalogTick] = useState(0);
+  useEffect(() => {
+    if (!targetReady || !online) return;
+    let live = true;
+    readCatalog(target).then(
+      (c) => {
+        if (!live) return;
+        setCatalog(c);
+        setCatalogError("");
+      },
+      (e: unknown) => {
+        if (!live) return;
+        setCatalog(null);
+        setCatalogError(e instanceof Error ? e.message : String(e));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [target, targetReady, online, catalogTick]);
 
   // Aperçus enregistrés à la fermeture des projets (un dossier pas encore autorisé n'en montre pas).
   useEffect(() => {
@@ -109,6 +164,46 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     }
   };
 
+  const entryOf = (r: RecentProject): CatalogEntry | undefined => catalog?.projects.find((e) => e.source === r.key);
+
+  /** Publié → masqué, masqué → publié ; un projet jamais publié (ou effacé de la cible) est publié en entier. */
+  const toggle = async (r: RecentProject) => {
+    if (!targetReady) return setSettings(true);
+    const entry = entryOf(r);
+    setError("");
+    setSwitching(r.key);
+    try {
+      if (entry) {
+        setBusy(`${entry.published ? "Masquage" : "Publication"} de « ${r.name} »…`);
+        await setPublished(target, entry.id, !entry.published);
+      } else {
+        setBusy(`Ouverture de « ${r.name} »…`);
+        const { store, project } = await openRecent(r);
+        const ed = new Editor(store, project);
+        try {
+          const step = (msg: string) => setBusy(`« ${r.name} » : ${msg}`);
+          await prepareTargets(ed, step);
+          const res = await publishProject(target, { project: ed.get().project, store, assetUrl: ed.assetUrl, thumb: await readRecentThumb(r).catch(() => null), source: r.key, onStep: step });
+          ed.update((p) => {
+            p.publish.server_id = res.id;
+            p.publish.published_at = res.updatedAt;
+          });
+          await ed.saveNow();
+          if (res.warnings.length) setError(res.warnings.join(" "));
+        } finally {
+          ed.dispose();
+        }
+        refresh();
+      }
+      setCatalogTick((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSwitching(null);
+      setBusy("");
+    }
+  };
+
   const supported = canUseFolders || canUseBrowserStorage;
   return (
     <div className="home">
@@ -134,7 +229,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         </p>
       ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
-      {busy ? <p className="status status--info">{busy}</p> : null}
+      {busy ? (
+        <p className="status status--info" role="status" aria-live="polite">
+          {busy}
+        </p>
+      ) : null}
 
       <div className="home__actions">
         <button type="button" className="card-btn card-btn--primary" disabled={!supported} onClick={() => setCreating(true)}>
@@ -149,14 +248,21 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             <span>Un projet AR ou Studio AR existant</span>
           </button>
         ) : null}
+        <button type="button" className="card-btn" onClick={() => setSettings(true)}>
+          <Cloud size={28} />
+          <strong>Diffusion</strong>
+          <span>{targetReady ? targetLabel(target) : "Bucket S3 ou FTP, à régler"}</span>
+        </button>
       </div>
 
       <h2 className="section-title">Projets récents</h2>
       {recents === null ? <p className="muted">Chargement…</p> : null}
       {recents?.length === 0 ? <p className="muted">Aucun projet pour l'instant.</p> : null}
+      {catalogError ? <p className="status warn small">Diffusion : {catalogError}</p> : null}
       <ul className="list list--cards">
         {recents?.map((r) => {
           const thumb = thumbs[r.key];
+          const entry = entryOf(r);
           return (
             <li key={r.key} className="list__row">
               <button type="button" className="list__main" onClick={() => void attempt(() => openRecent(r))}>
@@ -174,6 +280,13 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
                   </span>
                 </span>
               </button>
+              <PublishedSwitch
+                name={r.name}
+                on={entry?.published === true}
+                busy={switching === r.key}
+                disabled={switching !== null || (targetReady && (!online || catalog === null))}
+                onToggle={() => void toggle(r)}
+              />
               <button
                 type="button"
                 className="icon-btn"
@@ -198,6 +311,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       </ul>
 
       <VersionFooter />
+
+      <TargetDialog open={settings} onClose={() => setSettings(false)} />
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet">
         <Field label="Nom du projet">
