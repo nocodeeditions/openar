@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4 — 2026-11-18
+
+- **La scène active reste visible** dans la barre des onglets : après un ajout ou un changement de scène, son onglet
+  défile en vue (`scrollIntoView` dans `Workspace.tsx`), sans passer sous « + Scène » et la corbeille
+  (`scroll-padding-inline` dans `panels.css`).
+- **Vérifié** (en ligne, Chrome, 1280 px) : à 12 scènes, ajout des scènes 13 et 14 → onglet visible à gauche de
+  « + Scène » ; clic sur Scène 1 → retour au début de la barre. **Non vérifié** : `npm run check`.
+
 ## 0.6.3 — 2026-11-18
 
 Barre des scènes (demande de Rudy : à partir d'une douzaine de scènes, les onglets chevauchaient « Ancrage »).
@@ -8,8 +16,7 @@ Barre des scènes (demande de Rudy : à partir d'une douzaine de scènes, les on
 - **« + Scène » et la corbeille restent visibles**, collés à droite de la zone des onglets (`position: sticky`), les
   onglets défilent dessous ; fine barre de défilement pour les atteindre à la souris. CSS seul (`src/editor/panels.css`).
 - **Vérifié** (en ligne, Chrome, 1280 px, 12 scènes) : onglets qui débordent et défilent, « + Scène » et corbeille
-  visibles, aucun chevauchement avec « Ancrage », trait de 1 px. **Non vérifié** : `npm run check`. **Reste** : la
-  scène qu'on vient d'ajouter peut être cachée à droite des onglets (pas de défilement automatique vers elle).
+  visibles, aucun chevauchement avec « Ancrage », trait de 1 px. **Non vérifié** : `npm run check`.
 
 ## 0.6.2 — 2026-11-18
 
