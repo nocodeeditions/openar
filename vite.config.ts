@@ -150,8 +150,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        // Les liens de test et l'API sont servis par le serveur, jamais par la page de l'éditeur mise en cache.
-        navigateFallbackDenylist: [/^\/test\//, /^\/api\//],
+        // Les liens de test, les projets publiés, la page de scan et l'API sont servis par le serveur, jamais par la
+        // page de l'éditeur mise en cache.
+        navigateFallbackDenylist: [/^\/test\//, /^\/p\//, /^\/scan/, /^\/api\//],
       },
     }),
   ],

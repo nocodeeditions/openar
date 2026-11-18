@@ -293,7 +293,8 @@ async function copyDir(from: FileSystemDirectoryHandle, to: FileSystemDirectoryH
 
 /**
  * Duplique un projet. Dans le navigateur : une copie à côté. Dans un dossier : une copie dans un autre dossier,
- * choisi par l'utilisateur (vide, et pas à l'intérieur du projet). L'export WebAR (webar/) n'est pas copié.
+ * choisi par l'utilisateur (vide, et pas à l'intérieur du projet). L'export WebAR (webar/) n'est pas copié, et la copie
+ * n'est pas publiée : la publier crée un nouveau projet en ligne, sans toucher à celui de l'original.
  */
 export async function duplicateRecent(r: RecentProject): Promise<RecentProject | null> {
   const src = await recentDir(r, true);
@@ -322,6 +323,8 @@ export async function duplicateRecent(r: RecentProject): Promise<RecentProject |
   const store = new DirStore(key, r.kind, r.kind === "browser" ? name : dir.name, dir);
   const p = await store.readProject();
   p.name = name;
+  delete p.publish.server_id;
+  delete p.publish.published_at;
   await store.writeProject(p);
   const copy: RecentProject = { key, kind: r.kind, name, handle, opened: Date.now() };
   await remember(copy);
