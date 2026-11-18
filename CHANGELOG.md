@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.9.0 — 2026-11-18
+
+Appli sans état (demande de Rudy) : l'éditeur, le contenu publié et la page WebAR mobile sont séparés. Le serveur de
+l'appli ne garde plus rien ; tout part sur une **cible de diffusion** réglée dans l'éditeur : un bucket S3 (le Garage
+de Punchlines) ou un serveur FTP.
+
+- **Fenêtre Diffusion** (accueil, et bouton « Réglages » dans Tester et Publier, `src/editor/TargetDialog.tsx`) :
+  - S3 : adresse de l'API, région (`garage` par défaut), bucket, dossier dans le bucket, identifiant et clé secrète ;
+  - FTP : serveur, port, identifiant, mot de passe, dossier, FTPS (connexion chiffrée, cochée par défaut) ;
+  - adresse publique (https) où la cible sert les pages, et clé de l'appli (`AR_TEST_KEY`, reprise de l'ancienne
+    « clé de test ») ; bouton **Tester la connexion**. Réglages gardés dans ce navigateur (`src/export/target.ts`).
+- **Serveur sans état** (`server/main.ts`, `server/targets.ts`) : plus de volume, plus de `/api/tests`,
+  `/api/projects`, `/api/catalog`, `/test/`, `/p/`, `/scan/`. Un seul relais, `POST /api/target` (clé exigée) :
+  vérifier, lire, déposer (archive .zip, avec nettoyage des anciens médias d'un projet), retirer un dossier. Rien n'est
+  gardé après la réponse. S3 : signature AWS v4 sans dépendance, path-style ; FTP : client minimal, mode passif,
+  FTPS explicite avec reprise de session TLS. En-têtes de cache déposés avec les fichiers (`chunks/` un an,
+  `assets/` 10 min, le reste revérifié à chaque visite).
+- **Contenu sur la cible** (`src/export/publish.ts`) : page de scan et lecteur à la racine (redéposés seulement quand
+  la version de l'appli change), `catalog.json`, projets sous `p/<id>/`, tests sous `t/<code>/` + `tests.json`. Les
+  alertes « même image repère » sont calculées dans l'éditeur (empreinte SHA-256). Les tests expirés sont effacés à
+  l'envoi du test suivant.
+- **Lecteur** (`src/viewer/main.ts`) : la page dit ce qu'elle est (`<meta name="ar-page">` : scan, project, test).
+  Page de scan : lit `catalog.json` à côté d'elle, chemins relatifs. Projet désactivé : absent de la page de scan, et
+  son lien direct affiche « Cette expérience n'est pas (ou plus) publiée. » Test expiré : « Ce lien de test a
+  expiré. » L'export en dossier/.zip ne change pas.
+- **Tableau de bord : interrupteur « Publié »** sur chaque projet (`Home.tsx`). Activé → visible sur la page de scan ;
+  désactivé → masqué (fichiers gardés sur la cible, réactivation immédiate). Un projet jamais publié est publié en
+  entier depuis l'accueil (ouverture, préparation du suivi d'image, envoi). L'état vient de `catalog.json` (champ
+  `source` = projet de l'éditeur). « Dépublier » dans la fenêtre Publier efface les fichiers de la cible.
+- **Pourcentage qui ne bougeait pas** (Tester, Exporter, Publier) : la préparation du suivi d'image (MindAR) bloquait
+  la page 10 à 25 s par étape, l'écran ne se redessinait pas. Elle tourne maintenant dans un worker
+  (`src/editor/target-worker.ts`, `OffscreenCanvas`) : la page reste fluide et le pourcentage avance ; c'est aussi
+  plus rapide (17 s au lieu de 66 s pour la même image). Si le navigateur ne le permet pas, calcul dans la page comme
+  avant. Messages d'avancement communs (`src/editor/prepare.ts`), annoncés aux lecteurs d'écran.
+- **À faire une fois** : régler Diffusion (Garage : bucket servi en site web, en https), puis republier les projets ;
+  les projets publiés sur l'ancien serveur ne sont plus servis, et l'ancien lien `/scan/` ne marche plus.
+- **Vérifié** : signatures S3 identiques à celles de botocore (bibliothèque AWS de référence) sur un faux S3, noms
+  accentués et à parenthèses compris, fausse clé refusée ; FTP et FTPS sur un serveur FTP local (dossier relatif,
+  dossiers créés et retirés) ; relais complet (vérifier, déposer, nettoyer les anciens médias, lire, retirer, dossier
+  `..` refusé, mauvaise clé 401, mauvais mot de passe FTP) ; éditeur en ligne recopié et branché sur le relais local :
+  Diffusion → « Connexion réussie », Tester → 0 %, 6 %, 11 %… 100 % affichés pendant le calcul (35 images/s), lien
+  déposé sur le faux S3 ; Publier sur FTP → page de scan servie depuis le dossier (Image · 1, World · 1), projet ouvert
+  depuis World ; interrupteur désactivé → page de scan vide, lien direct refusé ; réactivé ; projet jamais publié
+  publié depuis l'accueil ; 375 px sans débordement, interrupteur de 44 px. En ligne : eslint, tsc (appli et
+  serveur), 11 tests au vert ; relais 401 sans la bonne clé. **Non vérifié** : vrai Garage de Punchlines (site web du
+  bucket) ; vrai serveur FTP hébergé ; page d'un test expiré ; worker sur Safari (repli dans la page prévu).
+
 ## 0.8.3 — 2026-11-18
 
 - **Vue 3D : plus d'anneau d'origine sur une image repère** (demande de Rudy). Quand la scène est ancrée sur une image
