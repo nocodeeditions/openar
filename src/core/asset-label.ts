@@ -1,6 +1,7 @@
-// Libellés des fichiers du projet : deux fichiers de même nom (son.mp3, son.wav) restent reconnaissables.
+// Fichiers du projet : libellés (deux fichiers de même nom, son.mp3 et son.wav, restent reconnaissables)
+// et utilisations (objets, sons des comportements, images repères).
 
-import type { Asset, AssetKind } from "./model.ts";
+import { type Asset, type AssetKind, nodeAssetId, type Project } from "./model.ts";
 
 const KIND: Record<AssetKind, string> = { Model: "modèle", Image: "image", Audio: "son", Video: "vidéo", Sequence: "animation" };
 
@@ -21,8 +22,38 @@ export function assetLabel(a: Asset): string {
   return f ? `${a.name} · ${f}` : a.name;
 }
 
-/** « vidéo webm + mov », « animation gif » : sous le nom d'un objet. */
+/** « vidéo webm + mov », « animation gif » : sous le nom d'un objet ou d'un fichier. */
 export function assetDetail(a: Asset): string {
   const f = assetFormat(a);
   return f ? `${KIND[a.kind]} ${f}` : KIND[a.kind];
+}
+
+export interface AssetUses {
+  /** Objets des scènes qui affichent ce fichier. */
+  objects: number;
+  /** Actions « Lire le son » qui le jouent. */
+  sounds: number;
+  /** Scènes qui l'ont pour image repère. */
+  anchors: number;
+}
+
+export function assetUses(p: Project, id: number): AssetUses {
+  const u: AssetUses = { objects: 0, sounds: 0, anchors: 0 };
+  for (const s of p.scenes) {
+    u.objects += s.nodes.filter((n) => nodeAssetId(n.kind) === id).length;
+    if (s.anchor_image === id) u.anchors++;
+    for (const b of s.behaviors) u.sounds += b.actions.filter((a) => a.kind === "PlayAudio" && a.asset === id).length;
+  }
+  return u;
+}
+
+export const isUnused = (u: AssetUses): boolean => u.objects + u.sounds + u.anchors === 0;
+
+/** « 2 objets · image repère », « joué 1 fois » ou « inutilisé ». */
+export function describeUses(u: AssetUses): string {
+  const parts: string[] = [];
+  if (u.objects) parts.push(u.objects > 1 ? `${u.objects} objets` : "1 objet");
+  if (u.sounds) parts.push(u.sounds > 1 ? `joué ${u.sounds} fois` : "joué 1 fois");
+  if (u.anchors) parts.push("image repère");
+  return parts.length ? parts.join(" · ") : "inutilisé";
 }

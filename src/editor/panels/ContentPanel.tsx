@@ -1,9 +1,10 @@
-// Panneau « Contenu » : import de fichiers et formes de départ.
+// Panneau « Contenu » : import de fichiers, formes de départ et bibliothèque des fichiers du projet.
 
 import { Box, Circle, Cone, Cylinder, Disc, Pyramid, Torus, Type, Upload } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } from "../../core/model.ts";
 import { type Editor, freeSpot, IMPORT_ACCEPT } from "../state.ts";
+import { MediaLibrary } from "./MediaLibrary.tsx";
 
 const SHAPE_ICON: Record<Shape, ReactNode> = {
   Cube: <Box />,
@@ -75,6 +76,7 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
           <span>Texte</span>
         </button>
       </div>
+      <MediaLibrary ed={ed} />
     </div>
   );
 }

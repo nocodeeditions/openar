@@ -18,6 +18,10 @@ export interface ProjectStore {
   writeProject(p: Project): Promise<void>;
   readAsset(file: string): Promise<Blob | null>;
   writeAsset(file: string, data: Blob): Promise<void>;
+  /** Efface un fichier de assets/ (rien s'il n'existe pas). */
+  deleteAsset(file: string): Promise<void>;
+  /** Noms des fichiers de assets/. */
+  listAssets(): Promise<string[]>;
   /** Dossier où écrire l'export WebAR (`webar/` du projet), si le mode le permet. */
   exportDir(): Promise<FileSystemDirectoryHandle | null>;
 }
@@ -55,6 +59,26 @@ class DirStore implements ProjectStore {
   async writeAsset(file: string, data: Blob): Promise<void> {
     const assets = await this.dir.getDirectoryHandle(ASSETS, { create: true });
     await writeFile(assets, file, data);
+  }
+
+  async deleteAsset(file: string): Promise<void> {
+    try {
+      const assets = await this.dir.getDirectoryHandle(ASSETS);
+      await assets.removeEntry(file);
+    } catch {
+      // Déjà absent : rien à faire.
+    }
+  }
+
+  async listAssets(): Promise<string[]> {
+    const out: string[] = [];
+    try {
+      const assets = await this.dir.getDirectoryHandle(ASSETS);
+      for await (const [name, h] of assets.entries()) if (h.kind === "file") out.push(name);
+    } catch {
+      // Pas encore de dossier assets/.
+    }
+    return out;
   }
 
   async exportDir(): Promise<FileSystemDirectoryHandle | null> {
