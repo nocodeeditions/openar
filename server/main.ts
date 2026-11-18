@@ -88,6 +88,8 @@ interface ProjectMeta {
   updatedAt: string;
   /** Première scène posée sur une surface (sol, mur, géolocalisation) : le projet apparaît dans « World ». */
   world: number | null;
+  /** Version Quick Look (scene.usdz) de cette scène : proposée sur iPhone dans la liste « World ». */
+  quicklook: boolean;
   images: PublishedImage[];
   thumb: boolean;
   size: number;
@@ -132,14 +134,13 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   if (!st.isFile()) return false;
   const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cache, "accept-ranges": "bytes", etag, "last-modified": st.mtime.toUTCString() };
-  const known = req.headers["if-none-match"];
-  if (known && known.split(",").some((t) => t.trim() === etag)) {
+  if (req.headers["if-none-match"]?.split(",").some((t) => t.trim() === etag)) {
     res.writeHead(304, { etag, "cache-control": cache });
     res.end();
     return true;
   }
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
-  if (range && (range[1] || range[2])) {
+  if (range?.[1] || range?.[2]) {
     let start = range[1] ? Number(range[1]) : st.size - Number(range[2]);
     let end = range[1] && range[2] ? Number(range[2]) : st.size - 1;
     start = Math.max(0, start);
@@ -385,7 +386,7 @@ function analyze(up: Upload): { world: number | null; images: PublishedImage[]; 
     const sceneName = typeof get(s, "name") === "string" ? String(get(s, "name")) : "Scène";
     if (typeof id !== "number") continue;
     if (typeof anchor === "string" && WORLD_ANCHORS.has(anchor)) {
-      if (world === null) world = id;
+      world ??= id;
       continue;
     }
     if (anchor !== "Image") continue;
@@ -421,6 +422,7 @@ async function readProjectMeta(id: string): Promise<ProjectMeta | null> {
       createdAt: str("createdAt"),
       updatedAt: str("updatedAt"),
       world: typeof world === "number" ? world : null,
+      quicklook: get(raw, "quicklook") === true,
       images,
       thumb: get(raw, "thumb") === true,
       size: typeof get(raw, "size") === "number" ? Number(get(raw, "size")) : 0,
@@ -458,6 +460,8 @@ async function publish(req: http.IncomingMessage, res: http.ServerResponse, id: 
     createdAt: prev?.createdAt ?? now,
     updatedAt: now,
     world: info.world,
+    // L'éditeur fabrique scene.usdz à partir de la première scène qui n'est pas ancrée sur une image : la scène « World ».
+    quicklook: info.world !== null && typeof get(up.doc, "quicklook") === "string" && !!up.entries["scene.usdz"],
     images: info.images,
     thumb: !!up.entries["thumb.jpg"],
     size: up.size,
@@ -507,6 +511,7 @@ async function catalog(res: http.ServerResponse): Promise<void> {
     path: `p/${p.id}/`,
     thumb: p.thumb ? `p/${p.id}/thumb.jpg` : null,
     world: p.world,
+    quicklook: p.quicklook,
     images: p.images.map((i) => ({ scene: i.scene, target: `p/${p.id}/assets/${encodeURIComponent(i.target)}` })),
   }));
   json(res, 200, { projects });
