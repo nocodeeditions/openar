@@ -1,9 +1,10 @@
 // « Publier » : met le projet en ligne sur le serveur de l'appli, sans date d'expiration. La page de scan le reconnaît
 // (scènes ancrées sur une image) et le liste dans « World » (scène posée au sol ou au mur). Republier met à jour le
-// même projet en ligne ; dépublier le retire. Un lien direct vers le projet existe en option.
+// même projet en ligne ; dépublier le retire. La page de scan a un seul lien (et QR code) pour tous les projets ; un
+// lien direct vers le projet existe en option.
 // Seuls scene.json, scene.usdz, l'aperçu et assets/ partent : le lecteur est celui du serveur.
 
-import { CloudUpload, Copy, EyeOff, Link2, QrCode } from "lucide-react";
+import { CloudUpload, Copy, EyeOff, Link2, QrCode, ScanLine } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { buildExport, exportZip } from "../export/webar.ts";
@@ -35,6 +36,44 @@ interface Result {
   warnings: string[];
 }
 
+/** Lien à ouvrir, copier, ou montrer en QR code. */
+function LinkTools({ url, label }: { url: string; label: string }) {
+  const [qr, setQr] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const toggleQr = async () => {
+    if (qr) return setQr("");
+    setQr(await QRCode.toDataURL(url, { margin: 1, width: 320 }));
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="file-row">
+        <a className="file-row__name test-ready__link" href={url} target="_blank" rel="noreferrer">
+          {url}
+        </a>
+        <button type="button" className="icon-btn" aria-label={`Copier le lien ${label}`} title={copied ? "Copié" : "Copier le lien"} onClick={() => void copy()}>
+          <Copy size={16} />
+        </button>
+        <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label={`QR code ${label}`} title="QR code" onClick={() => void toggleQr()}>
+          <QrCode size={16} />
+        </button>
+      </div>
+      {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${url}`} width={180} height={180} /> : null}
+    </>
+  );
+}
+
 export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; open: boolean; onClose: () => void; snapshot: () => Promise<Blob | null> }) {
   const st = useEditor(ed);
   const pub = st.project.publish;
@@ -45,9 +84,8 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   const [result, setResult] = useState<Result | null>(null);
   const [askUnpublish, setAskUnpublish] = useState(false);
   const [showLink, setShowLink] = useState(false);
-  const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
   const link = id ? new URL(`p/${id}/`, document.baseURI).href : "";
+  const scanLink = new URL("scan/", document.baseURI).href;
 
   const call = (method: string, path: string, body?: Blob) =>
     fetch(new URL(path, document.baseURI), {
@@ -127,26 +165,10 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
       if (!res.ok && res.status !== 404) throw new Error(await errorOf(res));
       setPublished(null);
       setShowLink(false);
-      setQr("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
-    }
-  };
-
-  const toggleQr = async () => {
-    if (qr) return setQr("");
-    setQr(await QRCode.toDataURL(link, { margin: 1, width: 320 }));
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
     }
   };
 
@@ -185,6 +207,12 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           ))}
         </div>
       ) : null}
+      <div className="publish-link stack">
+        <p className="small">
+          <ScanLine size={14} /> Page de scan : un seul lien et un seul QR code pour tous les projets publiés.
+        </p>
+        <LinkTools url={scanLink} label="de la page de scan" />
+      </div>
       {id ? (
         <div className="publish-link">
           <button type="button" className="fold__head small" aria-expanded={showLink} onClick={() => setShowLink(!showLink)}>
@@ -193,18 +221,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           {showLink ? (
             <div className="stack">
               <p className="muted small">Pour partager ce projet seul, sans passer par la page de scan.</p>
-              <div className="file-row">
-                <a className="file-row__name test-ready__link" href={link} target="_blank" rel="noreferrer">
-                  {link}
-                </a>
-                <button type="button" className="icon-btn" aria-label="Copier le lien" title={copied ? "Copié" : "Copier le lien"} onClick={() => void copy()}>
-                  <Copy size={16} />
-                </button>
-                <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label="QR code du lien" title="QR code du lien" onClick={() => void toggleQr()}>
-                  <QrCode size={16} />
-                </button>
-              </div>
-              {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${link}`} width={180} height={180} /> : null}
+              <LinkTools url={link} label="de ce projet" />
             </div>
           ) : null}
         </div>
