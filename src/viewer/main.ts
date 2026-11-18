@@ -1,14 +1,20 @@
 // Lecteur WebAR : lit scene.json et joue les comportements avec le même moteur que l'éditeur.
-// Trois modes : WebXR avec détection des surfaces (Android Chrome), caméra + gyroscope (iPhone, ou
-// téléphone sans WebXR), vue 3D (ordinateur, ou ?vue3d).
+// Deux pages :
+// - /p/<id>/ (ou /test/<code>/) : un seul projet, ses fichiers à côté de la page ;
+// - /scan/ : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois et ouvre la bonne
+//   scène du bon projet ; « World » liste les projets qui ont une scène posée au sol ou au mur.
+// Modes d'affichage : WebXR avec détection des surfaces (Android Chrome), caméra + gyroscope (iPhone, ou téléphone
+// sans WebXR), vue 3D (ordinateur, ou ?vue3d), image repère (MindAR, tous les téléphones).
 
 import * as THREE from "three";
 import { BehaviorEngine } from "../core/engine.ts";
 import { FIT_SIZE, findAsset, parseProject, type Project, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
+import { mergeMindFiles } from "./mind-merge.ts";
 
 const DEG = Math.PI / 180;
+const SCAN = /^\/scan(\/|$)/.test(location.pathname);
 
 function el<T extends HTMLElement>(id: string, type: new () => T): T {
   const e = document.getElementById(id);
@@ -20,10 +26,19 @@ const ui = {
   title: el("title", HTMLHeadingElement),
   mode: el("mode", HTMLParagraphElement),
   start: el("start", HTMLButtonElement),
+  choose: el("choose", HTMLDivElement),
+  goImage: el("go-image", HTMLButtonElement),
+  goWorld: el("go-world", HTMLButtonElement),
+  note: el("note", HTMLParagraphElement),
+  list: el("list", HTMLDivElement),
+  cards: el("cards", HTMLDivElement),
+  listBack: el("list-back", HTMLButtonElement),
   hint: el("hint", HTMLDivElement),
   toast: el("toast", HTMLDivElement),
   bar: el("bar", HTMLDivElement),
   restart: el("restart", HTMLButtonElement),
+  projects: el("projects", HTMLButtonElement),
+  home: el("home", HTMLButtonElement),
   cam: el("cam", HTMLVideoElement),
   quicklook: el("quicklook", HTMLButtonElement),
   scan: el("scan", HTMLDivElement),
@@ -56,16 +71,55 @@ root.visible = false;
 world.add(root);
 root.add(shadowFloor());
 
+// ---------- projet affiché ----------
+// `base` : dossier du projet affiché ("" sur la page d'un projet, "/p/<id>/" sur la page de scan).
+interface Doc {
+  project: Project;
+  quicklook: string | null;
+}
+let base = "";
 let project: Project | null = null;
 let sceneIndex = 0;
+/** Scène où « Recommencer » ramène : la première, ou celle de l'image reconnue / la scène « World » choisie. */
+let entryIndex = 0;
 const views = new Map<number, NodeView>();
-const assetUrl = async (file: string): Promise<string> => `assets/${encodeURIComponent(file)}`;
+const fileUrl = (file: string): string => `${base}assets/${encodeURIComponent(file)}`;
+const assetUrl = async (file: string): Promise<string> => fileUrl(file);
+
+const docs = new Map<string, Promise<Doc>>();
+function loadDoc(dir: string): Promise<Doc> {
+  let d = docs.get(dir);
+  if (!d) {
+    d = (async () => {
+      const res = await fetch(`${dir}scene.json`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`scene.json (${res.status})`);
+      const raw: unknown = await res.json();
+      const doc = typeof raw === "object" && raw !== null ? raw : {};
+      const fit: unknown = Reflect.get(doc, "fit_size");
+      if (typeof fit === "number" && fit !== FIT_SIZE) console.warn("taille d'ajustement différente", fit);
+      const ql: unknown = Reflect.get(doc, "quicklook");
+      return { project: parseProject(Reflect.get(doc, "project")), quicklook: typeof ql === "string" ? ql : null };
+    })();
+    void d.catch(() => docs.delete(dir));
+    docs.set(dir, d);
+  }
+  return d;
+}
+
+function setProject(dir: string, doc: Doc): void {
+  base = dir;
+  project = doc.project;
+  document.title = doc.project.name;
+  ui.title.textContent = doc.project.name;
+}
+
+const indexOfScene = (p: Project, sceneId: number): number => Math.max(0, p.scenes.findIndex((s) => s.id === sceneId));
 
 const engine = new BehaviorEngine({
   playAudio(assetId, volume) {
     const a = project ? findAsset(project, assetId) : undefined;
     if (!a) return;
-    const au = new Audio(`assets/${encodeURIComponent(a.file)}`);
+    const au = new Audio(fileUrl(a.file));
     au.volume = volume;
     au.play().catch(() => toast("Touchez l'écran pour activer le son"));
   },
@@ -90,24 +144,30 @@ function startMedia(): void {
   for (const n of sc?.nodes ?? []) views.get(n.id)?.media?.reset(n.media.autoplay);
 }
 
+let loadToken = 0;
 async function loadScene(i: number): Promise<void> {
   const p = project;
   const sc = p?.scenes[i];
   if (!p || !sc) return;
+  const token = ++loadToken;
+  const built = await Promise.all(sc.nodes.map((n) => NodeView.build(n, p, assetUrl)));
+  if (token !== loadToken) {
+    // Une autre scène a été demandée entre-temps (image suivante reconnue, autre projet choisi).
+    for (const v of built) v.dispose();
+    return;
+  }
   sceneIndex = i;
   for (const v of views.values()) {
     root.remove(v.group);
     v.dispose();
   }
   views.clear();
-  const built = await Promise.all(sc.nodes.map((n) => NodeView.build(n, p, assetUrl)));
   for (const v of built) {
     views.set(v.id, v);
     root.add(v.group);
   }
   engine.reset(sc);
   if (placed) startMedia();
-  if (mode === "image") void track(i).catch((e: unknown) => console.warn("suivi d'image", e));
 }
 
 // ---------- appuis ----------
@@ -129,8 +189,8 @@ function tapAt(x: number, y: number): void {
 }
 
 // ---------- boucle ----------
-type Mode = "3d" | "xr" | "camera" | "image";
-let mode: Mode = "3d";
+type Mode = "none" | "3d" | "xr" | "camera" | "image";
+let mode: Mode = "none";
 let placed = false;
 const timer = new THREE.Timer();
 const eyeWorld = new THREE.Vector3();
@@ -157,8 +217,15 @@ function frame(time?: number): void {
 }
 
 function showBar(): void {
-  ui.bar.style.display = "block";
+  ui.bar.style.display = "flex";
   startMedia();
+}
+
+/** Retire la scène placée (changement de projet dans « World ») : le visiteur la replace. */
+function unplace(): void {
+  placed = false;
+  root.visible = false;
+  ui.bar.style.display = "none";
 }
 
 // ---------- vue 3D (ordinateur) ----------
@@ -172,10 +239,14 @@ function placeOrbitCamera(): void {
   );
   camera.lookAt(o.target);
 }
+let ready3d = false;
 function start3d(): void {
   mode = "3d";
   placed = true;
   root.visible = true;
+  showBar();
+  if (ready3d) return;
+  ready3d = true;
   renderer.setClearColor(0x2b2d31, 1);
   world.add(new THREE.GridHelper(4, 40, 0x777780, 0x444448));
   placeOrbitCamera();
@@ -222,7 +293,6 @@ function start3d(): void {
     },
     { passive: false },
   );
-  showBar();
   hint("Faites glisser pour tourner, molette ou pincement pour approcher, touchez les objets");
   window.setTimeout(() => hint(""), 5000);
 }
@@ -233,19 +303,14 @@ reticle.matrixAutoUpdate = false;
 reticle.visible = false;
 let hitSource: XRHitTestSource | null = null;
 let xrRefSpace: XRReferenceSpace | null = null;
+let readyXR = false;
 
-async function startXR(): Promise<void> {
-  const xr = navigator.xr;
-  if (!xr) throw new Error("WebXR indisponible");
-  mode = "xr";
+function setupXR(): void {
+  if (readyXR) return;
+  readyXR = true;
   renderer.xr.enabled = true;
-  world.add(reticle);
-  const session = await xr.requestSession("immersive-ar", { requiredFeatures: ["hit-test"], optionalFeatures: ["dom-overlay"], domOverlay: { root: document.body } });
   renderer.xr.setReferenceSpaceType("local");
-  await renderer.xr.setSession(session);
-  xrRefSpace = await session.requestReferenceSpace("local");
-  const viewer = await session.requestReferenceSpace("viewer");
-  hitSource = (await session.requestHitTestSource?.({ space: viewer })) ?? null;
+  world.add(reticle);
   const controller = renderer.xr.getController(0);
   controller.addEventListener("select", () => {
     if (!placed) {
@@ -265,14 +330,36 @@ async function startXR(): Promise<void> {
     if (id !== null) engine.tap(id);
   });
   world.add(controller);
+}
+
+async function startXR(): Promise<void> {
+  const xr = navigator.xr;
+  if (!xr) throw new Error("WebXR indisponible");
+  mode = "xr";
+  setupXR();
+  unplace();
+  const session = await xr.requestSession("immersive-ar", { requiredFeatures: ["hit-test"], optionalFeatures: ["dom-overlay"], domOverlay: { root: document.body } });
+  await renderer.xr.setSession(session);
+  xrRefSpace = await session.requestReferenceSpace("local");
+  const viewer = await session.requestReferenceSpace("viewer");
+  hitSource = (await session.requestHitTestSource?.({ space: viewer })) ?? null;
   hint("Visez le sol puis touchez l'écran pour placer la scène");
-  session.addEventListener("end", () => location.reload());
+  session.addEventListener("end", () => {
+    hitSource = null;
+    xrRefSpace = null;
+    reticle.visible = false;
+    unplace();
+    hint("");
+    // Page de scan : retour à la liste des projets ; page d'un projet : on recharge pour repartir proprement.
+    if (SCAN) showList();
+    else location.reload();
+  });
 }
 
 function updateReticle(): void {
-  const fr = renderer.xr.getFrame();
   if (placed || !hitSource || !xrRefSpace) return;
-  const hit = fr.getHitTestResults(hitSource)[0];
+  const fr = renderer.xr.getFrame();
+  const hit = fr?.getHitTestResults(hitSource)[0];
   const pose = hit?.getPose(xrRefSpace);
   reticle.visible = !!pose;
   if (pose) reticle.matrix.fromArray(pose.transform.matrix);
@@ -293,8 +380,13 @@ async function askMotionPermission(): Promise<void> {
   }
 }
 
+let readyCamera = false;
 async function startCamera(): Promise<void> {
   mode = "camera";
+  unplace();
+  hint("Touchez l'écran pour placer la scène devant vous");
+  if (readyCamera) return;
+  readyCamera = true;
   await askMotionPermission();
   window.addEventListener("deviceorientation", (e) => {
     if (e.alpha === null || e.beta === null || e.gamma === null) return;
@@ -313,8 +405,8 @@ async function startCamera(): Promise<void> {
     renderer.setClearColor(0x2b2d31, 1);
   }
   camera.position.set(0, 1.4, 0);
-  hint("Touchez l'écran pour placer la scène devant vous");
   renderer.domElement.addEventListener("pointerup", (e) => {
+    if (mode !== "camera") return;
     if (!placed) {
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
       fwd.y = 0;
@@ -346,7 +438,6 @@ function updateDeviceCamera(): void {
   camera.quaternion.multiply(q0.setFromAxisAngle(zee, -orient));
 }
 
-// ---------- démarrage ----------
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -354,23 +445,29 @@ window.addEventListener("resize", () => {
   if (mode === "image") fitImageCamera();
 });
 
-// ---------- image repère (MindAR, tous les téléphones) ----------
-// MindAR donne, pour l'image visée, une matrice dans le repère de la caméra (unité : pixels de l'image compilée).
-// Comme dans son intégration three.js : `post` ramène l'origine au centre de l'image et l'unité à sa largeur.
-// La scène (mètres, Y vers le haut) est posée à plat sur l'image : rotation de 90° autour de X, échelle 1/largeur.
+// ---------- images repères (MindAR, tous les téléphones) ----------
+// Toutes les images sont suivies par un seul suivi : leurs fichiers .mind sont fusionnés et MindAR numérote les
+// images dans l'ordre. L'image reconnue ouvre sa scène (et son projet sur la page de scan).
+// MindAR donne une matrice dans le repère de la caméra (unité : pixels de l'image compilée). Comme dans son
+// intégration three.js, `post` ramène l'origine au centre de l'image et l'unité à sa largeur. La scène (mètres,
+// Y vers le haut) est posée à plat sur l'image : rotation de 90° autour de X, échelle 1/largeur réelle.
+interface ImageTarget {
+  /** Dossier du projet (voir `base`). */
+  dir: string;
+  sceneId: number;
+  /** Adresse du fichier .mind. */
+  url: string;
+}
 const imageAnchor = new THREE.Group();
 imageAnchor.matrixAutoUpdate = false;
 imageAnchor.visible = false;
 let tracker: Controller | null = null;
-let trackedTarget = "";
-
-function targetOf(i: number): { file: string; size: number } | null {
-  const p = project;
-  const sc = p?.scenes[i];
-  if (!p || sc?.anchor !== "Image") return null;
-  const a = findAsset(p, sc.anchor_image);
-  return a?.target ? { file: a.target, size: sc.anchor_size } : null;
-}
+let targets: ImageTarget[] = [];
+let dims: [number, number][] = [];
+/** Image dont la scène est affichée (-1 : aucune), et image en cours d'ouverture. */
+let shown = -1;
+let opening = -1;
+let post = new THREE.Matrix4();
 
 function fitImageCamera(): void {
   const c = tracker;
@@ -391,60 +488,53 @@ function fitImageCamera(): void {
   camera.updateProjectionMatrix();
 }
 
-async function track(i: number): Promise<void> {
-  const t = targetOf(i);
-  if (!t || t.file === trackedTarget) return;
-  tracker?.stopProcessVideo();
-  tracker?.dispose();
-  tracker = null;
+function lost(): void {
   imageAnchor.visible = false;
-  placed = false;
   ui.scan.style.display = "flex";
-  hint("Chargement du suivi d'image…");
-  const { Controller } = await import("../vendor/mindar/mindar-image.prod.js");
-  const video = ui.cam;
-  let post = new THREE.Matrix4();
-  const c = new Controller({
-    inputWidth: video.videoWidth,
-    inputHeight: video.videoHeight,
-    onUpdate: (d) => {
-      if (d.type !== "updateMatrix" || d.targetIndex !== 0) return;
-      if (d.worldMatrix === null) {
-        imageAnchor.visible = false;
-        ui.scan.style.display = "flex";
-        hint("Visez l'image");
-        return;
-      }
-      imageAnchor.matrix.fromArray(d.worldMatrix).multiply(post);
-      imageAnchor.matrixWorldNeedsUpdate = true;
-      imageAnchor.visible = true;
-      ui.scan.style.display = "none";
-      hint("");
-      if (!placed) {
-        placed = true;
-        showBar();
-      }
-    },
-  });
-  const { dimensions } = await c.addImageTargets(`assets/${encodeURIComponent(t.file)}`);
-  const [mw, mh] = dimensions[0] ?? [1, 1];
-  post = new THREE.Matrix4().compose(new THREE.Vector3(mw / 2, mh / 2, 0), new THREE.Quaternion(), new THREE.Vector3(mw, mw, mw));
-  root.position.set(0, 0, 0);
-  root.rotation.set(Math.PI / 2, 0, 0);
-  root.scale.setScalar(1 / t.size);
-  root.visible = true;
-  tracker = c;
-  trackedTarget = t.file;
-  fitImageCamera();
-  c.dummyRun(video);
-  c.processVideo(video);
-  hint("Visez l'image");
+  hint(targets.length > 1 ? "Visez une image" : "Visez l'image");
 }
 
-async function startImage(): Promise<void> {
+/** Ouvre la scène de l'image `k` (en chargeant son projet si besoin). */
+async function openTarget(k: number): Promise<void> {
+  const t = targets[k];
+  if (!t) return;
+  opening = k;
+  imageAnchor.visible = false;
+  hint("Chargement…");
+  try {
+    const doc = await loadDoc(t.dir);
+    if (opening !== k) return;
+    if (t.dir !== base || doc.project !== project) setProject(t.dir, doc);
+    const i = indexOfScene(doc.project, t.sceneId);
+    const sc = doc.project.scenes[i];
+    await loadScene(i);
+    if (opening !== k) return;
+    entryIndex = i;
+    const [mw, mh] = dims[k] ?? [1, 1];
+    post = new THREE.Matrix4().compose(new THREE.Vector3(mw / 2, mh / 2, 0), new THREE.Quaternion(), new THREE.Vector3(mw, mw, mw));
+    root.scale.setScalar(1 / (sc && sc.anchor_size > 0 ? sc.anchor_size : 0.2));
+    shown = k;
+    hint("");
+    if (!placed) {
+      placed = true;
+      showBar();
+    }
+  } catch (e) {
+    console.warn("ouverture de l'image", e);
+    toast("Impossible d'ouvrir cette expérience");
+    shown = -1;
+    lost();
+  } finally {
+    if (opening === k) opening = -1;
+  }
+}
+
+async function startImage(list: ImageTarget[]): Promise<void> {
   mode = "image";
   sun.castShadow = false;
   renderer.shadowMap.enabled = false;
+  ui.scan.style.display = "flex";
+  hint("Ouverture de la caméra…");
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
   ui.cam.srcObject = stream;
   ui.cam.style.display = "block";
@@ -456,43 +546,82 @@ async function startImage(): Promise<void> {
   world.remove(root);
   imageAnchor.add(root);
   world.add(imageAnchor);
-  await track(sceneIndex);
+  root.position.set(0, 0, 0);
+  root.rotation.set(Math.PI / 2, 0, 0);
+  root.visible = true;
+
+  hint(list.length > 1 ? `Chargement de ${list.length} images…` : "Chargement du suivi d'image…");
+  // Une image illisible (fichier absent, projet dépublié entre-temps) est ignorée : les autres restent reconnues.
+  const files = await Promise.all(list.map((t) => fetch(t.url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)));
+  const ok: { t: ImageTarget; data: ArrayBuffer }[] = [];
+  list.forEach((t, i) => {
+    const data = files[i];
+    if (data) ok.push({ t, data });
+  });
+  if (!ok.length) throw new Error("aucune image repère lisible");
+  const merged = mergeMindFiles(ok.map((x) => x.data));
+  // Un fichier peut contenir plusieurs images : chaque image garde la scène de son fichier.
+  targets = ok.flatMap((x, i) => Array.from({ length: merged.counts[i] ?? 0 }, () => x.t));
+
+  const { Controller } = await import("../vendor/mindar/mindar-image.prod.js");
+  const video = ui.cam;
+  const c = new Controller({
+    inputWidth: video.videoWidth,
+    inputHeight: video.videoHeight,
+    maxTrack: 1,
+    onUpdate: (d) => {
+      if (d.type !== "updateMatrix") return;
+      const k = d.targetIndex;
+      if (d.worldMatrix === null) {
+        if (k === shown || k === opening) lost();
+        return;
+      }
+      if (k !== shown) {
+        if (k !== opening) void openTarget(k);
+        return;
+      }
+      imageAnchor.matrix.fromArray(d.worldMatrix).multiply(post);
+      imageAnchor.matrixWorldNeedsUpdate = true;
+      imageAnchor.visible = true;
+      ui.scan.style.display = "none";
+    },
+  });
+  dims = c.addImageTargetsFromBuffer(merged.buffer).dimensions;
+  tracker = c;
+  fitImageCamera();
+  c.dummyRun(video);
+  c.processVideo(video);
+  lost();
+}
+
+/** Images repères d'un seul projet (page d'un projet) : toutes ses scènes ancrées sur une image. */
+function projectTargets(p: Project): ImageTarget[] {
+  return p.scenes.flatMap((sc): ImageTarget[] => {
+    if (sc.anchor !== "Image") return [];
+    const a = findAsset(p, sc.anchor_image);
+    return a?.target ? [{ dir: "", sceneId: sc.id, url: fileUrl(a.target) }] : [];
+  });
 }
 
 // ---------- Quick Look (iPhone/iPad : AR native, sans comportements) ----------
 function openQuickLook(file: string): void {
   const a = document.createElement("a");
   a.rel = "ar";
-  a.href = `${file}#allowsContentScaling=1`;
+  a.href = `${base}${file}#allowsContentScaling=1`;
   a.appendChild(document.createElement("img"));
   a.click();
 }
 ui.restart.addEventListener("click", (e) => {
   e.stopPropagation();
-  void loadScene(0);
+  void loadScene(entryIndex);
 });
 
-async function main(): Promise<void> {
-  let raw: unknown;
-  try {
-    const res = await fetch("scene.json", { cache: "no-store" });
-    raw = await res.json();
-  } catch {
-    ui.mode.textContent = "Impossible de lire la scène (scene.json). Ouvrez cette page depuis un serveur web.";
-    return;
-  }
-  const doc = typeof raw === "object" && raw !== null ? raw : {};
-  const p = parseProject(Reflect.get(doc, "project"));
-  project = p;
-  const fit: unknown = Reflect.get(doc, "fit_size");
-  if (typeof fit === "number" && fit !== FIT_SIZE) console.warn("taille d'ajustement différente", fit);
-  document.title = p.name;
-  ui.title.textContent = p.name;
-  await loadScene(0);
-  const quicklook: unknown = Reflect.get(doc, "quicklook");
-  const canQuickLook = typeof quicklook === "string" && document.createElement("a").relList.supports("ar");
-  const imageFirst = targetOf(0) !== null;
-
+// ---------- détection du téléphone ----------
+interface Device {
+  xrOk: boolean;
+  mobile: boolean;
+}
+async function detect(): Promise<Device> {
   let xrOk = false;
   try {
     xrOk = !!navigator.xr && (await navigator.xr.isSessionSupported("immersive-ar"));
@@ -500,6 +629,42 @@ async function main(): Promise<void> {
     xrOk = false;
   }
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && navigator.userAgent.includes("Mac"));
+  return { xrOk, mobile };
+}
+
+function run(go: Promise<void>): void {
+  go.catch((e: unknown) => {
+    console.warn(e);
+    if (SCAN && mode === "image") {
+      // Page de scan sans caméra (ordinateur, accès refusé) : rien à montrer en 3D.
+      ui.scan.style.display = "none";
+      hint("Caméra indisponible : autorisez-la, ou ouvrez cette page sur un téléphone");
+      ui.bar.style.display = "flex";
+      return;
+    }
+    toast("Réalité augmentée indisponible : vue 3D");
+    hint("");
+    ui.scan.style.display = "none";
+    start3d();
+  }).finally(() => renderer.setAnimationLoop(frame));
+}
+
+// ---------- page d'un projet ----------
+async function mainProject(): Promise<void> {
+  let doc: Doc;
+  try {
+    doc = await loadDoc("");
+  } catch {
+    ui.mode.textContent = "Impossible de lire la scène (scene.json). Ouvrez cette page depuis un serveur web.";
+    return;
+  }
+  setProject("", doc);
+  const p = doc.project;
+  await loadScene(0);
+  const quicklook = doc.quicklook;
+  const canQuickLook = quicklook !== null && document.createElement("a").relList.supports("ar");
+  const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
+  const { xrOk, mobile } = await detect();
   ui.mode.textContent = imageFirst
     ? mobile
       ? "Réalité augmentée : visez l'image avec votre téléphone."
@@ -512,7 +677,7 @@ async function main(): Promise<void> {
           ? "Réalité augmentée : caméra et mouvements du téléphone."
           : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
-  if (canQuickLook && !imageFirst && !xrOk && typeof quicklook === "string") {
+  if (canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : Quick Look (vraie AR, scène fixe) en premier ; la version interactive reste proposée.
     ui.start.textContent = "Voir dans ma pièce";
     ui.quicklook.hidden = false;
@@ -522,12 +687,7 @@ async function main(): Promise<void> {
     });
     ui.quicklook.addEventListener("click", () => {
       ui.overlay.style.display = "none";
-      startCamera()
-        .catch((err: unknown) => {
-          console.warn(err);
-          start3d();
-        })
-        .finally(() => renderer.setAnimationLoop(frame));
+      run(startCamera());
     });
   }
 
@@ -539,12 +699,152 @@ async function main(): Promise<void> {
   }
   ui.start.addEventListener("click", () => {
     ui.overlay.style.display = "none";
-    const go = imageFirst ? startImage() : xrOk ? startXR() : mobile ? startCamera() : Promise.resolve(start3d());
-    go.catch((e: unknown) => {
-      console.warn(e);
-      start3d();
-    }).finally(() => renderer.setAnimationLoop(frame));
+    run(imageFirst ? startImage(projectTargets(p)) : xrOk ? startXR() : mobile ? startCamera() : Promise.resolve(start3d()));
   });
 }
 
-void main();
+// ---------- page de scan ----------
+interface Entry {
+  id: string;
+  name: string;
+  dir: string;
+  thumb: string | null;
+  world: number | null;
+  images: { scene: number; target: string }[];
+}
+
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+function parseCatalog(raw: unknown): Entry[] {
+  const list = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null);
+  const str = (o: object, k: string): string | null => {
+    const v: unknown = Reflect.get(o, k);
+    return typeof v === "string" ? v : null;
+  };
+  return list.flatMap((o: unknown): Entry[] => {
+    if (typeof o !== "object" || o === null) return [];
+    const id = str(o, "id");
+    const dir = str(o, "path");
+    if (!id || !dir) return [];
+    const world: unknown = Reflect.get(o, "world");
+    const imgs: unknown = Reflect.get(o, "images");
+    const thumb = str(o, "thumb");
+    const images = arr(imgs).flatMap((i: unknown) => {
+      if (typeof i !== "object" || i === null) return [];
+      const scene: unknown = Reflect.get(i, "scene");
+      const target = str(i, "target");
+      return typeof scene === "number" && target ? [{ scene, target: `/${target}` }] : [];
+    });
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir: `/${dir}`, thumb: thumb ? `/${thumb}` : null, world: typeof world === "number" ? world : null, images }];
+  });
+}
+
+let worldEntries: Entry[] = [];
+let device: Device = { xrOk: false, mobile: false };
+
+function showList(): void {
+  ui.overlay.style.display = "none";
+  ui.list.style.display = "flex";
+  hint("");
+}
+
+function renderList(): void {
+  ui.cards.replaceChildren(
+    ...worldEntries.map((e) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "card";
+      const pic = document.createElement("div");
+      pic.className = "card__pic";
+      if (e.thumb) {
+        const img = document.createElement("img");
+        img.src = e.thumb;
+        img.alt = "";
+        img.loading = "lazy";
+        pic.appendChild(img);
+      }
+      const name = document.createElement("span");
+      name.className = "card__name";
+      name.textContent = e.name;
+      b.append(pic, name);
+      b.addEventListener("click", () => openWorld(e));
+      return b;
+    }),
+  );
+}
+
+/** Ouvre un projet de la liste « World » (sans recharger la page : on peut passer d'un projet à l'autre). */
+function openWorld(e: Entry): void {
+  ui.list.style.display = "none";
+  hint("Chargement…");
+  // Le geste du visiteur (toucher la carte) est requis pour WebXR et la caméra : on lance le mode tout de suite.
+  const start = mode === "3d" ? Promise.resolve(start3d()) : device.xrOk ? startXR() : device.mobile ? startCamera() : Promise.resolve(start3d());
+  run(start);
+  void (async () => {
+    const doc = await loadDoc(e.dir);
+    setProject(e.dir, doc);
+    const i = e.world === null ? 0 : indexOfScene(doc.project, e.world);
+    entryIndex = i;
+    await loadScene(i);
+  })().catch((err: unknown) => {
+    console.warn(err);
+    toast("Impossible d'ouvrir ce projet");
+  });
+}
+
+async function mainScan(): Promise<void> {
+  ui.start.hidden = true;
+  ui.title.textContent = "Scanner";
+  document.title = "Scanner";
+  let entries: Entry[];
+  try {
+    const res = await fetch("/api/catalog", { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    entries = parseCatalog(await res.json());
+  } catch {
+    ui.mode.textContent = "Impossible de lire la liste des expériences. Vérifiez la connexion puis rechargez la page.";
+    return;
+  }
+  device = await detect();
+  const images: ImageTarget[] = entries.flatMap((e) => e.images.map((i) => ({ dir: e.dir, sceneId: i.scene, url: i.target })));
+  worldEntries = entries.filter((e) => e.world !== null);
+  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
+  ui.goImage.textContent = `Image${images.length ? ` · ${images.length}` : ""}`;
+  ui.goWorld.textContent = `World${worldEntries.length ? ` · ${worldEntries.length}` : ""}`;
+  ui.goImage.disabled = images.length === 0;
+  ui.goWorld.disabled = worldEntries.length === 0;
+  ui.note.textContent = !images.length && !worldEntries.length ? "Aucune expérience publiée pour l'instant." : "";
+  ui.choose.hidden = false;
+  ui.projects.hidden = false;
+  ui.home.hidden = false;
+  renderList();
+
+  ui.goImage.addEventListener("click", () => {
+    ui.overlay.style.display = "none";
+    ui.projects.hidden = true;
+    run(startImage(images));
+  });
+  ui.goWorld.addEventListener("click", showList);
+  // « Retour » ramène au choix Image / World (en repartant de la page si une expérience a démarré).
+  ui.listBack.addEventListener("click", () => {
+    ui.list.style.display = "none";
+    if (mode === "none") ui.overlay.style.display = "flex";
+    else location.assign("/scan/");
+  });
+  ui.projects.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const s = renderer.xr.getSession();
+    if (s) void s.end(); // la fin de session affiche la liste
+    else {
+      if (mode === "camera") unplace();
+      showList();
+    }
+  });
+  // Changer entre Image et World : on repart de la page (la caméra et le suivi ne se partagent pas).
+  ui.home.addEventListener("click", (e) => {
+    e.stopPropagation();
+    location.assign("/scan/");
+  });
+}
+
+void (SCAN ? mainScan() : mainProject());
