@@ -1,7 +1,7 @@
 // Export WebAR : un dossier autonome à déposer sur n'importe quel hébergement web (HTTPS requis pour la caméra).
 //   index.html   page de l'expérience (lecteur AR)
 //   viewer.js    lecteur (three.js inclus) ; chunks/ : suivi d'image, seulement si une scène est ancrée sur une image
-//   scene.usdz   version Quick Look de la première scène (AR native iPhone, sans comportements)
+//   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
 //   assets/      modèles, images et sons utilisés
 //   qrcode.png   QR code vers l'adresse publique, si elle est renseignée
@@ -57,7 +57,7 @@ export async function qrPng(url: string): Promise<Blob> {
 export interface ExportOptions {
   /** Adresse lisible d'un fichier du projet (pour fabriquer la version Quick Look). */
   assetUrl: AssetUrl;
-  /** Ajoute scene.usdz : la première scène en AR native sur iPhone (Quick Look). */
+  /** Ajoute scene.usdz : la première scène posée au sol ou au mur, en AR native sur iPhone (Quick Look). */
   quickLook: boolean;
   onStep?: (msg: string) => void;
 }
@@ -68,11 +68,12 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
   const tracking = p.scenes.some((s) => s.anchor === "Image" && findAsset(p, s.anchor_image)?.target);
   const files: ExportFile[] = [];
   const doc: SceneDocument = { fit_size: FIT_SIZE, project: p };
-  const first = p.scenes[0];
-  if (opts.quickLook && first && first.anchor !== "Image" && first.nodes.some((n) => n.visible)) {
+  // Même scène que celle que la page de scan ouvre dans « World » : la première qui n'est pas ancrée sur une image.
+  const world = p.scenes.find((s) => s.anchor !== "Image");
+  if (opts.quickLook && world?.nodes.some((n) => n.visible)) {
     opts.onStep?.("Préparation de la version iPhone (Quick Look)…");
     try {
-      files.push({ path: "scene.usdz", data: await sceneUsdz(p, first, opts.assetUrl) });
+      files.push({ path: "scene.usdz", data: await sceneUsdz(p, world, opts.assetUrl) });
       doc.quicklook = "scene.usdz";
     } catch (e) {
       console.warn("Quick Look", e);

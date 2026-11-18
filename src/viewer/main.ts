@@ -608,10 +608,11 @@ function projectTargets(p: Project): ImageTarget[] {
 }
 
 // ---------- Quick Look (iPhone/iPad : AR native, sans comportements) ----------
-function openQuickLook(file: string): void {
+/** Ouvre un fichier .usdz dans Quick Look (doit suivre un geste du visiteur). */
+function openQuickLook(href: string): void {
   const a = document.createElement("a");
   a.rel = "ar";
-  a.href = `${base}${file}#allowsContentScaling=1`;
+  a.href = `${href}#allowsContentScaling=1`;
   a.appendChild(document.createElement("img"));
   a.click();
 }
@@ -687,7 +688,7 @@ async function mainProject(): Promise<void> {
     ui.quicklook.hidden = false;
     ui.start.addEventListener("click", (e) => {
       e.stopImmediatePropagation();
-      openQuickLook(quicklook);
+      openQuickLook(`${base}${quicklook}`);
     });
     ui.quicklook.addEventListener("click", () => {
       ui.overlay.style.display = "none";
@@ -714,6 +715,8 @@ interface Entry {
   dir: string;
   thumb: string | null;
   world: number | null;
+  /** Version Quick Look (scene.usdz) de la scène « World ». */
+  quicklook: boolean;
   images: { scene: number; target: string }[];
 }
 
@@ -739,7 +742,7 @@ function parseCatalog(raw: unknown): Entry[] {
       const target = str(i, "target");
       return typeof scene === "number" && target ? [{ scene, target: `/${target}` }] : [];
     });
-    return [{ id, name: str(o, "name") ?? "Expérience AR", dir: `/${dir}`, thumb: thumb ? `/${thumb}` : null, world: typeof world === "number" ? world : null, images }];
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir: `/${dir}`, thumb: thumb ? `/${thumb}` : null, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true, images }];
   });
 }
 
@@ -747,17 +750,24 @@ let worldEntries: Entry[] = [];
 let device: Device = { xrOk: false, mobile: false };
 
 function showList(): void {
+  renderList();
   ui.overlay.style.display = "none";
   ui.list.style.display = "flex";
   hint("");
 }
 
+/** iPhone/iPad sans WebXR : Quick Look pose vraiment la scène au sol (sans comportements). */
+const quickLookFirst = (): boolean => !device.xrOk && document.createElement("a").relList.supports("ar");
+
 function renderList(): void {
+  const ql = quickLookFirst();
   ui.cards.replaceChildren(
     ...worldEntries.map((e) => {
+      const card = document.createElement("div");
+      card.className = "card";
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "card";
+      b.className = "card__main";
       const pic = document.createElement("div");
       pic.className = "card__pic";
       if (e.thumb) {
@@ -771,8 +781,18 @@ function renderList(): void {
       name.className = "card__name";
       name.textContent = e.name;
       b.append(pic, name);
-      b.addEventListener("click", () => openWorld(e));
-      return b;
+      card.appendChild(b);
+      if (ql && e.quicklook) {
+        // Comme sur la page d'un projet : la vraie AR d'abord, la version interactive (comportements) en second.
+        b.addEventListener("click", () => openQuickLook(`${e.dir}scene.usdz`));
+        const alt = document.createElement("button");
+        alt.type = "button";
+        alt.className = "card__alt";
+        alt.textContent = "Version interactive";
+        alt.addEventListener("click", () => openWorld(e));
+        card.appendChild(alt);
+      } else b.addEventListener("click", () => openWorld(e));
+      return card;
     }),
   );
 }
@@ -821,7 +841,6 @@ async function mainScan(): Promise<void> {
   ui.choose.hidden = false;
   ui.projects.hidden = false;
   ui.home.hidden = false;
-  renderList();
 
   ui.goImage.addEventListener("click", () => {
     ui.overlay.style.display = "none";
