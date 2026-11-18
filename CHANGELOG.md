@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 — 2026-11-18
+
+Interface : vignettes, glisser-déposer, calques, accueil, icônes.
+
+- **Vignettes** dans la bibliothèque et les calques (`src/editor/thumbs.tsx`) : l'image, la première image d'une
+  vidéo ou d'une animation, un rendu 3D des modèles (un seul rendu WebGL partagé, une vignette à la fois). Calculées
+  une fois par fichier, gardées en mémoire en adresses `data:`. Les sons gardent leur icône.
+- **Glisser un fichier de la bibliothèque dans la vue 3D** : l'objet se pose au sol, à l'endroit visé
+  (`Viewport.groundPoint()`, `Editor.addAssetToScene(id, pos)`). Ailleurs que sur la vue, le dépôt est refusé.
+- **Calques** : glisser une ligne pour changer l'ordre (`scene.nodes`), double-clic sur le nom pour renommer.
+- **Accueil** : aperçu de chaque projet (image de la vue 3D enregistrée à la fermeture, `thumb.jpg` à côté de
+  `project.json`, `Viewport.snapshot()`) ; **renommer** et **dupliquer** un projet (`renameProject()`,
+  `duplicateRecent()` : dans le navigateur, une copie à côté ; en dossier, une copie dans un autre dossier choisi,
+  refusé s'il est dans le projet ou en contient déjà un ; `webar/` n'est pas copié). Un projet en dossier dont l'accès
+  n'est pas encore accordé n'affiche pas d'aperçu.
+- **Icônes PNG** (192 et 512) dessinées à la construction d'après le logo (extension `ar-icon-png` dans
+  `vite.config.ts`, PNG codé sans dépendance) : blanches comme `icon.svg`. Plus de PNG dans `public/`.
+- **Vérifié** (en ligne, Chrome) : icône 512 servie et conforme ; vignettes de 2 modèles, 2 images, 1 GIF et 1 vidéo ;
+  dépôt de la photo dans la vue → objet à 57 cm à droite, dépôt sur le panneau refusé ; calque déplacé du bas vers le
+  haut puis renommé ; fermeture → aperçu sur l'accueil ; renommer et dupliquer (copie avec son aperçu) ; 375 px sans
+  débordement. **Non vérifié** : `npm run check` ; mode dossier (aperçu, dupliquer dans un dossier) ; glisser à la
+  souris (testé par événements simulés).
+
 ## 0.5.0 — 2026-11-18
 
 Bibliothèque des fichiers du projet (points 8 et 9 de l'audit).
