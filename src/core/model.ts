@@ -273,6 +273,10 @@ export interface Scene {
 export interface PublishSettings {
   /** Adresse publique où le dossier exporté sera servi, ex. https://mon-site.fr/ar/projet/ */
   base_url: string;
+  /** Identifiant du projet publié sur le serveur de l'appli (absent : pas publié). */
+  server_id?: string;
+  /** Date de la dernière publication sur le serveur (ISO). */
+  published_at?: string;
 }
 
 export interface Project {
@@ -524,6 +528,13 @@ function parseAsset(v: unknown): Asset | null {
   return a;
 }
 
+function parsePublish(v: unknown): PublishSettings {
+  const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
+  if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
+  if (isObj(v) && typeof v.published_at === "string" && v.published_at) p.published_at = v.published_at;
+  return p;
+}
+
 /** Lit un project.json (AR ou Studio AR). Les champs manquants prennent leur valeur par défaut. */
 export function parseProject(raw: unknown): Project {
   if (!isObj(raw)) throw new ProjectFormatError("Ce fichier n'est pas un projet.");
@@ -537,7 +548,7 @@ export function parseProject(raw: unknown): Project {
     scenes,
     assets: arr(raw.assets).map(parseAsset).filter((a): a is Asset => a !== null),
     next_id: num(raw.next_id, 1),
-    publish: { base_url: isObj(raw.publish) ? str(raw.publish.base_url, "") : "" },
+    publish: parsePublish(raw.publish),
   };
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
