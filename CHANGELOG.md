@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.1 — 2026-11-18
+
+Retouches demandées par Rudy : proportions, sections pliables, bouton d'import.
+
+- **Taille en largeur / hauteur / profondeur avec cadenas** (Propriétés, remplace « Taille (%) » et « Taille
+  uniforme ») : champs L, H, P et bouton cadenas. Fermé (par défaut), la valeur modifiée donne le rapport appliqué aux
+  trois dimensions. L'état du cadenas est une préférence du navigateur (`src/editor/prefs.ts`, `SCALE_LOCK`), pas une
+  donnée du projet.
+- **Poignée Redimensionner** : proportions gardées (homothétie) si le cadenas est fermé ou si Maj est enfoncée ;
+  l'axe tiré donne le rapport (`Viewport.keepProportions`, sur `objectChange` de TransformControls). Raccourci ajouté à
+  l'aide (« ⇧ + poignée »).
+- **Sections pliables** « Formes de départ » et « Fichiers du projet » (`src/editor/Collapsible.tsx`), état gardé
+  dans le navigateur.
+- **Bouton d'import** : 16 px sous le bouton ; les formats acceptés sont masqués derrière un bouton « i » à côté
+  (état gardé). Styles dans `src/editor/panels.css`.
+- **Vérifié** (en ligne, Chrome) : infos masquées puis affichées ; sections pliées et dépliées ; L/H/P : cadenas
+  fermé L 200 → 200/200/200, ouvert H 50 → 200/50/200, fermé H 100 → 400/100/400 ; poignée X tirée à la souris :
+  cadenas fermé → 299/299/299, ouvert sans Maj → 224/100/100, ouvert avec Maj → 224/224/224 ; 375 px sans débordement.
+  **Non vérifié** : `npm run check`.
+
 ## 0.6.0 — 2026-11-18
 
 Interface : vignettes, glisser-déposer, calques, accueil, icônes.
