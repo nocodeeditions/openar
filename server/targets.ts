@@ -1,5 +1,6 @@
 // Cibles de diffusion : un bucket S3 (Garage, MinIO, AWS…) ou un serveur FTP. Le serveur de l'appli ne garde rien :
-// chaque appel apporte la configuration de la cible (réglée dans l'éditeur) et repart une fois les fichiers déposés.
+// chaque appel apporte la configuration de la cible (réglée dans l'éditeur, ou le bucket NoCode réglé sur le serveur)
+// et repart une fois les fichiers déposés.
 // S3 : signature AWS v4 écrite ici (node:crypto), adresses « path-style » (endpoint/bucket/clé), comme Garage l'attend.
 // FTP : client minimal (node:net, node:tls) en mode passif, avec FTPS explicite (AUTH TLS) en option.
 
@@ -31,6 +32,21 @@ export interface FtpTarget {
 
 export type Target = S3Target | FtpTarget;
 
+/**
+ * Cible réglée sur le serveur, avec les mêmes variables que l'appli punchlines (bucket NoCode) : MINIO_ENDPOINT (hôte,
+ * sans https://), MINIO_USE_SSL, MINIO_REGION, MINIO_BUCKET_NAME, MINIO_ACCESS_KEY, MINIO_SECRET_KEY ; AR_S3_PREFIX
+ * (dossier dans le bucket, « ar » par défaut). Ses clés ne quittent jamais le serveur. null si elle n'est pas réglée.
+ */
+export function serverTarget(env: NodeJS.ProcessEnv = process.env): S3Target | null {
+  const host = (env.MINIO_ENDPOINT ?? "").trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const bucket = (env.MINIO_BUCKET_NAME ?? "").trim();
+  const accessKey = (env.MINIO_ACCESS_KEY ?? "").trim();
+  const secretKey = (env.MINIO_SECRET_KEY ?? "").trim();
+  if (!host || !bucket || !accessKey || !secretKey) return null;
+  const ssl = (env.MINIO_USE_SSL ?? "true").trim() !== "false";
+  return parseS3({ endpoint: `${ssl ? "https" : "http"}://${host}`, region: env.MINIO_REGION ?? "eu-west-1", bucket, accessKey, secretKey, prefix: env.AR_S3_PREFIX ?? "ar" });
+}
+
 /** Erreur à montrer telle quelle dans l'éditeur. */
 export class TargetError extends Error {}
 
@@ -50,20 +66,22 @@ export function safeRel(p: string): string | null {
 
 const join = (...parts: string[]): string => parts.filter((p) => p !== "").join("/");
 
+function parseS3(raw: unknown): S3Target {
+  const endpoint = str(raw, "endpoint").replace(/\/+$/, "");
+  if (!/^https?:\/\/[^\s/]+(:\d+)?$/.test(endpoint)) throw new TargetError("Adresse S3 invalide : https://hôte (sans chemin), par exemple https://s3.garage.exemple.fr");
+  const bucket = str(raw, "bucket");
+  if (!/^[a-z0-9][a-z0-9.-]{1,62}$/.test(bucket)) throw new TargetError("Nom de bucket invalide.");
+  const accessKey = str(raw, "accessKey");
+  const secretKey = str(raw, "secretKey");
+  if (!accessKey || !secretKey) throw new TargetError("Clé d'accès S3 manquante.");
+  const prefix = safeRel(str(raw, "prefix"));
+  if (prefix === null) throw new TargetError("Dossier dans le bucket invalide.");
+  return { kind: "s3", endpoint, region: str(raw, "region") || "garage", bucket, accessKey, secretKey, prefix };
+}
+
 export function parseTarget(raw: unknown): Target {
   const kind = str(raw, "kind");
-  if (kind === "s3") {
-    const endpoint = str(raw, "endpoint").replace(/\/+$/, "");
-    if (!/^https?:\/\/[^\s/]+(:\d+)?$/.test(endpoint)) throw new TargetError("Adresse S3 invalide : https://hôte (sans chemin), par exemple https://s3.garage.exemple.fr");
-    const bucket = str(raw, "bucket");
-    if (!/^[a-z0-9][a-z0-9.-]{1,62}$/.test(bucket)) throw new TargetError("Nom de bucket invalide.");
-    const accessKey = str(raw, "accessKey");
-    const secretKey = str(raw, "secretKey");
-    if (!accessKey || !secretKey) throw new TargetError("Clé d'accès S3 manquante.");
-    const prefix = safeRel(str(raw, "prefix"));
-    if (prefix === null) throw new TargetError("Dossier dans le bucket invalide.");
-    return { kind, endpoint, region: str(raw, "region") || "garage", bucket, accessKey, secretKey, prefix };
-  }
+  if (kind === "s3") return parseS3(raw);
   if (kind === "ftp") {
     const host = str(raw, "host");
     if (!/^[A-Za-z0-9.-]+$/.test(host)) throw new TargetError("Nom du serveur FTP invalide (sans ftp:// ni chemin).");
@@ -116,11 +134,16 @@ const xmlText = (s: string): string =>
   });
 const xmlAll = (xml: string, tag: string): string[] => [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g"))].map((m) => xmlText(m[1] ?? ""));
 
-class S3Client implements TargetClient {
+export class S3Client implements TargetClient {
   constructor(private readonly t: S3Target) {}
 
   private key(path: string): string {
     return join(this.t.prefix, path);
+  }
+
+  /** Lecture brute d'un fichier (pages publiées servies par l'appli), avec Range pour les vidéos sur Safari. */
+  async raw(path: string, range?: string): Promise<Response> {
+    return this.request("GET", this.key(path), {}, undefined, range ? { range } : {});
   }
 
   private async request(method: string, key: string, query: Record<string, string>, body?: Uint8Array, headers: Record<string, string> = {}): Promise<Response> {

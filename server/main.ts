@@ -1,18 +1,21 @@
-// Serveur de l'appli AR (appli avec serveur d'app.okto.it : conteneur railpack, port 3000). Sans état : il ne garde
-// aucun projet ni aucun fichier envoyé.
+// Serveur de l'appli AR (appli avec serveur d'app.okto.it : conteneur railpack, port 3000). Sans état pour la
+// publication : il ne garde aucun projet publié.
 // - sert l'éditeur (dist/, PWA hors ligne) ;
-// - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et la configuration de sa
-//   cible (bucket S3 ou serveur FTP, réglés dans l'éditeur) ; le serveur dépose les fichiers et oublie tout. Les pages
-//   publiées (page de scan, projets, liens de test) sont servies par la cible, pas par ce serveur.
+// - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (le bucket NoCode
+//   réglé sur le serveur, ou un bucket S3 / serveur FTP réglé dans l'éditeur) ; le serveur dépose les fichiers et oublie
+//   tout ;
+// - sert en lecture seule, sous /v/, les pages publiées dans le bucket NoCode (privé : il ne sert pas de site web) ;
+// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 24 h sur le disque,
+//   servie sous /test/<code>/, puis l'efface.
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import { connect, isFtp, parseTarget, safeRel, type TargetClient, TargetError } from "./targets.js";
+import { connect, isFtp, parseTarget, S3Client, safeRel, serverTarget, type Target, type TargetClient, TargetError } from "./targets.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
@@ -20,6 +23,13 @@ const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
 const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
+// Bucket NoCode : mêmes variables que l'appli punchlines (voir serverTarget dans targets.ts).
+const SERVER_TARGET = serverTarget();
+const RUNTIME = path.join(ROOT, "runtime");
+// Tests (seule donnée gardée, 24 h) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
+const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
+const TESTS = path.join(DATA, "ar-tests");
+const TEST_TTL = 24 * 3600;
 
 const STATIC_TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -56,6 +66,19 @@ const TARGET_TYPES: Record<string, string> = {
 };
 
 const ext = (p: string): string => path.extname(p).slice(1).toLowerCase();
+const get = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined);
+const escHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function page(res: http.ServerResponse, status: number, title: string, text: string): void {
+  send(
+    res,
+    status,
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title>` +
+      `<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#17181b;color:#eee;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}p{color:#aab;max-width:420px;line-height:1.5}</style>` +
+      `</head><body><main><h1>${escHtml(title)}</h1><p>${escHtml(text)}</p></main></body></html>`,
+    "text/html; charset=utf-8",
+  );
+}
 
 // ---------- réponses ----------
 
@@ -160,10 +183,13 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
   if (!KEY) return json(res, 503, { error: "La diffusion n'est pas activée sur ce serveur (variable AR_TEST_KEY)." });
   if (!keyOk(req)) return json(res, 401, { error: "Clé de l'appli refusée." });
   const op = url.searchParams.get("op") ?? "";
-  let target;
+  let target: Target;
   try {
-    const raw = Buffer.from(String(req.headers["x-ar-target"] ?? ""), "base64url").toString("utf8");
-    target = parseTarget(JSON.parse(raw || "null"));
+    const raw: unknown = JSON.parse(Buffer.from(String(req.headers["x-ar-target"] ?? ""), "base64url").toString("utf8") || "null");
+    if (get(raw, "kind") === "server") {
+      if (!SERVER_TARGET) return json(res, 503, { error: "Le bucket NoCode n'est pas réglé sur le serveur (variables MINIO_* de l'appli dans okto)." });
+      target = SERVER_TARGET;
+    } else target = parseTarget(raw);
   } catch (e) {
     return json(res, 400, { error: e instanceof TargetError ? e.message : "Réglages de diffusion illisibles." });
   }
@@ -232,6 +258,168 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
   }
 }
 
+// ---------- tests (seule exception : gardés 24 h) ----------
+
+/** Fichiers acceptés pour un test : la scène, sa version Quick Look et les médias (jamais de HTML ni de script). */
+function testEntry(name: string): boolean {
+  if (name === "scene.json" || name === "scene.usdz") return true;
+  const m = /^assets\/([^/]+)$/.exec(name);
+  return !!m?.[1] && !m[1].startsWith(".") && ext(m[1]) in TARGET_TYPES && !["html", "js", "css", "svg", "webmanifest"].includes(ext(m[1]));
+}
+
+interface TestMeta {
+  name: string;
+  expiresAt: string;
+}
+
+async function readMeta(code: string): Promise<TestMeta | null> {
+  try {
+    const raw: unknown = JSON.parse(await fs.readFile(path.join(TESTS, code, "meta.json"), "utf8"));
+    const expiresAt = get(raw, "expiresAt");
+    const name = get(raw, "name");
+    if (typeof expiresAt !== "string") return null;
+    return { expiresAt, name: typeof name === "string" ? name : "Expérience AR" };
+  } catch {
+    return null;
+  }
+}
+
+async function createTest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  if (!KEY) return json(res, 503, { error: "Les tests en ligne ne sont pas activés sur ce serveur (AR_TEST_KEY)." });
+  if (!keyOk(req)) return json(res, 401, { error: "Clé de test refusée." });
+  const body = await readBody(req);
+  if (!body) return json(res, 413, { error: `Envoi trop lourd (plus de ${MAX_UPLOAD / 1024 / 1024} Mo).` });
+  let entries: Record<string, Uint8Array>;
+  try {
+    entries = unzipSync(new Uint8Array(body));
+  } catch {
+    return json(res, 400, { error: "Archive illisible." });
+  }
+  const sceneRaw = entries["scene.json"];
+  if (!sceneRaw) return json(res, 400, { error: "scene.json manquant." });
+  let doc: unknown;
+  try {
+    doc = JSON.parse(Buffer.from(sceneRaw).toString("utf8"));
+  } catch {
+    return json(res, 400, { error: "scene.json illisible." });
+  }
+  const names = Object.keys(entries).filter((n) => !n.endsWith("/"));
+  if (names.length > MAX_FILES) return json(res, 400, { error: "Trop de fichiers." });
+  const code = randomBytes(6).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "").padEnd(8, "x").slice(0, 8);
+  const dir = path.join(TESTS, code);
+  await fs.mkdir(path.join(dir, "assets"), { recursive: true });
+  for (const n of names) {
+    const data = entries[n];
+    const target = inside(dir, n);
+    if (data && target && testEntry(n)) await fs.writeFile(target, data);
+  }
+  const pname = get(get(doc, "project"), "name");
+  const meta: TestMeta = { name: typeof pname === "string" && pname.trim() ? pname.trim().slice(0, 80) : "Expérience AR", expiresAt: new Date(Date.now() + TEST_TTL * 1000).toISOString() };
+  await fs.writeFile(path.join(dir, "meta.json"), JSON.stringify(meta));
+  console.log(`test ${code} créé (${names.length} fichiers, ${(body.length / 1024 / 1024).toFixed(1)} Mo, jusqu'au ${meta.expiresAt})`);
+  json(res, 201, { code, path: `test/${code}/`, expiresAt: meta.expiresAt });
+}
+
+/** Page du lecteur (runtime/index.html) avec le titre donné. */
+async function servePlayer(res: http.ServerResponse, title: string): Promise<void> {
+  const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
+  if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
+  send(res, 200, html.replaceAll("Expérience AR", escHtml(title)), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+}
+
+async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
+  const meta = /^[a-z0-9]{8}$/.test(code) ? await readMeta(code) : null;
+  if (!meta) return page(res, 404, "Aperçu introuvable", "Ce lien de test n'existe pas. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
+  if (Date.parse(meta.expiresAt) < Date.now()) {
+    void fs.rm(path.join(TESTS, code), { recursive: true, force: true });
+    return page(res, 410, "Aperçu expiré", "Ce lien de test a expiré. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
+  }
+  if (rest === "") {
+    res.writeHead(301, { location: `${code}/` });
+    res.end();
+    return;
+  }
+  const file = rest.replace(/^\//, "");
+  if (file === "" || file === "index.html") return servePlayer(res, meta.name);
+  if (testEntry(file)) {
+    const target = inside(path.join(TESTS, code), file);
+    const type = TARGET_TYPES[ext(file)];
+    if (target && type && (await serveFile(req, res, target, type, file === "scene.json" ? "no-cache" : "public, max-age=600"))) return;
+    return send(res, 404, "introuvable");
+  }
+  // Lecteur : celui de l'appli (viewer.js, chunks/).
+  const target = inside(RUNTIME, file);
+  const type = STATIC_TYPES[ext(file)];
+  if (target && type && (await serveFile(req, res, target, type, cacheFor(file)))) return;
+  send(res, 404, "introuvable");
+}
+
+async function cleanup(): Promise<void> {
+  let codes: string[];
+  try {
+    codes = await fs.readdir(TESTS);
+  } catch {
+    return;
+  }
+  let removed = 0;
+  for (const code of codes) {
+    const meta = await readMeta(code);
+    if (!meta || Date.parse(meta.expiresAt) < Date.now()) {
+      await fs.rm(path.join(TESTS, code), { recursive: true, force: true });
+      removed++;
+    }
+  }
+  if (removed) console.log(`nettoyage : ${removed} test(s) expiré(s) supprimé(s)`);
+}
+
+// ---------- pages publiées dans le bucket NoCode (lecture seule) ----------
+
+/**
+ * /v/<chemin> : le fichier <chemin> du bucket NoCode (sous AR_S3_PREFIX), lu à chaque demande et jamais gardé. Le bucket
+ * est privé ; ces pages sont publiques comme le serait un site web. « /v/ » et les dossiers servent leur index.html.
+ */
+async function serveBucket(req: http.IncomingMessage, res: http.ServerResponse, rest: string): Promise<void> {
+  if (!SERVER_TARGET) return page(res, 404, "Rien de publié ici", "Le bucket NoCode n'est pas réglé sur ce serveur.");
+  if (rest === "") {
+    res.writeHead(301, { location: "/v/" });
+    res.end();
+    return;
+  }
+  let rel = safeRel(decodeURIComponent(rest));
+  if (rel === null) return send(res, 404, "introuvable");
+  if (rel === "" || rest.endsWith("/")) rel = rel ? `${rel}/index.html` : "index.html";
+  else if (!ext(rel)) {
+    // Dossier sans « / » final : les adresses relatives de la page en ont besoin.
+    res.writeHead(301, { location: `/v/${rel}/` });
+    res.end();
+    return;
+  }
+  const type = TARGET_TYPES[ext(rel)];
+  if (!type) return send(res, 404, "introuvable");
+  const range = typeof req.headers.range === "string" && /^bytes=\d*-\d*$/.test(req.headers.range) ? req.headers.range : undefined;
+  const up = await new S3Client(SERVER_TARGET).raw(rel, range);
+  if (up.status === 404) {
+    await up.arrayBuffer();
+    return rel.endsWith("index.html") ? page(res, 404, "Expérience introuvable", "Cette expérience n'est pas (ou plus) publiée.") : send(res, 404, "introuvable");
+  }
+  if (!up.ok && up.status !== 206) {
+    await up.arrayBuffer();
+    console.error("bucket", rel, up.status);
+    return send(res, 502, "lecture impossible");
+  }
+  const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cacheFor(rel), "accept-ranges": "bytes" };
+  for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
+    const v = up.headers.get(h);
+    if (v) headers[h] = v;
+  }
+  res.writeHead(up.status, headers);
+  if (req.method === "HEAD" || !up.body) {
+    res.end();
+    return;
+  }
+  res.end(Buffer.from(await up.arrayBuffer()));
+}
+
 // ---------- éditeur ----------
 
 async function serveEditor(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
@@ -249,9 +437,14 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   const read = req.method === "GET" || req.method === "HEAD";
   const handle = async () => {
-    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY });
+    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY, server: SERVER_TARGET ? { bucket: SERVER_TARGET.bucket, prefix: SERVER_TARGET.prefix } : null });
     if (p === "/api/target" && req.method === "POST") return relay(req, res, url);
-    if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la diffusion passe maintenant par la cible réglée dans l'éditeur (S3 ou FTP)." });
+    if (p === "/api/tests" && req.method === "POST") return createTest(req, res);
+    if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la publication passe par la diffusion réglée dans l'éditeur." });
+    const t = /^\/test\/([^/]+)(\/.*)?$/.exec(p);
+    if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
+    const v = /^\/v(\/.*)?$/.exec(p);
+    if (v && read) return serveBucket(req, res, v[1] ?? "");
     if (read) return serveEditor(req, res, p);
     send(res, 405, "méthode non permise");
   };
@@ -267,4 +460,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais de diffusion ${KEY ? "activé" : "désactivé"})`));
+await fs.mkdir(TESTS, { recursive: true }).catch((e: unknown) => console.error("dossier", TESTS, e));
+void cleanup();
+setInterval(() => void cleanup(), 3600 * 1000).unref();
+server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais et tests ${KEY ? "activés" : "désactivés"}, bucket NoCode ${SERVER_TARGET ? `${SERVER_TARGET.bucket}/${SERVER_TARGET.prefix}` : "non réglé"})`));
