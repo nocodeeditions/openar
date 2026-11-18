@@ -1,0 +1,36 @@
+/* Barre du haut : bouton Publier ; fenêtre Publier : lien direct en option. Importé par main.tsx. */
+.topbar__publish.is-published {
+  background: color-mix(in srgb, var(--ok) 22%, var(--accent));
+}
+.publish-link {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.publish-link .fold__head {
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.publish-link__qr {
+  border-radius: 10px;
+  background: #fff;
+  align-self: flex-start;
+}
+@media (max-width: 860px) {
+  .topbar__publish {
+    padding: 0 12px;
+  }
+  .topbar__publish span {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .topbar__publish {
+    width: var(--tap);
+    padding: 0;
+    flex: none;
+  }
+}

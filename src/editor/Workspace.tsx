@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  CloudUpload,
   Focus,
   Keyboard,
   Layers,
@@ -28,6 +29,7 @@ import { ContentPanel } from "./panels/ContentPanel.tsx";
 import { deleteNode, duplicateNode, InspectorPanel } from "./panels/InspectorPanel.tsx";
 import { LayersPanel } from "./panels/LayersPanel.tsx";
 import { ASSET_DRAG } from "./panels/MediaLibrary.tsx";
+import { PublishDialog } from "./PublishDialog.tsx";
 import { ScaleLegend } from "./ScaleLegend.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Splitter, usePanelSizes } from "./Splitter.tsx";
@@ -64,7 +66,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   [`${MOD}D`, "Dupliquer l'objet"],
   [`${MOD}.`, "Poser l'objet au sol"],
   [`${MOD}S`, "Enregistrer tout de suite"],
-  [`${MOD}E`, "Partager en WebAR"],
+  [`${MOD}E`, "Exporter un dossier WebAR"],
   ["?", "Afficher cette aide"],
 ];
 
@@ -81,12 +83,14 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
   const [left, setLeft] = useState<LeftTab>("content");
   const [mobile, setMobile] = useState<MobileTab>("content");
   const [share, setShare] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [testing, setTesting] = useState(false);
   const [help, setHelp] = useState(false);
   const [notice, setNotice] = useState("");
   const [dropping, setDropping] = useState(false);
   const [askDeleteScene, setAskDeleteScene] = useState(false);
   const scene = ed.scene;
+  const published = !!st.project.publish.server_id;
 
   // Tailles des panneaux : variables CSS lues par la grille (styles.css, .ws).
   useLayoutEffect(() => {
@@ -143,7 +147,8 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
     }
   };
 
-  const close = () => void (vp ? vp.snapshot() : Promise.resolve(null)).then(onClose);
+  const snapshot = () => (vp ? vp.snapshot() : Promise.resolve(null));
+  const close = () => void snapshot().then(onClose);
 
   /** Un fichier de la bibliothèque se dépose seulement dans la vue 3D. */
   const overViewport = (e: DragEvent) => e.target instanceof Node && host.current?.contains(e.target) === true;
@@ -278,8 +283,11 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         <button type="button" className="btn btn--ghost topbar__test" onClick={() => setTesting(true)} title="Tester sur mon téléphone">
           <Smartphone size={16} /> <span>Tester</span>
         </button>
-        <button type="button" className="btn btn--primary topbar__share" onClick={() => setShare(true)}>
-          <Share2 size={16} /> <span>Partager en WebAR</span>
+        <button type="button" className="btn btn--ghost topbar__share" onClick={() => setShare(true)} title={`Exporter un dossier WebAR à héberger soi-même (${MOD}E)`}>
+          <Share2 size={16} /> <span>Exporter</span>
+        </button>
+        <button type="button" className={`btn btn--primary topbar__publish${published ? " is-published" : ""}`} onClick={() => setPublishing(true)} title={published ? "Publié sur le serveur : mettre à jour ou dépublier" : "Publier sur le serveur (page de scan)"}>
+          <CloudUpload size={16} /> <span>{published ? "Publié" : "Publier"}</span>
         </button>
       </header>
 
@@ -379,6 +387,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
       </nav>
 
       <ShareDialog ed={ed} open={share} onClose={() => setShare(false)} />
+      <PublishDialog ed={ed} open={publishing} onClose={() => setPublishing(false)} snapshot={snapshot} />
       <TestDialog ed={ed} open={testing} onClose={() => setTesting(false)} />
       <Modal open={help} onClose={() => setHelp(false)} title="Raccourcis clavier">
         <dl className="keys">
