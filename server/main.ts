@@ -117,7 +117,11 @@ function page(res: http.ServerResponse, status: number, title: string, text: str
   );
 }
 
-/** Sert un fichier, avec les requêtes partielles (Range) : Safari les exige pour lire une vidéo. */
+/**
+ * Sert un fichier, avec les requêtes partielles (Range) : Safari les exige pour lire une vidéo.
+ * ETag (taille + date) : un navigateur qui a déjà le fichier reçoit 304 sans le recharger, ce qui permet de
+ * redemander à chaque visite (« no-cache ») les fichiers sans empreinte dans leur nom, comme le lecteur.
+ */
 async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, type: string, cache: string): Promise<boolean> {
   let st;
   try {
@@ -126,7 +130,14 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     return false;
   }
   if (!st.isFile()) return false;
-  const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cache, "accept-ranges": "bytes" };
+  const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cache, "accept-ranges": "bytes", etag, "last-modified": st.mtime.toUTCString() };
+  const known = req.headers["if-none-match"];
+  if (known && known.split(",").some((t) => t.trim() === etag)) {
+    res.writeHead(304, { etag, "cache-control": cache });
+    res.end();
+    return true;
+  }
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
   if (range && (range[1] || range[2])) {
     let start = range[1] ? Number(range[1]) : st.size - Number(range[2]);
@@ -284,11 +295,16 @@ async function servePlayer(res: http.ServerResponse, title: string, robots: bool
   send(res, 200, html.replaceAll("Expérience AR", escHtml(title)), "text/html; charset=utf-8", robots ? {} : { "x-robots-tag": "noindex" });
 }
 
-/** Fichiers du lecteur (viewer.js, chunks/…) : ceux de l'appli, jamais un fichier envoyé. */
+/**
+ * Fichiers du lecteur (viewer.js, chunks/…) : ceux de l'appli, jamais un fichier envoyé.
+ * viewer.js n'a pas d'empreinte dans son nom : il est redemandé à chaque visite (304 s'il n'a pas changé), sinon un
+ * téléphone garderait l'ancienne version après une mise à jour. Les chunks/ portent une empreinte : gardés.
+ */
 async function serveRuntime(req: http.IncomingMessage, res: http.ServerResponse, file: string): Promise<void> {
   const target = inside(RUNTIME, file);
   const type = STATIC_TYPES[ext(file)];
-  if (target && type && (await serveFile(req, res, target, type, "public, max-age=3600"))) return;
+  const cache = file.startsWith("chunks/") ? "public, max-age=31536000, immutable" : "no-cache";
+  if (target && type && (await serveFile(req, res, target, type, cache))) return;
   send(res, 404, "introuvable");
 }
 
