@@ -28,6 +28,8 @@ export function App() {
   const close = async () => {
     if (!ed) return;
     await ed.saveNow();
+    // Les fichiers retirés de la bibliothèque ne sont effacés qu'ici, une fois le projet enregistré sans eux.
+    if (!ed.hasUnsaved) await ed.purgeFiles().catch(() => 0);
     ed.dispose();
     setEd(null);
   };

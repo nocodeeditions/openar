@@ -2,7 +2,7 @@
 // enregistrement automatique. Les composants React s'y abonnent avec useEditor().
 
 import { useSyncExternalStore } from "react";
-import { type Asset, FIT_SIZE, makeNode, newId, type AssetKind, type NodeKind, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
+import { type Asset, FIT_SIZE, makeNode, newId, nodeAssetId, type AssetKind, type NodeKind, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { renameRecent, type ProjectStore } from "../storage/store.ts";
 import { compileImageTarget } from "./image-target.ts";
 import { canDecodeAnimations, decodeAnimation, embedGltf, LIMITS, mb, probeVideo } from "./media-import.ts";
@@ -33,6 +33,11 @@ export interface NodeInfo {
   clips: number;
   /** Pourquoi l'objet ne s'affiche pas (fichier manquant ou illisible) ; null s'il s'affiche. */
   error: string | null;
+}
+
+export interface ImportOptions {
+  /** false : les fichiers vont seulement dans la bibliothèque (ex. une image repère), sans objet dans la scène. */
+  addToScene?: boolean;
 }
 
 const HISTORY_MAX = 100;
@@ -68,6 +73,8 @@ export class Editor {
   private saveTimer = 0;
   private urls = new Map<string, string>();
   private info = new Map<number, NodeInfo>();
+  /** Fichiers retirés de la bibliothèque pendant la session : effacés à la fermeture s'ils ne servent plus (annuler reste possible d'ici là). */
+  private removedFiles = new Set<string>();
 
   constructor(
     readonly store: ProjectStore,
@@ -234,13 +241,81 @@ export class Editor {
     );
   }
 
+  // ---------- bibliothèque ----------
+  /** Ajoute à la scène en cours un objet qui affiche ce fichier (modèle, image, vidéo, animation). */
+  addAssetToScene(assetId: number): void {
+    const a = this.state.project.assets.find((x) => x.id === assetId);
+    const kind = a ? nodeKindFor(a.kind, assetId) : null;
+    if (!a || !kind) return;
+    let nodeId: number | null = null;
+    this.update((p, scene) => {
+      const n = makeNode(p, kind, a.name.slice(0, 40), freeSpot(scene), [255, 255, 255]);
+      scene.nodes.push(n);
+      nodeId = n.id;
+    });
+    if (nodeId !== null) this.select(nodeId);
+  }
+
+  renameAsset(assetId: number, name: string): void {
+    this.update((p) => {
+      const a = p.assets.find((x) => x.id === assetId);
+      if (a) a.name = name.slice(0, 40);
+    });
+  }
+
   /**
-   * Importe des fichiers : copie dans assets/, puis ajoute un objet pour les modèles, images, vidéos et animations.
-   * Deux vidéos du même nom (ex. danse.webm + danse.mov) deviennent une seule vidéo avec sa version iPhone.
-   * Un .gltf importé avec son .bin et ses textures devient un seul fichier.
+   * Retire des fichiers du projet, avec les objets qui les affichent (et leurs comportements). Les actions
+   * « Lire le son » et les images repères qui les utilisaient reviennent à « aucun ». Annulable : les fichiers
+   * ne sont effacés du disque qu'à la fermeture (purgeFiles).
    */
-  async importFiles(files: File[]): Promise<ImportReport> {
-    const report: ImportReport = { added: 0, refused: [], warnings: [] };
+  removeAssets(ids: number[]): void {
+    const drop = new Set(ids);
+    for (const a of this.state.project.assets) if (drop.has(a.id)) for (const f of [a.file, a.alt, a.target]) if (f) this.removedFiles.add(f);
+    this.update((p) => {
+      p.assets = p.assets.filter((a) => !drop.has(a.id));
+      for (const s of p.scenes) {
+        const gone = new Set(s.nodes.filter((n) => { const id = nodeAssetId(n.kind); return id !== null && drop.has(id); }).map((n) => n.id));
+        s.nodes = s.nodes.filter((n) => !gone.has(n.id));
+        s.behaviors = s.behaviors.filter((b) => !gone.has(b.owner));
+        if (drop.has(s.anchor_image)) s.anchor_image = 0;
+        for (const b of s.behaviors) {
+          if (gone.has(b.trigger.target)) b.trigger.target = 0;
+          for (const x of b.actions) {
+            if (x.kind === "PlayAudio" && drop.has(x.asset)) x.asset = 0;
+            if (gone.has(x.subject)) x.subject = 0;
+            if (gone.has(x.target)) x.target = 0;
+          }
+        }
+      }
+    });
+  }
+
+  /**
+   * À la fermeture du projet : efface les fichiers retirés qui ne servent plus. Dans le stockage du navigateur, le
+   * dossier assets/ n'appartient qu'à l'appli : on y efface aussi les restes (imports interrompus). Dans un dossier
+   * de l'ordinateur, on ne touche qu'aux fichiers retirés pendant la session.
+   */
+  async purgeFiles(): Promise<number> {
+    const used = this.takenFiles();
+    const candidates = new Set(this.removedFiles);
+    if (this.store.kind === "browser") for (const f of await this.store.listAssets()) candidates.add(f);
+    let n = 0;
+    for (const f of candidates) {
+      if (used.has(f.toLowerCase())) continue;
+      await this.store.deleteAsset(f);
+      n++;
+    }
+    this.removedFiles.clear();
+    return n;
+  }
+
+  /**
+   * Importe des fichiers : copie dans assets/, puis ajoute un objet pour les modèles, images, vidéos et animations
+   * (sauf `addToScene: false`). Deux vidéos du même nom (ex. danse.webm + danse.mov) deviennent une seule vidéo avec
+   * sa version iPhone. Un .gltf importé avec son .bin et ses textures devient un seul fichier.
+   */
+  async importFiles(files: File[], opts: ImportOptions = {}): Promise<ImportReport> {
+    const report: ImportReport = { added: 0, refused: [], warnings: [], ids: [] };
     // Un import ne doit jamais écraser un fichier du projet, quel que soit son rôle.
     const taken = this.takenFiles();
     const store = async (name: string, data: Blob): Promise<string> => {
@@ -328,13 +403,15 @@ export class Editor {
     }
 
     if (ready.length === 0) return report;
+    const addToScene = opts.addToScene !== false;
     let lastNode: number | null = null;
     this.update((p, scene) => {
       for (const r of ready) {
         const id = newId(p);
         p.assets.push({ ...r.asset, id });
+        report.ids.push(id);
         const kind = nodeKindFor(r.asset.kind, id);
-        if (!kind) continue;
+        if (!kind || !addToScene) continue;
         const n = makeNode(p, kind, r.label.slice(0, 40), freeSpot(scene), [255, 255, 255]);
         scene.nodes.push(n);
         lastNode = n.id;
@@ -352,6 +429,9 @@ export class Editor {
     const file = uniqueName(safeFileName(f.name), this.takenFiles());
     if (f.size > LIMITS.videoBytes) warnings.push(`${f.name} pèse ${mb(f.size)} (conseillé : 10 Mo au plus)`);
     if (slot === "file" && !(await probeVideo(f)).ok) warnings.push(`${f.name} ne se lit pas dans ce navigateur`);
+    const old = this.state.project.assets.find((x) => x.id === assetId);
+    const replaced = slot === "file" ? old?.file : old?.alt;
+    if (replaced) this.removedFiles.add(replaced);
     await this.store.writeAsset(file, f);
     this.update((p) => {
       const a = p.assets.find((x) => x.id === assetId);
@@ -391,6 +471,8 @@ export interface ImportReport {
   added: number;
   refused: string[];
   warnings: string[];
+  /** Identifiants des fichiers ajoutés au projet, dans l'ordre. */
+  ids: number[];
 }
 
 const extOf = (name: string): string => name.split(".").pop()?.toLowerCase() ?? "";
