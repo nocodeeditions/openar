@@ -106,6 +106,24 @@
   }
 }
 
+/* Listes (calques, bibliothèque) en panneau étroit : boutons et vignettes plus compacts, le nom garde la place.
+   Seulement à la souris : au doigt, les boutons gardent leurs 44 px. */
+@media (pointer: fine) {
+  @container (max-width: 250px) {
+    .list__row .icon-btn {
+      width: 26px;
+    }
+    .list__row .thumb {
+      width: 26px;
+      height: 26px;
+    }
+    .list__main {
+      gap: 7px;
+      padding: 3px 4px;
+    }
+  }
+}
+
 /* Légende du quadrillage du sol (vue 3D). */
 .scale-legend {
   position: absolute;
