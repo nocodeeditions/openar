@@ -1,8 +1,8 @@
-// Panneau « Calques » : objets de la scène, fichiers du projet.
+// Panneau « Calques » : objets de la scène. Les fichiers (sons compris) sont dans la bibliothèque du panneau Contenu.
 
-import { Box, Eye, EyeOff, Film, Image, Images, Lock, LockOpen, TriangleAlert, Type, Volume2 } from "lucide-react";
+import { Box, Eye, EyeOff, Film, Image, Images, Lock, LockOpen, TriangleAlert, Type } from "lucide-react";
 import { type ReactNode } from "react";
-import { assetDetail, assetLabel } from "../../core/asset-label.ts";
+import { assetDetail } from "../../core/asset-label.ts";
 import { findAsset, nodeAssetId, type NodeKind, type Project } from "../../core/model.ts";
 import { type Editor, useEditor } from "../state.ts";
 
@@ -26,7 +26,7 @@ function kindDetail(k: NodeKind, p: Project): string {
 export function LayersPanel({ ed }: { ed: Editor }) {
   const st = useEditor(ed);
   const scene = ed.scene;
-  const sounds = st.project.assets.filter((a) => a.kind === "Audio");
+  const sounds = st.project.assets.filter((a) => a.kind === "Audio").length;
   return (
     <div className="panel-scroll">
       {scene.nodes.length === 0 ? <p className="muted small">Aucun objet dans cette scène.</p> : null}
@@ -74,24 +74,7 @@ export function LayersPanel({ ed }: { ed: Editor }) {
           );
         })}
       </ul>
-      {sounds.length > 0 ? (
-        <>
-          <h3 className="section-title">Sons du projet</h3>
-          <ul className="list">
-            {sounds.map((a) => (
-              <li key={a.id} className="list__row">
-                <span className="list__main">
-                  <span className="list__icon">
-                    <Volume2 size={16} />
-                  </span>
-                  <span className="list__label">{assetLabel(a)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="muted small">Un son se joue avec l'action « Lire le son » d'un comportement.</p>
-        </>
-      ) : null}
+      {sounds > 0 ? <p className="muted small">Les sons ({sounds}) sont dans Contenu › Fichiers du projet ; ils se jouent avec l'action « Lire le son » d'un comportement.</p> : null}
     </div>
   );
 }

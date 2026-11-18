@@ -1,6 +1,6 @@
 // Panneau « Propriétés » : la scène (ancrage) ou l'objet sélectionné (position, rotation, taille, couleur).
 
-import { ArrowDownToLine, Copy, Trash, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Copy, ImageUp, Trash, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { assetLabel } from "../../core/asset-label.ts";
 import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, nodeAssetId, type SceneNode } from "../../core/model.ts";
@@ -142,7 +142,7 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
       <Confirm
         open={askDelete}
         title={`Supprimer « ${n.name} » ?`}
-        message={usedBy ? `Ses ${usedBy} comportement(s) seront supprimés aussi. Vous pourrez annuler.` : "Vous pourrez annuler."}
+        message={`${usedBy ? `Ses ${usedBy} comportement(s) seront supprimés aussi. ` : ""}Son fichier reste dans la bibliothèque (panneau Contenu). Vous pourrez annuler.`}
         confirmLabel="Supprimer"
         danger
         onCancel={() => setAskDelete(false)}
@@ -251,12 +251,14 @@ function MediaSection({ ed, n, clips, edit }: { ed: Editor; n: SceneNode; clips:
   );
 }
 
-/** Ancrage image : image repère, taille imprimée, préparation du suivi. */
+/** Ancrage image : image repère (choisie dans la bibliothèque ou importée ici), taille imprimée, préparation du suivi. */
 function ImageAnchor({ ed }: { ed: Editor }) {
   const st = useEditor(ed);
   const scene = ed.scene;
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [importMsg, setImportMsg] = useState("");
+  const pick = useRef<HTMLInputElement>(null);
   const images = st.project.assets.filter((a) => a.kind === "Image");
   const img = findAsset(st.project, scene.anchor_image);
   const prepare = async () => {
@@ -271,11 +273,43 @@ function ImageAnchor({ ed }: { ed: Editor }) {
       setProgress(null);
     }
   };
+  // L'image repère va dans la bibliothèque sans devenir un objet de la scène.
+  const importTarget = async (f: File | undefined) => {
+    if (!f) return;
+    setImportMsg("Import…");
+    try {
+      const r = await ed.importFiles([f], { addToScene: false });
+      const id = r.ids[0];
+      const a = id === undefined ? undefined : findAsset(ed.get().project, id);
+      if (a?.kind === "Image") {
+        ed.update((_p, s) => void (s.anchor_image = a.id));
+        setImportMsg("");
+      } else if (a) setImportMsg("Ce fichier est une animation : choisissez une image fixe .jpg ou .png.");
+      else setImportMsg([...r.warnings, r.refused.length ? "Format non pris en charge : choisissez une image .jpg ou .png." : ""].join(" ").trim() || "Import impossible.");
+    } catch (e) {
+      setImportMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
   return (
     <>
-      <Field label="Image repère" hint="L'affiche, la carte ou le flyer que le visiteur vise avec son téléphone.">
-        <Select value={scene.anchor_image} options={[{ value: 0, label: images.length ? "Choisir une image…" : "Importez d'abord une image" }, ...images.map((a) => ({ value: a.id, label: assetLabel(a) }))]} onChange={(v) => ed.update((_p, s) => void (s.anchor_image = v))} />
+      <Field label="Image repère" hint="L'affiche, la carte ou le flyer que le visiteur vise avec son téléphone. Importée ici, elle n'est pas ajoutée à la scène.">
+        <Select value={scene.anchor_image} options={[{ value: 0, label: images.length ? "Choisir une image…" : "Aucune image dans le projet" }, ...images.map((a) => ({ value: a.id, label: assetLabel(a) }))]} onChange={(v) => ed.update((_p, s) => void (s.anchor_image = v))} />
       </Field>
+      <button type="button" className="btn btn--ghost btn--block" onClick={() => pick.current?.click()}>
+        <ImageUp size={16} /> Importer une image repère…
+      </button>
+      <input
+        ref={pick}
+        type="file"
+        hidden
+        accept=".jpg,.jpeg,.png,.webp"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          void importTarget(f);
+        }}
+      />
+      {importMsg ? <p className="muted small">{importMsg}</p> : null}
       <Field label="Largeur de l'image imprimée" hint="Sert à donner aux objets leur vraie taille sur l'image.">
         <NumberInput value={scene.anchor_size * 100} step={1} min={2} max={1000} digits={1} unit="cm" onChange={(v) => ed.update((_p, s) => void (s.anchor_size = v / 100), "anchor_size")} />
       </Field>
