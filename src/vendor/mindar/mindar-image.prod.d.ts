@@ -36,7 +36,12 @@ export class Controller {
   dispose(): void;
 }
 
+/** Images acceptées par la compilation (OffscreenCanvas et ImageBitmap : dans un worker). */
+export type CompilerImage = HTMLImageElement | HTMLCanvasElement | ImageBitmap | OffscreenCanvas;
+
 export class Compiler {
-  compileImageTargets(images: (HTMLImageElement | HTMLCanvasElement)[], progress: (percent: number) => void): Promise<unknown>;
+  compileImageTargets(images: CompilerImage[], progress: (percent: number) => void): Promise<unknown>;
   exportData(): Uint8Array;
+  /** Toile où MindAR lit les pixels d'une image (un <canvas> par défaut ; remplacée dans un worker). */
+  createProcessCanvas(img: { width: number; height: number }): HTMLCanvasElement | OffscreenCanvas;
 }

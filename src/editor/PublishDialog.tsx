@@ -1,34 +1,17 @@
-// « Publier » : met le projet en ligne sur le serveur de l'appli, sans date d'expiration. La page de scan le reconnaît
-// (scènes ancrées sur une image) et le liste dans « World » (scène posée au sol ou au mur). Republier met à jour le
-// même projet en ligne ; dépublier le retire. La page de scan a un seul lien (et QR code) pour tous les projets ; un
-// lien direct vers le projet existe en option.
-// Seuls scene.json, scene.usdz, l'aperçu et assets/ partent : le lecteur est celui du serveur.
+// « Publier » : dépose le projet sur la cible de diffusion (bucket S3 ou FTP, voir « Diffusion »), sans date
+// d'expiration. La page de scan de la cible le reconnaît (scènes ancrées sur une image) et le liste dans « World »
+// (scène posée au sol ou au mur). Republier met à jour le même projet ; dépublier le retire de la cible. La page de
+// scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
 
 import { CloudUpload, Copy, EyeOff, Link2, QrCode, ScanLine } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
-import { buildExport, exportZip } from "../export/webar.ts";
-import { mb } from "./media-import.ts";
+import { publishProject, removeProject } from "../export/publish.ts";
+import { publicBase, targetProblem } from "../export/target.ts";
+import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
-import { Confirm, Field, Modal } from "./ui.tsx";
-
-// Même clé que « Tester sur mon téléphone » (AR_TEST_KEY sur le serveur).
-const KEY_STORE = "ar:test-key";
-
-function readKey(): string {
-  try {
-    return localStorage.getItem(KEY_STORE) ?? "";
-  } catch {
-    return "";
-  }
-}
-function saveKey(k: string): void {
-  try {
-    localStorage.setItem(KEY_STORE, k);
-  } catch {
-    // stockage indisponible (navigation privée) : la clé sera redemandée
-  }
-}
+import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
+import { Confirm, Modal } from "./ui.tsx";
 
 interface Result {
   images: number;
@@ -37,7 +20,7 @@ interface Result {
 }
 
 /** Lien à ouvrir, copier, ou montrer en QR code. */
-function LinkTools({ url, label }: { url: string; label: string }) {
+export function LinkTools({ url, label }: { url: string; label: string }) {
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -76,30 +59,18 @@ function LinkTools({ url, label }: { url: string; label: string }) {
 
 export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; open: boolean; onClose: () => void; snapshot: () => Promise<Blob | null> }) {
   const st = useEditor(ed);
+  const target = useTarget();
   const pub = st.project.publish;
   const id = pub.server_id;
-  const [key, setKey] = useState(readKey);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [askUnpublish, setAskUnpublish] = useState(false);
   const [showLink, setShowLink] = useState(false);
-  const link = id ? new URL(`p/${id}/`, document.baseURI).href : "";
-  const scanLink = new URL("scan/", document.baseURI).href;
-
-  const call = (method: string, path: string, body?: Blob) =>
-    fetch(new URL(path, document.baseURI), {
-      method,
-      headers: body ? { authorization: `Bearer ${key.trim()}`, "content-type": "application/zip" } : { authorization: `Bearer ${key.trim()}` },
-      body,
-    });
-
-  const errorOf = async (res: Response): Promise<string> => {
-    if (res.status === 405) return "La publication n'est pas disponible sur cette version de l'appli (sans serveur).";
-    const b: unknown = await res.json().catch(() => null);
-    const e: unknown = typeof b === "object" && b !== null ? Reflect.get(b, "error") : null;
-    return typeof e === "string" ? e : `Refusé par le serveur (${res.status}).`;
-  };
+  const [settings, setSettings] = useState(false);
+  const base = publicBase(target);
+  const ready = targetProblem(target) === "";
+  const link = id && base ? `${base}p/${id}/` : "";
 
   const setPublished = (sid: string | null, at = "") =>
     ed.update((p) => {
@@ -116,36 +87,11 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
     setError("");
     setResult(null);
     try {
-      if (!navigator.onLine) throw new Error("Pas de connexion : la publication demande Internet.");
+      await prepareTargets(ed, setBusy);
+      const r = await publishProject(target, { project: ed.get().project, store: ed.store, assetUrl: ed.assetUrl, thumb: await snapshot(), source: ed.store.key, onStep: setBusy });
+      setPublished(r.id, r.updatedAt);
       await ed.saveNow();
-      for (const a of ed.pendingTargets()) {
-        await ed.prepareTarget(a.id, (pc) => setBusy(`Préparation du suivi de l'image « ${a.name} » : ${Math.round(pc)} %`));
-      }
-      await ed.saveNow();
-      const { files } = await buildExport(ed.get().project, ed.store, { assetUrl: ed.assetUrl, quickLook: true, onStep: setBusy });
-      const keep = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
-      const thumb = await snapshot();
-      if (thumb) keep.push({ path: "thumb.jpg", data: thumb });
-      const zip = await exportZip(keep);
-      setBusy(`Envoi (${mb(zip.size)})…`);
-      const current = ed.get().project.publish.server_id;
-      let res = await call("POST", current ? `api/projects/${current}` : "api/projects", zip);
-      // Dépublié entre-temps (depuis un autre ordinateur) : on le republie comme un nouveau projet.
-      if (res.status === 404 && current) res = await call("POST", "api/projects", zip);
-      if (!res.ok) throw new Error(await errorOf(res));
-      const body: unknown = await res.json();
-      const field = (k: string): unknown => (typeof body === "object" && body !== null ? Reflect.get(body, k) : undefined);
-      const sid = field("id");
-      const at = field("updatedAt");
-      if (typeof sid !== "string") throw new Error("Réponse inattendue du serveur.");
-      const w = field("warnings");
-      saveKey(key.trim());
-      setPublished(sid, typeof at === "string" ? at : new Date().toISOString());
-      setResult({
-        images: typeof field("images") === "number" ? Number(field("images")) : 0,
-        world: field("world") === true,
-        warnings: Array.isArray(w) ? w.filter((x: unknown): x is string => typeof x === "string") : [],
-      });
+      setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -159,10 +105,9 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
     setResult(null);
     const sid = ed.get().project.publish.server_id;
     if (!sid) return;
-    setBusy("Retrait du serveur…");
+    setBusy("Retrait de la cible de diffusion…");
     try {
-      const res = await call("DELETE", `api/projects/${sid}`);
-      if (!res.ok && res.status !== 404) throw new Error(await errorOf(res));
+      await removeProject(target, sid);
       setPublished(null);
       setShowLink(false);
     } catch (e) {
@@ -176,23 +121,25 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   return (
     <Modal open={open} onClose={onClose} title="Publier">
       <p className="muted">
-        Le projet est mis en ligne sur le serveur de l'appli. La page de scan le reconnaît : ses scènes ancrées sur une image apparaissent quand on vise l'image, et le projet figure dans la liste « World » s'il a une scène posée au sol ou au mur.
+        Le projet est déposé sur la cible de diffusion. La page de scan le reconnaît : ses scènes ancrées sur une image apparaissent quand on vise l'image, et le projet figure dans la liste « World » s'il a une scène posée au sol ou au mur.
       </p>
+      <TargetSummary t={target} onSettings={() => setSettings(true)} />
       <p className={`status status--${id ? "done" : "info"}`}>{id ? `Publié${when ? ` · dernière mise à jour le ${when}` : ""}. Les modifications faites depuis ne sont en ligne qu'après « Mettre à jour ».` : "Pas encore publié."}</p>
-      <Field label="Clé de publication" hint="La même que pour les tests ; gardée sur cet ordinateur.">
-        <input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-      </Field>
       <div className="row row--wrap">
-        <button type="button" className="btn btn--primary" disabled={busy !== null || !key.trim()} onClick={() => void publish()}>
+        <button type="button" className="btn btn--primary" disabled={busy !== null || !ready} onClick={() => void publish()}>
           <CloudUpload size={18} /> {id ? "Mettre à jour" : "Publier"}
         </button>
         {id ? (
-          <button type="button" className="btn btn--danger-ghost" disabled={busy !== null || !key.trim()} onClick={() => setAskUnpublish(true)}>
+          <button type="button" className="btn btn--danger-ghost" disabled={busy !== null || !ready} onClick={() => setAskUnpublish(true)}>
             <EyeOff size={18} /> Dépublier
           </button>
         ) : null}
       </div>
-      {busy ? <p className="status status--info">{busy}</p> : null}
+      {busy ? (
+        <p className="status status--info" role="status" aria-live="polite">
+          {busy}
+        </p>
+      ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
       {result ? (
         <div className="stack">
@@ -207,13 +154,15 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           ))}
         </div>
       ) : null}
-      <div className="publish-link stack">
-        <p className="small">
-          <ScanLine size={14} /> Page de scan : un seul lien et un seul QR code pour tous les projets publiés.
-        </p>
-        <LinkTools url={scanLink} label="de la page de scan" />
-      </div>
-      {id ? (
+      {base ? (
+        <div className="publish-link stack">
+          <p className="small">
+            <ScanLine size={14} /> Page de scan : un seul lien et un seul QR code pour tous les projets publiés.
+          </p>
+          <LinkTools url={base} label="de la page de scan" />
+        </div>
+      ) : null}
+      {link ? (
         <div className="publish-link">
           <button type="button" className="fold__head small" aria-expanded={showLink} onClick={() => setShowLink(!showLink)}>
             <Link2 size={14} /> Lien direct vers ce projet (option)
@@ -234,12 +183,13 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
       <Confirm
         open={askUnpublish}
         title={`Dépublier « ${st.project.name} » ?`}
-        message="Il est retiré du serveur et de la page de scan. Le projet reste dans l'éditeur : vous pourrez le republier (avec un nouveau lien direct)."
+        message="Ses fichiers sont effacés de la cible et il disparaît de la page de scan. Le projet reste dans l'éditeur : vous pourrez le republier (avec un nouveau lien direct). Pour le masquer sans l'effacer, utilisez l'interrupteur « Publié » de l'accueil."
         confirmLabel="Dépublier"
         danger
         onCancel={() => setAskUnpublish(false)}
         onConfirm={() => void unpublish()}
       />
+      <TargetDialog open={settings} onClose={() => setSettings(false)} />
     </Modal>
   );
 }
