@@ -582,8 +582,12 @@ async function startImage(list: ImageTarget[]): Promise<void> {
       }
       imageAnchor.matrix.fromArray(d.worldMatrix).multiply(post);
       imageAnchor.matrixWorldNeedsUpdate = true;
+      if (!imageAnchor.visible) {
+        // Image retrouvée : on retire le cadre et la consigne.
+        ui.scan.style.display = "none";
+        hint("");
+      }
       imageAnchor.visible = true;
-      ui.scan.style.display = "none";
     },
   });
   dims = c.addImageTargetsFromBuffer(merged.buffer).dimensions;
@@ -808,7 +812,7 @@ async function mainScan(): Promise<void> {
   device = await detect();
   const images: ImageTarget[] = entries.flatMap((e) => e.images.map((i) => ({ dir: e.dir, sceneId: i.scene, url: i.target })));
   worldEntries = entries.filter((e) => e.world !== null);
-  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
+  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
   ui.goImage.textContent = `Image${images.length ? ` · ${images.length}` : ""}`;
   ui.goWorld.textContent = `World${worldEntries.length ? ` · ${worldEntries.length}` : ""}`;
   ui.goImage.disabled = images.length === 0;

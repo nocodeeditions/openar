@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.8.0 — 2026-11-18
+
+Export, étape 2 : la page de scan `/scan/` (un seul lien, un seul QR code pour tous les projets publiés).
+
+- **Page de scan** : le lecteur WebAR sans projet (`server/main.ts` : `GET /scan` → `/scan/`, page du lecteur titrée
+  « Scanner » et ses fichiers ; rien d'autre n'y est servi). Elle lit `/api/catalog` et propose deux boutons :
+  - **Image** (avec le nombre d'images) : toutes les images repères de tous les projets publiés sont reconnues en
+    même temps. L'image visée ouvre sa scène dans son projet ; viser une autre affiche change de projet sans
+    recharger. Image perdue : cadre et consigne « Visez une image » ; retrouvée : ils disparaissent.
+  - **World** (avec le nombre de projets) : liste de tous les projets publiés qui ont une scène posée au sol, au mur
+    ou géolocalisée (aperçu + nom). Toucher un projet l'ouvre sur cette scène (WebXR sur Android, caméra + gyroscope
+    ailleurs, vue 3D sur ordinateur). Bouton « ☰ Projets » pour en choisir un autre sans recharger la page (la session
+    WebXR est fermée puis relancée) ; « ‹ Accueil » pour revenir au choix Image / World.
+- **Plusieurs images suivies à la fois** : MindAR remplace ses images à chaque `addImageTargetsFromBuffer`, donc les
+  fichiers `.mind` sont **fusionnés** dans le téléphone (`src/viewer/mind-merge.ts` : lecture MessagePack minimale, les
+  images sont recopiées octet pour octet dans une seule liste). Le numéro de l'image reconnue donne le projet et la
+  scène. Un fichier illisible (projet dépublié entre-temps) est ignoré, les autres restent reconnus.
+- **Page d'un projet** (`/p/<id>/`, tests, export) : toutes les scènes ancrées sur une image sont aussi reconnues
+  ensemble (avant : seule la scène en cours). La page du projet garde son fonctionnement (bouton « Démarrer », Quick
+  Look sur iPhone).
+- **Lecteur** (`src/viewer/main.ts`) : projet chargé depuis n'importe quel dossier (`/p/<id>/` depuis la page de
+  scan), changement de projet sans recharger (chargements concurrents ignorés), bouton de départ blanc comme
+  l'éditeur, barre du haut qui passe à la ligne sur petit écran.
+- **Éditeur, fenêtre Publier** : lien et QR code de la page de scan (toujours affichés) ; le lien direct vers le
+  projet reste en option.
+- **Vérifié** : fusion de 3 fichiers relue par un décodeur MessagePack (Node) ; dans le navigateur, MindAR accepte le
+  fichier fusionné (3 images) et reconnaît une 2e image avec le bon numéro, dans les deux ordres (image d'essai
+  compilée sur place) ; en ligne, `/scan/` à 375 px avec fausse caméra filmant l'affiche publiée → projet « test »
+  ouvert ; copie locale du serveur avec 3 projets (2 World dont un nom long, 1 image) → liste World, ouverture de la
+  scène « Sol » (pas la scène image qui la précède), cube posé et animé (gyroscope simulé), passage à l'autre projet
+  sans rechargement, Accueil, Image → anneau posé sur l'affiche, perte et reprise de l'image. Lecteur vérifié seul
+  avec tsc strict et eslint (types des modules `core` recopiés). **Non vérifié** : vrai téléphone (WebXR, iPhone,
+  suivi de plusieurs affiches réelles) ; `npm run check`.
+
 ## 0.7.0 — 2026-11-18
 
 Export, étape 1 : publication des projets sur le serveur de l'appli (base de la page de scan « Image / World »).
