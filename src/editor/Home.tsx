@@ -1,5 +1,5 @@
 // Accueil : projets récents (aperçu, renommer, dupliquer, supprimer), nouveau projet (dossier local ou navigateur),
-// ouvrir un dossier.
+// ouvrir un dossier ; en pied de page, la version de l'appli et ses nouveautés.
 
 import { Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ import {
   type ProjectStore,
   type RecentProject,
 } from "../storage/store.ts";
+import { VersionFooter } from "./Changelog.tsx";
 import { Confirm, Field, Modal } from "./ui.tsx";
 
 export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Project) => void }) {
@@ -195,6 +196,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           );
         })}
       </ul>
+
+      <VersionFooter />
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet">
         <Field label="Nom du projet">
