@@ -3,7 +3,8 @@
 // - reçoit les tests « Tester sur mon téléphone » (POST /api/tests, clé AR_TEST_KEY) : la scène et ses
 //   médias, rangés sur le volume avec une date d'expiration, servis sous /test/<code>/ ;
 // - publie les projets (POST /api/projects, même clé) : rangés sur le volume sans expiration, listés dans
-//   GET /api/catalog (page de scan : images reconnues, liste « World ») et servis sous /p/<id>/.
+//   GET /api/catalog et servis sous /p/<id>/ ;
+// - sert la page de scan /scan/ (lecteur sans projet : images reconnues, liste « World »).
 // Les fichiers HTML/JS envoyés ne sont jamais servis : un projet ne peut pas devenir une page arbitraire.
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
@@ -276,6 +277,21 @@ async function readMeta(code: string): Promise<TestMeta | null> {
   }
 }
 
+/** Page du lecteur (runtime/index.html) avec le titre donné. */
+async function servePlayer(res: http.ServerResponse, title: string, robots: boolean): Promise<void> {
+  const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
+  if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
+  send(res, 200, html.replaceAll("Expérience AR", escHtml(title)), "text/html; charset=utf-8", robots ? {} : { "x-robots-tag": "noindex" });
+}
+
+/** Fichiers du lecteur (viewer.js, chunks/…) : ceux de l'appli, jamais un fichier envoyé. */
+async function serveRuntime(req: http.IncomingMessage, res: http.ServerResponse, file: string): Promise<void> {
+  const target = inside(RUNTIME, file);
+  const type = STATIC_TYPES[ext(file)];
+  if (target && type && (await serveFile(req, res, target, type, "public, max-age=3600"))) return;
+  send(res, 404, "introuvable");
+}
+
 /** Sert le lecteur et les fichiers d'une expérience rangée dans `dir` (test ou projet publié). */
 async function serveExperience(req: http.IncomingMessage, res: http.ServerResponse, dir: string, name: string, rest: string, slugForRedirect: string, robots: boolean): Promise<void> {
   if (rest === "") {
@@ -284,22 +300,26 @@ async function serveExperience(req: http.IncomingMessage, res: http.ServerRespon
     return;
   }
   const file = rest.replace(/^\//, "");
-  if (file === "" || file === "index.html") {
-    const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
-    if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
-    return send(res, 200, html.replaceAll("Expérience AR", escHtml(name)), "text/html; charset=utf-8", robots ? {} : { "x-robots-tag": "noindex" });
-  }
+  if (file === "" || file === "index.html") return servePlayer(res, name, robots);
   if (allowedEntry(file)) {
     const target = inside(dir, file);
     const type = file === "thumb.jpg" ? "image/jpeg" : UPLOAD_TYPES[ext(file)];
     if (target && type && (await serveFile(req, res, target, type, file === "scene.json" || file === "thumb.jpg" ? "no-cache" : "public, max-age=600"))) return;
     return send(res, 404, "introuvable");
   }
-  // Lecteur (viewer.js, chunks/…) : celui de l'appli, jamais un fichier envoyé.
-  const target = inside(RUNTIME, file);
-  const type = STATIC_TYPES[ext(file)];
-  if (target && type && (await serveFile(req, res, target, type, "public, max-age=3600"))) return;
-  send(res, 404, "introuvable");
+  return serveRuntime(req, res, file);
+}
+
+/** Page de scan : le lecteur seul ; il lit /api/catalog et ouvre les projets publiés sous /p/<id>/. */
+async function serveScan(req: http.IncomingMessage, res: http.ServerResponse, rest: string): Promise<void> {
+  if (rest === "") {
+    res.writeHead(301, { location: "/scan/" });
+    res.end();
+    return;
+  }
+  const file = rest.replace(/^\//, "");
+  if (file === "" || file === "index.html") return servePlayer(res, "Scanner", true);
+  return serveRuntime(req, res, file);
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -510,6 +530,8 @@ const server = http.createServer((req, res) => {
     if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
     const pp = /^\/p\/([^/]+)(\/.*)?$/.exec(p);
     if (pp && read) return serveProject(req, res, pp[1] ?? "", pp[2] ?? "");
+    const sc = /^\/scan(\/.*)?$/.exec(p);
+    if (sc && read) return serveScan(req, res, sc[1] ?? "");
     if (read) return serveEditor(req, res, p);
     send(res, 405, "méthode non permise");
   };
