@@ -7,6 +7,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { BehaviorEngine } from "../core/engine.ts";
 import { findAsset, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
+import { getPref, SCALE_LOCK } from "./prefs.ts";
 import type { Editor, EditorState } from "./state.ts";
 
 const DEG = Math.PI / 180;
@@ -37,6 +38,10 @@ export class Viewport {
   private down: { x: number; y: number; id: number } | null = null;
   private dragging = false;
   private audio: HTMLAudioElement[] = [];
+  /** Touche Maj enfoncée : la poignée Redimensionner garde les proportions. */
+  private shift = false;
+  /** Échelle de l'objet au moment où l'on attrape la poignée. */
+  private scaleStart: THREE.Vector3 | null = null;
   /** Nombre d'animations de chaque modèle chargé (affiché dans les propriétés). */
   readonly clipCounts = new Map<number, number>();
 
@@ -73,6 +78,10 @@ export class Viewport {
     this.gizmo.setSize(0.9);
     this.world.add(this.gizmo.getHelper());
     this.gizmo.addEventListener("change", this.invalidate);
+    this.gizmo.addEventListener("mouseDown", () => {
+      this.scaleStart = this.gizmo.object?.scale.clone() ?? null;
+    });
+    this.gizmo.addEventListener("objectChange", this.keepProportions);
     this.gizmo.addEventListener("dragging-changed", (e) => {
       this.dragging = e.value === true;
       this.orbit.enabled = !this.dragging;
@@ -91,6 +100,9 @@ export class Viewport {
     const c = this.renderer.domElement;
     c.addEventListener("pointerdown", this.onPointerDown);
     c.addEventListener("pointerup", this.onPointerUp);
+    window.addEventListener("keydown", this.onShift);
+    window.addEventListener("keyup", this.onShift);
+    window.addEventListener("blur", this.onBlur);
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
     this.fit();
@@ -103,6 +115,9 @@ export class Viewport {
   dispose(): void {
     this.unsubscribe();
     this.resize.disconnect();
+    window.removeEventListener("keydown", this.onShift);
+    window.removeEventListener("keyup", this.onShift);
+    window.removeEventListener("blur", this.onBlur);
     this.renderer.setAnimationLoop(null);
     this.stopAudio();
     this.gizmo.detach();
@@ -125,6 +140,30 @@ export class Viewport {
     this.camera.updateProjectionMatrix();
     this.invalidate();
   }
+
+  // ---------- proportions ----------
+  private onShift = (e: KeyboardEvent): void => {
+    this.shift = e.shiftKey;
+  };
+
+  private onBlur = (): void => {
+    this.shift = false;
+  };
+
+  /**
+   * Poignée Redimensionner avec Maj, ou cadenas des proportions fermé : l'axe tiré donne le rapport, appliqué aux
+   * trois dimensions (homothétie).
+   */
+  private keepProportions = (): void => {
+    const o = this.gizmo.object;
+    const s0 = this.scaleStart;
+    if (!o || !s0 || this.gizmo.getMode() !== "scale") return;
+    if (!this.shift && !getPref(SCALE_LOCK, true)) return;
+    const ratios = [o.scale.x / s0.x, o.scale.y / s0.y, o.scale.z / s0.z];
+    let k = 1;
+    for (const r of ratios) if (Math.abs(r - 1) > Math.abs(k - 1)) k = r;
+    o.scale.set(s0.x * k, s0.y * k, s0.z * k);
+  };
 
   // ---------- synchronisation avec l'état ----------
   private sync(st: EditorState): void {
@@ -264,6 +303,7 @@ export class Viewport {
   private commitGizmo(): void {
     const g = this.gizmo.object;
     const id: unknown = g?.userData.nodeId;
+    this.scaleStart = null;
     if (!g || typeof id !== "number") return;
     this.ed.update((_p, scene) => {
       const n = scene.nodes.find((x) => x.id === id);
