@@ -242,14 +242,17 @@ export class Editor {
   }
 
   // ---------- bibliothèque ----------
-  /** Ajoute à la scène en cours un objet qui affiche ce fichier (modèle, image, vidéo, animation). */
-  addAssetToScene(assetId: number): void {
+  /**
+   * Ajoute à la scène en cours un objet qui affiche ce fichier (modèle, image, vidéo, animation), à `pos` (fichier
+   * déposé dans la vue 3D) ou à côté des autres objets.
+   */
+  addAssetToScene(assetId: number, pos?: Vec3): void {
     const a = this.state.project.assets.find((x) => x.id === assetId);
     const kind = a ? nodeKindFor(a.kind, assetId) : null;
     if (!a || !kind) return;
     let nodeId: number | null = null;
     this.update((p, scene) => {
-      const n = makeNode(p, kind, a.name.slice(0, 40), freeSpot(scene), [255, 255, 255]);
+      const n = makeNode(p, kind, a.name.slice(0, 40), pos ?? freeSpot(scene), [255, 255, 255]);
       scene.nodes.push(n);
       nodeId = n.id;
     });
@@ -274,7 +277,14 @@ export class Editor {
     this.update((p) => {
       p.assets = p.assets.filter((a) => !drop.has(a.id));
       for (const s of p.scenes) {
-        const gone = new Set(s.nodes.filter((n) => { const id = nodeAssetId(n.kind); return id !== null && drop.has(id); }).map((n) => n.id));
+        const gone = new Set(
+          s.nodes
+            .filter((n) => {
+              const id = nodeAssetId(n.kind);
+              return id !== null && drop.has(id);
+            })
+            .map((n) => n.id),
+        );
         s.nodes = s.nodes.filter((n) => !gone.has(n.id));
         s.behaviors = s.behaviors.filter((b) => !gone.has(b.owner));
         if (drop.has(s.anchor_image)) s.anchor_image = 0;

@@ -1,0 +1,39 @@
+/* Vignettes (bibliothèque, calques, accueil) et dépôt d'un calque. Importé par thumbs.tsx. */
+.thumb {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--muted);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.home-thumb {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bg);
+  color: var(--muted);
+}
+.list__row[draggable="true"] {
+  cursor: grab;
+}
+.list__row.is-drop {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+@media (max-width: 860px) {
+  .desktop-only {
+    display: none;
+  }
+}
