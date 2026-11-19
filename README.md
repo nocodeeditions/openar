@@ -10,6 +10,7 @@ Les projets Studio AR (`project.json`, format `studio-ar/1`) s'ouvrent tels quel
 
 - **Projets** : dans un dossier de l'ordinateur (Chrome/Edge : `project.json` + `assets/`, médias lus sur le disque,
   sans serveur) ou dans le stockage du navigateur (Safari, Firefox). Enregistrement automatique, annuler/rétablir.
+  Nom et auteur, modifiables depuis l'accueil.
 - **Scène** : formes de départ, texte, import .glb/.gltf (animations comprises), .png/.jpg, GIF/WebP animés (convertis
   en planche d'images), vidéos .webm/.mp4/.mov (deux versions possibles : WebM transparent + HEVC transparent pour
   iPhone), sons .mp3/.wav/.m4a/.ogg/.aac (bouton ou glisser-déposer), lecture automatique / en boucle / avec le son, poignées déplacer/pivoter/redimensionner, calques (visibilité, verrou), plusieurs scènes,
@@ -19,8 +20,8 @@ Les projets Studio AR (`project.json`, format `studio-ar/1`) s'ouvrent tels quel
   attendre, déplacer vers, suivre, viser, lire le son, lire l'animation, ouvrir l'URL, changer la scène), répétition.
 - **Aperçu** dans l'éditeur, avec le même moteur que la page publiée.
 - **Tester** : lien et QR code valables 24 h, gardés sur le serveur de l'appli (seule exception à l'appli sans état).
-- **Publier** sur la cible de diffusion (bucket NoCode par défaut, ou autre S3, ou FTP) : page de scan « Image /
-  World » commune à tous les projets, lien direct en option, interrupteur **Publié** sur l'accueil.
+- **Publier** sur la cible de diffusion (bucket S3 ou FTP, réglés dans la PWA sur chaque poste) : page de scan
+  « Image / World » commune à tous les projets, lien direct en option, interrupteur **Publié** sur l'accueil.
 - **Exporter** : dossier (`webar/` du projet ou autre) ou .zip, QR code de l'adresse publique.
   Page publiée : suivi d'image (scène ancrée sur une image, tous les téléphones), WebXR avec détection des surfaces
   (Android Chrome), Quick Look en AR native ou caméra + gyroscope (iPhone), vue 3D (ordinateur, ou `?vue3d`).
@@ -32,16 +33,17 @@ conversion automatique des vidéos (ProRes → HEVC/WebM), application native.
 
 | Morceau | Où | Garde quoi |
 |---|---|---|
-| Éditeur | ce dépôt, servi par `server/main.ts` | les projets restent sur l'ordinateur ; le serveur ne garde que les tests, 24 h |
-| Contenu publié | la **cible de diffusion** : bucket NoCode (réglé sur le serveur), autre S3 ou FTP (réglés dans l'éditeur) | `catalog.json`, `p/<id>/` |
-| Page WebAR mobile | la même cible | `index.html` (page de scan), `viewer.js`, `chunks/` |
+| Éditeur | ce dépôt, servi par `server/main.ts` | les projets et les réglages de diffusion restent sur le poste ; le serveur ne garde que les tests, 24 h |
+| Contenu publié | la **cible de diffusion** : bucket S3 (Garage de NoCode) ou serveur FTP | `catalog.json`, `p/<id>/` |
+| Page WebAR mobile | la même cible, à son adresse publique | `index.html` (page de scan), `viewer.js`, `chunks/` |
+
+Les réglages de la cible (adresse, bucket, clés, ou serveur FTP) sont saisis dans la fenêtre **Diffusion** de la PWA et
+gardés sur le poste (localStorage), jamais sur le serveur, partagé par tout le monde (demande d'Oktopod).
 
 Routes du serveur :
 
-- `POST /api/target?op=check|read|put|remove` (clé `AR_TEST_KEY`) : relais vers la cible (en-tête `x-ar-target`, JSON
-  en base64url : `{"kind":"server"}` pour le bucket NoCode, sinon les réglages S3 ou FTP). Rien n'est gardé.
-- `GET /v/<chemin>` : lecture seule du bucket NoCode (il est privé et ne sert pas de site web) ; `/v/` est la page de
-  scan, `/v/p/<id>/` un projet. Requêtes partielles (vidéos sur Safari) transmises au bucket.
+- `POST /api/target?op=check|read|put|remove` (clé `AR_TEST_KEY`) : relais vers la cible, dont les réglages arrivent
+  avec chaque appel (en-tête `x-ar-target`, JSON en base64url). Rien n'est gardé.
 - `POST /api/tests` (même clé) et `GET /test/<code>/` : liens de test, 24 h, rangés sous `<AR_DATA>/ar-tests/`,
   effacés à l'expiration (nettoyage toutes les heures). Seuls la scène et les médias sont gardés, jamais de HTML ou
   de script envoyé.
@@ -49,7 +51,7 @@ Routes du serveur :
 S3 : signature AWS v4 écrite à la main (`server/targets.ts`), adresses path-style comme Garage les attend. FTP : client
 minimal en mode passif, FTPS explicite (AUTH TLS) conseillé.
 
-Disposition sur la cible (sous le dossier ou le préfixe choisi, `ar/` dans le bucket NoCode) :
+Disposition sur la cible (sous le dossier ou le préfixe choisi) :
 
 ```
 index.html            page de scan (lecteur, <meta name="ar-page" content="scan">)
@@ -58,15 +60,12 @@ catalog.json          projets publiés : nom, aperçu, scène World, images rep�
 p/<id>/               un projet : index.html (ar-page=project), scene.json, scene.usdz, thumb.jpg, assets/
 ```
 
-Variables du serveur (dans okto, appli ar) :
+La cible doit servir ces fichiers en **https** à son « adresse publique » : pour Garage, le bucket doit être ouvert en
+site web (`garage bucket website --allow <bucket>`, document d'index `index.html`). Pas besoin de CORS : l'éditeur
+passe par le serveur de l'appli.
 
-- `AR_TEST_KEY` : clé des tests et du relais (sans elle, rien n'est relayé ni testé).
-- **Bucket NoCode**, mêmes noms et mêmes valeurs que dans l'appli punchlines : `MINIO_ENDPOINT` (hôte sans https://),
-  `MINIO_USE_SSL`, `MINIO_REGION`, `MINIO_BUCKET_NAME`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` ; `AR_S3_PREFIX`
-  (dossier dans le bucket, `ar` par défaut, pour ne pas toucher aux photos de punchlines).
-- `AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000).
-
-Essai en local :
+Variables du serveur : `AR_TEST_KEY` (clé des tests et du relais ; sans elle, rien n'est relayé ni testé),
+`AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000). Essai en local :
 
 ```sh
 npm run build && AR_TEST_KEY=essai AR_DATA=./data npm start
@@ -92,7 +91,7 @@ src/editor/    interface React de l'éditeur, vue 3D (viewport.ts), état + hist
 src/storage/   couche fichiers : ProjectStore (dossier local ou OPFS) ; une version Tauri n'aura qu'à en fournir une autre
 src/export/    export WebAR (dossier ou .zip, QR code, Quick Look .usdz), diffusion (target.ts, publish.ts)
 src/vendor/    MindAR compilé (suivi d'image, MIT) : pas installable par npm, voir CHANGELOG 0.3.0
-server/        serveur : éditeur, relais de diffusion S3/FTP, lecture du bucket NoCode (/v/), tests 24 h
+server/        serveur : éditeur, relais de diffusion S3/FTP, tests 24 h
 ```
 
 ## Vidéos à fond transparent
