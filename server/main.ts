@@ -1,10 +1,9 @@
 // Serveur de l'appli AR (appli avec serveur d'app.okto.it : conteneur railpack, port 3000). Sans état pour la
 // publication : il ne garde aucun projet publié.
 // - sert l'éditeur (dist/, PWA hors ligne) ;
-// - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (le bucket NoCode
-//   réglé sur le serveur, ou un bucket S3 / serveur FTP réglé dans l'éditeur) ; le serveur dépose les fichiers et oublie
-//   tout ;
-// - sert en lecture seule, sous /v/, les pages publiées dans le bucket NoCode (privé : il ne sert pas de site web) ;
+// - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
+//   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
+//   oublie tout ;
 // - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 24 h sur le disque,
 //   servie sous /test/<code>/, puis l'efface.
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
@@ -15,7 +14,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import { connect, isFtp, parseTarget, S3Client, safeRel, serverTarget, type Target, type TargetClient, TargetError } from "./targets.js";
+import { connect, isFtp, parseTarget, safeRel, type Target, type TargetClient, TargetError } from "./targets.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
@@ -23,8 +22,6 @@ const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
 const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
-// Bucket NoCode : mêmes variables que l'appli punchlines (voir serverTarget dans targets.ts).
-const SERVER_TARGET = serverTarget();
 const RUNTIME = path.join(ROOT, "runtime");
 // Tests (seule donnée gardée, 24 h) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
 const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
@@ -186,10 +183,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
   let target: Target;
   try {
     const raw: unknown = JSON.parse(Buffer.from(String(req.headers["x-ar-target"] ?? ""), "base64url").toString("utf8") || "null");
-    if (get(raw, "kind") === "server") {
-      if (!SERVER_TARGET) return json(res, 503, { error: "Le bucket NoCode n'est pas réglé sur le serveur (variables MINIO_* de l'appli dans okto)." });
-      target = SERVER_TARGET;
-    } else target = parseTarget(raw);
+    target = parseTarget(raw);
   } catch (e) {
     return json(res, 400, { error: e instanceof TargetError ? e.message : "Réglages de diffusion illisibles." });
   }
@@ -372,54 +366,6 @@ async function cleanup(): Promise<void> {
   if (removed) console.log(`nettoyage : ${removed} test(s) expiré(s) supprimé(s)`);
 }
 
-// ---------- pages publiées dans le bucket NoCode (lecture seule) ----------
-
-/**
- * /v/<chemin> : le fichier <chemin> du bucket NoCode (sous AR_S3_PREFIX), lu à chaque demande et jamais gardé. Le bucket
- * est privé ; ces pages sont publiques comme le serait un site web. « /v/ » et les dossiers servent leur index.html.
- */
-async function serveBucket(req: http.IncomingMessage, res: http.ServerResponse, rest: string): Promise<void> {
-  if (!SERVER_TARGET) return page(res, 404, "Rien de publié ici", "Le bucket NoCode n'est pas réglé sur ce serveur.");
-  if (rest === "") {
-    res.writeHead(301, { location: "/v/" });
-    res.end();
-    return;
-  }
-  let rel = safeRel(decodeURIComponent(rest));
-  if (rel === null) return send(res, 404, "introuvable");
-  if (rel === "" || rest.endsWith("/")) rel = rel ? `${rel}/index.html` : "index.html";
-  else if (!ext(rel)) {
-    // Dossier sans « / » final : les adresses relatives de la page en ont besoin.
-    res.writeHead(301, { location: `/v/${rel}/` });
-    res.end();
-    return;
-  }
-  const type = TARGET_TYPES[ext(rel)];
-  if (!type) return send(res, 404, "introuvable");
-  const range = typeof req.headers.range === "string" && /^bytes=\d*-\d*$/.test(req.headers.range) ? req.headers.range : undefined;
-  const up = await new S3Client(SERVER_TARGET).raw(rel, range);
-  if (up.status === 404) {
-    await up.arrayBuffer();
-    return rel.endsWith("index.html") ? page(res, 404, "Expérience introuvable", "Cette expérience n'est pas (ou plus) publiée.") : send(res, 404, "introuvable");
-  }
-  if (!up.ok && up.status !== 206) {
-    await up.arrayBuffer();
-    console.error("bucket", rel, up.status);
-    return send(res, 502, "lecture impossible");
-  }
-  const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cacheFor(rel), "accept-ranges": "bytes" };
-  for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
-    const v = up.headers.get(h);
-    if (v) headers[h] = v;
-  }
-  res.writeHead(up.status, headers);
-  if (req.method === "HEAD" || !up.body) {
-    res.end();
-    return;
-  }
-  res.end(Buffer.from(await up.arrayBuffer()));
-}
-
 // ---------- éditeur ----------
 
 async function serveEditor(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
@@ -437,14 +383,12 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   const read = req.method === "GET" || req.method === "HEAD";
   const handle = async () => {
-    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY, server: SERVER_TARGET ? { bucket: SERVER_TARGET.bucket, prefix: SERVER_TARGET.prefix } : null });
+    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY });
     if (p === "/api/target" && req.method === "POST") return relay(req, res, url);
     if (p === "/api/tests" && req.method === "POST") return createTest(req, res);
     if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la publication passe par la diffusion réglée dans l'éditeur." });
     const t = /^\/test\/([^/]+)(\/.*)?$/.exec(p);
     if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
-    const v = /^\/v(\/.*)?$/.exec(p);
-    if (v && read) return serveBucket(req, res, v[1] ?? "");
     if (read) return serveEditor(req, res, p);
     send(res, 405, "méthode non permise");
   };
@@ -463,4 +407,4 @@ const server = http.createServer((req, res) => {
 await fs.mkdir(TESTS, { recursive: true }).catch((e: unknown) => console.error("dossier", TESTS, e));
 void cleanup();
 setInterval(() => void cleanup(), 3600 * 1000).unref();
-server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais et tests ${KEY ? "activés" : "désactivés"}, bucket NoCode ${SERVER_TARGET ? `${SERVER_TARGET.bucket}/${SERVER_TARGET.prefix}` : "non réglé"})`));
+server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais et tests ${KEY ? "activés" : "désactivés"})`));

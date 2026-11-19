@@ -1,7 +1,6 @@
-// Cible de diffusion : où vont les projets publiés. Par défaut le bucket NoCode (Garage), réglé sur le serveur de
-// l'appli avec les variables de punchlines : ses clés ne passent jamais par le navigateur, et le serveur sert ses pages
-// en lecture seule sous /v/. Sinon, un autre bucket S3 ou un serveur FTP, réglés ici et gardés sur cet ordinateur
-// (localStorage). Dans tous les cas le serveur ne garde rien : il relaie chaque envoi (POST /api/target).
+// Cible de diffusion : où vont les projets publiés, un bucket S3 (le Garage de NoCode) ou un serveur FTP. Réglée dans la
+// PWA et gardée sur ce poste seulement (localStorage), jamais sur le serveur, qui est partagé par tout le monde : il
+// relaie chaque envoi (POST /api/target) avec ces réglages, sans les garder.
 // La cible contient :
 //   index.html, viewer.js, chunks/   page de scan et lecteur
 //   catalog.json                     liste des projets publiés
@@ -28,8 +27,7 @@ export interface FtpSettings {
 }
 
 export interface TargetSettings {
-  /** server : le bucket NoCode réglé sur le serveur de l'appli. */
-  kind: "server" | "s3" | "ftp";
+  kind: "s3" | "ftp";
   s3: S3Settings;
   ftp: FtpSettings;
   /** Adresse publique où la cible sert ses fichiers (site web du bucket, domaine du FTP), avec / final. */
@@ -42,7 +40,7 @@ const STORE = "ar:target";
 const OLD_KEY = "ar:test-key";
 
 export const DEFAULT_TARGET: TargetSettings = {
-  kind: "server",
+  kind: "s3",
   s3: { endpoint: "", region: "garage", bucket: "", accessKey: "", secretKey: "", prefix: "" },
   ftp: { host: "", port: 21, user: "", password: "", secure: true, dir: "" },
   publicUrl: "",
@@ -69,7 +67,8 @@ export function loadTarget(): TargetSettings {
   const ftp = obj(Reflect.get(o, "ftp"));
   const port: unknown = Reflect.get(ftp, "port");
   return {
-    kind: s(o, "kind") === "ftp" ? "ftp" : s(o, "kind") === "s3" ? "s3" : "server",
+    // « server » (bucket réglé sur le serveur, 0.9.1) n'existe plus : on revient au S3 réglé ici.
+    kind: s(o, "kind") === "ftp" ? "ftp" : "s3",
     s3: { endpoint: s(s3, "endpoint"), region: s(s3, "region", "garage"), bucket: s(s3, "bucket"), accessKey: s(s3, "accessKey"), secretKey: s(s3, "secretKey"), prefix: s(s3, "prefix") },
     ftp: { host: s(ftp, "host"), port: typeof port === "number" ? port : 21, user: s(ftp, "user"), password: s(ftp, "password"), secure: Reflect.get(ftp, "secure") !== false, dir: s(ftp, "dir") },
     publicUrl: s(o, "publicUrl"),
@@ -89,7 +88,6 @@ export function saveTarget(t: TargetSettings): void {
 
 /** Adresse publique normalisée (avec / final), ou "" si elle n'est pas en https. */
 export function publicBase(t: TargetSettings): string {
-  if (t.kind === "server") return new URL("v/", document.baseURI).href;
   const u = t.publicUrl.trim();
   if (!/^https:\/\/[^\s]+$/.test(u)) return "";
   return u.endsWith("/") ? u : `${u}/`;
@@ -98,7 +96,6 @@ export function publicBase(t: TargetSettings): string {
 /** Ce qui manque pour diffuser ; "" si la cible est complète. */
 export function targetProblem(t: TargetSettings): string {
   if (!t.key.trim()) return "Renseignez la clé de l'appli.";
-  if (t.kind === "server") return "";
   if (t.kind === "s3") {
     const c = t.s3;
     if (!c.endpoint.trim() || !c.bucket.trim() || !c.accessKey.trim() || !c.secretKey.trim()) return "Renseignez l'adresse S3, le bucket et la clé d'accès.";
@@ -108,14 +105,13 @@ export function targetProblem(t: TargetSettings): string {
 }
 
 export function targetLabel(t: TargetSettings): string {
-  if (t.kind === "server") return "Bucket NoCode";
   if (t.kind === "s3") return `S3 · ${t.s3.bucket || "?"}${t.s3.prefix ? `/${t.s3.prefix.replace(/^\/+|\/+$/g, "")}` : ""}`;
   return `FTP · ${t.ftp.host || "?"}${t.ftp.dir ? ` ${t.ftp.dir}` : ""}`;
 }
 
 /** Réglages envoyés au relais (sans l'adresse publique ni la clé, qui part dans l'en-tête Authorization). */
 function wire(t: TargetSettings): string {
-  const body = t.kind === "server" ? { kind: "server" } : t.kind === "s3" ? { kind: "s3", ...t.s3 } : { kind: "ftp", ...t.ftp };
+  const body = t.kind === "s3" ? { kind: "s3", ...t.s3 } : { kind: "ftp", ...t.ftp };
   const bytes = new TextEncoder().encode(JSON.stringify(body));
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -166,19 +162,6 @@ export async function putTargetFiles(t: TargetSettings, dir: string, files: PutF
   const zip = new Blob([zipSync(entries, { level: 0 })], { type: "application/zip" });
   const res = await call(t, { op: "put", dir, ...(clean ? { clean: "1" } : {}) }, zip);
   if (!res.ok) throw new Error("Relais de diffusion introuvable sur ce serveur.");
-}
-
-/** Ce que le serveur de l'appli sait faire : relais, tests, bucket NoCode réglé (bucket et dossier) ou non. */
-export async function serverInfo(): Promise<{ relay: boolean; server: string | null }> {
-  try {
-    const res = await fetch(new URL("api/health", document.baseURI), { cache: "no-store" });
-    const b: unknown = await res.json();
-    const sv: unknown = Reflect.get(obj(b), "server");
-    const label = typeof sv === "object" && sv !== null ? `${s(sv, "bucket")}${s(sv, "prefix") ? `/${s(sv, "prefix")}` : ""}` : null;
-    return { relay: Reflect.get(obj(b), "relay") === true, server: label };
-  } catch {
-    return { relay: false, server: null };
-  }
 }
 
 /** Retire un dossier de la cible (projet dépublié). */
