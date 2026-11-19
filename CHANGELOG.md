@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.3 — 2026-11-19
+
+- **Réglages du bucket uniquement sur le poste** (réponse d'Oktopod : les réglages ne doivent pas être sur le serveur,
+  partagé par tout le monde). Le bucket NoCode réglé sur le serveur (variables `MINIO_*`, version 0.9.1) est retiré, avec
+  la lecture des pages sous `/v/`. Dans **Diffusion**, il reste « Bucket S3 » (par défaut) et « FTP » : adresse,
+  bucket, clés et adresse publique sont saisis dans la PWA et gardés sur ce poste ; ils passent par le serveur à
+  chaque envoi sans y être gardés. Un ancien réglage « NoCode » revient à « Bucket S3 ».
+- **À faire une fois** : dans Diffusion, saisir les réglages du Garage de NoCode ; l'adresse publique doit servir le
+  bucket en https (Garage : bucket ouvert en site web).
+- **Vérifié** : relais local avec un S3 réglé dans l'éditeur → connexion réussie, ancien réglage « serveur » refusé,
+  `/v/` → 404 ; en ligne : eslint, tsc (appli et serveur), 12 tests au vert, `/api/health` sans bucket, fenêtre
+  Diffusion avec « Bucket S3 » et « FTP » seulement. **Non vérifié** : le vrai Garage de NoCode.
+
 ## 0.9.2 — 2026-11-19
 
 - **Auteur du projet** (demande de Rudy) : champ « Auteur » dans la fenêtre « Nouveau projet » (facultatif ; le dernier
