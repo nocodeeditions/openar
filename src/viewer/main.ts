@@ -481,6 +481,28 @@ const PLACE_HINT = "Visez le sol puis touchez l'écran pour placer la scène";
 let xr8: XR8Api | null = null;
 let xrCam: THREE.PerspectiveCamera | null = null;
 
+/**
+ * Taille du canevas de 8th Wall en pixels de l'écran (le moteur ne la règle pas lui-même). Le moteur recopie cette
+ * taille dans le style du canevas : le CSS (#xr8, !important) le garde en plein écran.
+ */
+function fit8w(): void {
+  const r = Math.min(window.devicePixelRatio, 2);
+  ui.xr8.width = Math.round(window.innerWidth * r);
+  ui.xr8.height = Math.round(window.innerHeight * r);
+}
+
+/** Message lisible d'une erreur du moteur (souvent un objet : { type, status, permission }). */
+function xr8Error(e: unknown): Error {
+  if (e instanceof Error) return e;
+  let text = String(e);
+  try {
+    text = JSON.stringify(e);
+  } catch {
+    // objet circulaire : on garde String(e)
+  }
+  return new Error(`8th Wall : ${text}`);
+}
+
 async function start8w(): Promise<void> {
   // iPhone : la permission des mouvements doit être demandée pendant le geste du visiteur, avant toute attente.
   const motion = askMotionPermission();
@@ -495,6 +517,7 @@ async function start8w(): Promise<void> {
   const x = await loadXR8();
   await motion;
   xr8 = x;
+  fit8w();
   ui.xr8.hidden = false;
   renderer.domElement.style.display = "none";
   ui.credit.hidden = false;
@@ -503,7 +526,7 @@ async function start8w(): Promise<void> {
       const timer = window.setTimeout(() => reject(new Error("8th Wall : démarrage trop long")), 20_000);
       const fail = (e: unknown): void => {
         window.clearTimeout(timer);
-        reject(e instanceof Error ? e : new Error(`8th Wall : ${String(e)}`));
+        reject(xr8Error(e));
       };
       const scene: XR8Module = {
         name: "ar-scene",
@@ -611,6 +634,7 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (mode === "image") fitImageCamera();
+  if (mode === "8w") fit8w();
 });
 
 // ---------- scène géolocalisée ----------
