@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.2 — 2026-11-19
+
+- **Auteur du projet** (demande de Rudy) : champ « Auteur » dans la fenêtre « Nouveau projet » (facultatif ; le dernier
+  auteur saisi est proposé pour le projet suivant). Sur l'accueil, l'auteur s'affiche sous le nom (« Par … »), et le
+  bouton crayon ouvre « Modifier le projet » : nom et auteur (vide = sans auteur).
+- **Modèle** : champ facultatif `author` dans project.json (`src/core/model.ts`, 80 caractères au plus, espaces
+  nettoyés), absent des projets Studio AR et des projets sans auteur ; gardé par « Dupliquer ». Copie dans la liste des
+  projets récents pour l'accueil (`RecentProject.author`, mise à jour à l'ouverture d'un projet).
+- **Vérifié** : en ligne, eslint, tsc et 12 tests au vert (nouveau test : lecture et nettoyage de l'auteur) ; dans
+  l'éditeur en ligne, création d'un projet avec l'auteur « Léa Martin » → « Par Léa Martin » sur l'accueil ;
+  modification en « Rudy » → affiché, gardé après réouverture du projet ; projet d'essai supprimé. **Non vérifié** :
+  mode dossier ; affichage à 375 px.
+
 ## 0.9.1 — 2026-11-18
 
 Retouches demandées par Rudy : « Tester » redevient comme avant, la diffusion se fait par défaut dans le bucket NoCode.
