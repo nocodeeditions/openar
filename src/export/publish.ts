@@ -1,11 +1,11 @@
-// Diffusion sur la cible (bucket NoCode, autre S3 ou FTP, voir target.ts) : publication des projets, liste
+// Diffusion sur la cible (bucket S3 ou FTP réglés sur ce poste, voir target.ts) : publication des projets, liste
 // catalog.json lue par la page de scan, interrupteur « publié ». Les liens de test, eux, restent sur le serveur de
 // l'appli (24 h, TestDialog.tsx). Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les
 // fichiers.
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
 // les pages des projets le chargent depuis là (../../viewer.js).
 
-import { findAsset, type Project } from "../core/model.ts";
+import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
 import { putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
@@ -31,6 +31,8 @@ export interface CatalogEntry {
   /** Première scène posée sur une surface (sol, mur, géolocalisation) : le projet apparaît dans « World ». */
   world: number | null;
   quicklook: boolean;
+  /** Scène « World » géolocalisée : lieu, rayon d'apparition (m) et orientation (degrés depuis le nord). */
+  geo: { lat: number; lng: number; radius: number; heading: number } | null;
   images: CatalogImage[];
   /** Interrupteur du tableau de bord : un projet désactivé reste sur la cible mais n'est plus montré ni ouvert. */
   published: boolean;
@@ -59,6 +61,13 @@ function parseCatalog(raw: unknown): Catalog {
     const id = str(e, "id");
     if (!/^[a-z0-9]{10}$/.test(id)) return [];
     const world: unknown = Reflect.get(e, "world");
+    const g = o(Reflect.get(e, "geo"));
+    const gn = (k: string): number | null => {
+      const v: unknown = Reflect.get(g, k);
+      return typeof v === "number" && Number.isFinite(v) ? v : null;
+    };
+    const lat = gn("lat");
+    const lng = gn("lng");
     const images = arr(Reflect.get(e, "images")).flatMap((i): CatalogImage[] => {
       const x = o(i);
       const scene: unknown = Reflect.get(x, "scene");
@@ -74,6 +83,7 @@ function parseCatalog(raw: unknown): Catalog {
         thumb: str(e, "thumb") || null,
         world: typeof world === "number" ? world : null,
         quicklook: Reflect.get(e, "quicklook") === true,
+        geo: lat !== null && lng !== null ? { lat, lng, radius: gn("radius") ?? 30, heading: gn("heading") ?? 0 } : null,
         images,
         published: Reflect.get(e, "published") !== false,
         source: str(e, "source"),
@@ -197,7 +207,9 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
 
   // Ce que la page de scan doit savoir : la scène « World » et les images repères.
   const warnings: string[] = [];
-  const world = p.scenes.find((s) => WORLD_ANCHORS.has(s.anchor))?.id ?? null;
+  const worldScene = p.scenes.find((s) => WORLD_ANCHORS.has(s.anchor));
+  const world = worldScene?.id ?? null;
+  const geo = worldScene?.anchor === "Geo" ? { lat: worldScene.geo[0], lng: worldScene.geo[1], radius: geoRadius(worldScene), heading: geoHeading(worldScene) } : null;
   const byPath = new Map(keep.map((f) => [f.path, f.data]));
   const images: CatalogImage[] = [];
   for (const s of p.scenes) {
@@ -238,7 +250,9 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     path: `p/${id}/`,
     thumb: opts.thumb ? `p/${id}/thumb.jpg` : null,
     world,
-    quicklook: world !== null && byPath.has("scene.usdz"),
+    // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
+    quicklook: world !== null && !geo && byPath.has("scene.usdz"),
+    geo,
     images,
     published: true,
     source: opts.source,

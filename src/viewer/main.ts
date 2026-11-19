@@ -4,13 +4,16 @@
 // - « project » (p/<id>/) ou « test » (t/<code>/), ou rien (export autonome) : un seul projet, ses fichiers à côté de
 //   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
-//   et ouvre la bonne scène du bon projet ; « World » liste les projets qui ont une scène posée au sol ou au mur.
+//   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
 // Modes d'affichage : WebXR avec détection des surfaces (Android Chrome), caméra + gyroscope (iPhone, ou téléphone
 // sans WebXR), vue 3D (ordinateur, ou ?vue3d), image repère (MindAR, tous les téléphones).
+// Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
+// avec la boussole du téléphone.
 
 import * as THREE from "three";
 import { BehaviorEngine } from "../core/engine.ts";
-import { FIT_SIZE, findAsset, parseProject, type Project, type Vec3 } from "../core/model.ts";
+import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
+import { FIT_SIZE, findAsset, geoHeading, geoRadius, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { mergeMindFiles } from "./mind-merge.ts";
@@ -48,6 +51,10 @@ const ui = {
   cam: el("cam", HTMLVideoElement),
   quicklook: el("quicklook", HTMLButtonElement),
   scan: el("scan", HTMLDivElement),
+  geo: el("geo", HTMLDivElement),
+  geoArrow: el("geo-arrow", HTMLDivElement),
+  geoText: el("geo-text", HTMLParagraphElement),
+  geoHere: el("geo-here", HTMLButtonElement),
 };
 
 let toastTimer = 0;
@@ -206,6 +213,7 @@ function frame(time?: number): void {
   const dt = Math.min(timer.getDelta(), 0.1);
   if (mode === "camera") updateDeviceCamera();
   if (mode === "xr") updateReticle();
+  if (!ui.geo.hidden) pointGeoArrow();
   if (placed) {
     const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
     cam.getWorldPosition(eyeWorld);
@@ -230,6 +238,7 @@ function showBar(): void {
 /** Retire la scène placée (changement de projet dans « World ») : le visiteur la replace. */
 function unplace(): void {
   placed = false;
+  showGeo(false);
   root.visible = false;
   ui.bar.style.display = "none";
 }
@@ -320,10 +329,11 @@ function setupXR(): void {
   const controller = renderer.xr.getController(0);
   controller.addEventListener("select", () => {
     if (!placed) {
-      if (!reticle.visible) return;
+      if (!reticle.visible || !geoAllows()) return;
       root.position.setFromMatrixPosition(reticle.matrix);
       const cp = renderer.xr.getCamera().getWorldPosition(new THREE.Vector3());
-      root.rotation.set(0, Math.atan2(cp.x - root.position.x, cp.z - root.position.z), 0);
+      root.rotation.set(0, geoYaw(renderer.xr.getCamera()) ?? Math.atan2(cp.x - root.position.x, cp.z - root.position.z), 0);
+      geoPlaced();
       root.visible = true;
       placed = true;
       reticle.visible = false;
@@ -349,7 +359,9 @@ async function startXR(): Promise<void> {
   xrRefSpace = await session.requestReferenceSpace("local");
   const viewer = await session.requestReferenceSpace("viewer");
   hitSource = (await session.requestHitTestSource?.({ space: viewer })) ?? null;
-  hint("Visez le sol puis touchez l'écran pour placer la scène");
+  // Loin du lieu d'une scène géolocalisée, c'est le panneau de guidage qui s'affiche (updateGeo).
+  if (ui.geo.hidden) hint("Visez le sol puis touchez l'écran pour placer la scène");
+  else updateGeo();
   session.addEventListener("end", () => {
     hitSource = null;
     xrRefSpace = null;
@@ -414,13 +426,15 @@ async function startCamera(): Promise<void> {
   renderer.domElement.addEventListener("pointerup", (e) => {
     if (mode !== "camera") return;
     if (!placed) {
+      if (!geoAllows()) return;
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
       fwd.y = 0;
       if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
       fwd.normalize();
       const vertical = project?.scenes[sceneIndex]?.anchor === "Vertical";
       root.position.set(fwd.x * 1.5, vertical ? 0.9 : 0, fwd.z * 1.5);
-      root.rotation.set(0, Math.atan2(-fwd.x, -fwd.z), 0);
+      root.rotation.set(0, geoYaw(camera) ?? Math.atan2(-fwd.x, -fwd.z), 0);
+      geoPlaced();
       root.visible = true;
       placed = true;
       hint("");
@@ -449,6 +463,156 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (mode === "image") fitImageCamera();
+});
+
+// ---------- scène géolocalisée ----------
+// Avant la pose : distance et direction du lieu (GPS), flèche orientée avec la boussole. Dans le rayon (ou « Voir ici
+// quand même »), le visiteur pose la scène ; son fond (-Z) est tourné vers la direction choisie dans l'éditeur.
+interface GeoGoal {
+  at: [number, number];
+  radius: number;
+  heading: number;
+  name: string;
+}
+let geoGoal: GeoGoal | null = null;
+/** « Voir ici quand même » : la scène se pose sans être sur place (essai, salle de classe). */
+let geoAnywhere = false;
+let geoFix: { at: [number, number]; accuracy: number } | null = null;
+let geoError = "";
+let geoWatch = -1;
+/** Abonnés aux positions (liste « World » : distances des projets). */
+const geoListeners = new Set<() => void>();
+/** Direction où regarde la caméra arrière, en degrés depuis le nord (null : pas de boussole). */
+let compass: number | null = null;
+let compassOn = false;
+
+const geoOfScene = (sc: Scene | undefined, name: string): GeoGoal | null => (sc?.anchor === "Geo" ? { at: [sc.geo[0], sc.geo[1]], radius: geoRadius(sc), heading: geoHeading(sc), name } : null);
+
+function startGeoWatch(): void {
+  if (geoWatch >= 0) return;
+  if (!("geolocation" in navigator)) {
+    geoError = "Ce navigateur ne donne pas la position du téléphone.";
+    return;
+  }
+  geoWatch = navigator.geolocation.watchPosition(
+    (p) => {
+      geoFix = { at: [p.coords.latitude, p.coords.longitude], accuracy: p.coords.accuracy };
+      geoError = "";
+      for (const fn of geoListeners) fn();
+      updateGeo();
+    },
+    (e) => {
+      geoError = e.code === e.PERMISSION_DENIED ? "Localisation refusée : autorisez-la pour savoir où apparaît l'expérience." : "Recherche de votre position… (dehors, c'est plus rapide)";
+      for (const fn of geoListeners) fn();
+      updateGeo();
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30_000 },
+  );
+}
+
+function stopGeoWatch(): void {
+  if (geoWatch < 0 || geoListeners.size > 0 || (geoGoal && !placed)) return;
+  navigator.geolocation.clearWatch(geoWatch);
+  geoWatch = -1;
+}
+
+/** Boussole : iPhone (webkitCompassHeading) ; Android (orientation absolue, ramenée à la direction de la caméra). */
+function startCompass(): void {
+  if (compassOn) return;
+  compassOn = true;
+  const onEvent = (e: DeviceOrientationEvent, absolute: boolean) => {
+    const ios: unknown = Reflect.get(e, "webkitCompassHeading");
+    if (typeof ios === "number" && !Number.isNaN(ios)) {
+      compass = norm360(ios + (screen.orientation.angle || 0));
+      return;
+    }
+    if (!absolute || e.alpha === null || e.beta === null || e.gamma === null) return;
+    // Même rotation que la caméra gyroscope, mais dans le repère absolu : -Z au nord, +X à l'est.
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(e.beta * DEG, e.alpha * DEG, -e.gamma * DEG, "YXZ"));
+    q.multiply(q1).multiply(new THREE.Quaternion().setFromAxisAngle(zee, -(screen.orientation.angle || 0) * DEG));
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+    compass = norm360(Math.atan2(f.x, -f.z) / DEG);
+  };
+  window.addEventListener("deviceorientationabsolute", (e) => onEvent(e, true));
+  window.addEventListener("deviceorientation", (e) => onEvent(e, e.absolute));
+}
+
+const geoDistance = (): number | null => (geoGoal && geoFix ? distanceM(geoFix.at, geoGoal.at) : null);
+function geoNear(): boolean {
+  const d = geoDistance();
+  return d !== null && geoGoal !== null && geoFix !== null && isNear(d, geoGoal.radius, geoFix.accuracy);
+}
+
+/** La scène peut-elle être posée ? Sinon, on rappelle où se trouve le lieu. */
+function geoAllows(): boolean {
+  if (!geoGoal || geoAnywhere || geoNear()) return true;
+  toast("Rapprochez-vous du lieu de l'expérience");
+  return false;
+}
+
+/** Rotation de la scène d'après la boussole ; null si ce n'est pas une scène géolocalisée ou sans boussole. */
+function geoYaw(cam: THREE.Camera): number | null {
+  if (!geoGoal) return null;
+  if (compass === null) {
+    toast("Boussole indisponible : la scène est tournée vers vous");
+    return null;
+  }
+  const f = cam.getWorldDirection(new THREE.Vector3());
+  return sceneYaw(Math.atan2(-f.x, -f.z), compass, geoGoal.heading);
+}
+
+/** Scène posée : plus de guidage ni de suivi de la position (batterie). */
+function geoPlaced(): void {
+  showGeo(false);
+  window.setTimeout(stopGeoWatch, 0);
+}
+
+/** Démarre le guidage vers le lieu (au lancement d'une scène géolocalisée sur téléphone). */
+function startGeo(goal: GeoGoal | null): void {
+  geoGoal = goal;
+  geoAnywhere = false;
+  if (!goal || (mode !== "camera" && mode !== "xr")) return showGeo(false);
+  startGeoWatch();
+  startCompass();
+  updateGeo();
+}
+
+function showGeo(on: boolean): void {
+  ui.geo.hidden = !on;
+}
+
+function updateGeo(): void {
+  if (!geoGoal || placed || geoAnywhere || (mode !== "camera" && mode !== "xr")) return showGeo(false);
+  if (geoNear()) {
+    showGeo(false);
+    hint(mode === "xr" ? "Vous y êtes : visez le sol puis touchez l'écran" : "Vous y êtes : touchez l'écran pour placer la scène");
+    return;
+  }
+  hint("");
+  showGeo(true);
+  const d = geoDistance();
+  if (d === null || !geoFix) {
+    ui.geoText.textContent = geoError || "Recherche de votre position…";
+    ui.geoArrow.hidden = true;
+    return;
+  }
+  const b = bearingDeg(geoFix.at, geoGoal.at);
+  ui.geoText.textContent = `« ${geoGoal.name} » apparaît à ${formatDistance(d)}, vers le ${direction(b).name}.`;
+  ui.geoArrow.hidden = compass === null;
+  pointGeoArrow();
+}
+
+function pointGeoArrow(): void {
+  if (!geoGoal || !geoFix || compass === null) return;
+  ui.geoArrow.hidden = false;
+  ui.geoArrow.style.transform = `rotate(${norm360(bearingDeg(geoFix.at, geoGoal.at) - compass)}deg)`;
+}
+
+ui.geoHere.addEventListener("click", (e) => {
+  e.stopPropagation();
+  geoAnywhere = true;
+  showGeo(false);
+  hint(mode === "xr" ? "Visez le sol puis touchez l'écran pour placer la scène" : "Touchez l'écran pour placer la scène devant vous");
 });
 
 // ---------- images repères (MindAR, tous les téléphones) ----------
@@ -698,20 +862,26 @@ async function mainProject(): Promise<void> {
   const p = doc.project;
   await loadScene(0);
   const quicklook = doc.quicklook;
-  const canQuickLook = quicklook !== null && document.createElement("a").relList.supports("ar");
+  const geo = geoOfScene(p.scenes[0], p.name);
+  // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
+  const canQuickLook = quicklook !== null && !geo && document.createElement("a").relList.supports("ar");
   const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
   const { xrOk, mobile } = await detect();
-  ui.mode.textContent = imageFirst
+  ui.mode.textContent = geo
     ? mobile
-      ? "Réalité augmentée : visez l'image avec votre téléphone."
-      : "Visez l'image avec la caméra (ou ouvrez ce lien sur un téléphone)."
-    : xrOk
-      ? "Réalité augmentée : détection des surfaces."
-      : canQuickLook
-        ? "Réalité augmentée : la scène se pose dans votre pièce."
-        : mobile
-          ? "Réalité augmentée : caméra et mouvements du téléphone."
-          : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
+      ? "Réalité augmentée sur place : rendez-vous au lieu de l'expérience, le téléphone vous guide."
+      : "Cette expérience apparaît sur place : ouvrez ce lien sur un téléphone, au lieu indiqué (ici, vue 3D)."
+    : imageFirst
+      ? mobile
+        ? "Réalité augmentée : visez l'image avec votre téléphone."
+        : "Visez l'image avec la caméra (ou ouvrez ce lien sur un téléphone)."
+      : xrOk
+        ? "Réalité augmentée : détection des surfaces."
+        : canQuickLook
+          ? "Réalité augmentée : la scène se pose dans votre pièce."
+          : mobile
+            ? "Réalité augmentée : caméra et mouvements du téléphone."
+            : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
   if (canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : Quick Look (vraie AR, scène fixe) en premier ; la version interactive reste proposée.
@@ -724,6 +894,7 @@ async function mainProject(): Promise<void> {
     ui.quicklook.addEventListener("click", () => {
       ui.overlay.style.display = "none";
       run(startCamera());
+      startGeo(geo);
     });
   }
 
@@ -736,6 +907,7 @@ async function mainProject(): Promise<void> {
   ui.start.addEventListener("click", () => {
     ui.overlay.style.display = "none";
     run(imageFirst ? startImage(projectTargets(p)) : xrOk ? startXR() : mobile ? startCamera() : Promise.resolve(start3d()));
+    if (!imageFirst) startGeo(geo);
   });
 }
 
@@ -749,6 +921,8 @@ interface Entry {
   /** Version Quick Look (scene.usdz) de la scène « World ». */
   quicklook: boolean;
   images: { scene: number; target: string }[];
+  /** Scène « World » géolocalisée : son lieu, son rayon et son orientation. */
+  geo: { at: [number, number]; radius: number; heading: number } | null;
 }
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -775,16 +949,52 @@ function parseCatalog(raw: unknown): Entry[] {
     });
     // Projet désactivé dans le tableau de bord de l'éditeur : ni reconnu, ni listé.
     if (Reflect.get(o, "published") === false) return [];
+    const g: unknown = Reflect.get(o, "geo");
+    const num = (k: string): number | null => {
+      const v: unknown = typeof g === "object" && g !== null ? Reflect.get(g, k) : null;
+      return typeof v === "number" && Number.isFinite(v) ? v : null;
+    };
+    const lat = num("lat");
+    const lng = num("lng");
+    const geo = lat !== null && lng !== null ? { at: [lat, lng] satisfies [number, number], radius: num("radius") ?? 30, heading: num("heading") ?? 0 } : null;
     // Chemins relatifs à la page de scan (racine de la cible).
-    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true, images }];
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, images, geo }];
   });
 }
 
 let worldEntries: Entry[] = [];
+/** Distance affichée sous chaque projet géolocalisé de la liste « World ». */
+const distLabels = new Map<string, HTMLSpanElement>();
+let worldSorted = false;
+
+function updateDistances(): void {
+  const fix = geoFix;
+  for (const e of worldEntries) {
+    const label = distLabels.get(e.id);
+    if (!label || !e.geo) continue;
+    if (!fix) {
+      label.textContent = geoError ? "Sur place" : "Sur place · recherche de votre position…";
+      continue;
+    }
+    const d = distanceM(fix.at, e.geo.at);
+    label.textContent = isNear(d, e.geo.radius, fix.accuracy) ? "Sur place · vous y êtes" : `Sur place · à ${formatDistance(d)}, vers le ${direction(bearingDeg(fix.at, e.geo.at)).name}`;
+  }
+  // Au premier relevé : les expériences géolocalisées les plus proches d'abord.
+  if (fix && !worldSorted) {
+    worldSorted = true;
+    const dist = (e: Entry): number => (e.geo ? distanceM(fix.at, e.geo.at) : Infinity);
+    worldEntries = [...worldEntries].sort((a, b) => dist(a) - dist(b));
+    if (ui.list.style.display === "flex") renderList();
+  }
+}
 let device: Device = { xrOk: false, mobile: false };
 
 function showList(): void {
   renderList();
+  if (worldEntries.some((e) => e.geo)) {
+    geoListeners.add(updateDistances);
+    startGeoWatch();
+  }
   ui.overlay.style.display = "none";
   ui.list.style.display = "flex";
   hint("");
@@ -795,6 +1005,7 @@ const quickLookFirst = (): boolean => !device.xrOk && document.createElement("a"
 
 function renderList(): void {
   const ql = quickLookFirst();
+  distLabels.clear();
   ui.cards.replaceChildren(
     ...worldEntries.map((e) => {
       const card = document.createElement("div");
@@ -815,6 +1026,12 @@ function renderList(): void {
       name.className = "card__name";
       name.textContent = e.name;
       b.append(pic, name);
+      if (e.geo) {
+        const dist = document.createElement("span");
+        dist.className = "card__dist";
+        distLabels.set(e.id, dist);
+        b.appendChild(dist);
+      }
       card.appendChild(b);
       if (ql && e.quicklook) {
         // Comme sur la page d'un projet : la vraie AR d'abord, la version interactive (comportements) en second.
@@ -829,15 +1046,18 @@ function renderList(): void {
       return card;
     }),
   );
+  updateDistances();
 }
 
 /** Ouvre un projet de la liste « World » (sans recharger la page : on peut passer d'un projet à l'autre). */
 function openWorld(e: Entry): void {
   ui.list.style.display = "none";
+  geoListeners.delete(updateDistances);
   hint("Chargement…");
   // Le geste du visiteur (toucher la carte) est requis pour WebXR et la caméra : on lance le mode tout de suite.
   const start = mode === "3d" ? Promise.resolve(start3d()) : device.xrOk ? startXR() : device.mobile ? startCamera() : Promise.resolve(start3d());
   run(start);
+  startGeo(e.geo ? { ...e.geo, name: e.name } : null);
   void (async () => {
     const doc = await loadDoc(e.dir);
     setProject(e.dir, doc);

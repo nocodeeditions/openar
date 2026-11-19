@@ -31,6 +31,7 @@
   .card__pic{aspect-ratio:4/3;border-radius:14px;background:#2b2d31;overflow:hidden}
   .card__pic img{width:100%;height:100%;object-fit:cover;display:block}
   .card__name{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+  .card__dist{font-size:13px;line-height:1.3;opacity:.75}
   #scan{position:fixed;inset:0;z-index:4;display:none;pointer-events:none;align-items:center;justify-content:center}
   #scan div{width:min(62vw,62vh);aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{50%{transform:scale(.94);opacity:.6}}
@@ -40,6 +41,11 @@
   #bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;display:none;justify-content:flex-end;flex-wrap:wrap;gap:8px;pointer-events:none}
   #bar button{pointer-events:auto;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
   #home{margin-right:auto}
+  #geo{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:20px;background:rgba(0,0,0,.7);text-align:center}
+  #geo[hidden],#geo-arrow[hidden]{display:none}
+  #geo-arrow{width:64px;height:64px;display:grid;place-items:center;font-size:44px;line-height:1;transition:transform .15s linear}
+  #geo-text{margin:0;font-size:15px;line-height:1.4}
+  #geo-here{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -62,6 +68,11 @@
 </div>
 <div id="scan"><div></div></div>
 <div id="hint"></div>
+<div id="geo" hidden>
+  <div id="geo-arrow" aria-hidden="true">↑</div>
+  <p id="geo-text" role="status" aria-live="polite"></p>
+  <button id="geo-here" type="button">Voir ici quand même</button>
+</div>
 <div id="toast"></div>
 <div id="bar">
   <button id="home" type="button" hidden>‹ Accueil</button>
