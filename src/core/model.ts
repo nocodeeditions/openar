@@ -12,6 +12,9 @@ export const DEFAULT_ANCHOR_SIZE = 0.2;
 /** Taille (en mètres) dans laquelle sont ajustés les modèles importés et les formes de départ. */
 export const FIT_SIZE = 0.3;
 
+/** Longueur maximale du nom de l'auteur. */
+export const AUTHOR_MAX = 80;
+
 export type Vec3 = [number, number, number];
 export type Rgb = [number, number, number];
 
@@ -282,6 +285,8 @@ export interface PublishSettings {
 export interface Project {
   format: string;
   name: string;
+  /** Auteur du projet (élève, créateur) ; absent des projets Studio AR et des projets sans auteur. */
+  author?: string;
   scenes: Scene[];
   assets: Asset[];
   next_id: number;
@@ -360,8 +365,11 @@ export function newTrigger(kind: TriggerKind): Trigger {
   return { kind, target: 0, distance: 1, restart: kind !== "Start", bypass_if_hidden: false };
 }
 
-export function newProject(name: string, anchor: AnchorKind = "Horizontal"): Project {
-  return {
+/** Auteur nettoyé (espaces retirés, longueur bornée) ; "" s'il n'y en a pas. */
+export const cleanAuthor = (a: string): string => a.trim().replace(/\s+/g, " ").slice(0, AUTHOR_MAX);
+
+export function newProject(name: string, anchor: AnchorKind = "Horizontal", author = ""): Project {
+  const p: Project = {
     format: FORMAT,
     name,
     scenes: [{ id: 1, name: "Scène 1", anchor, anchor_image: 0, anchor_size: DEFAULT_ANCHOR_SIZE, geo: [48.8584, 2.2945], nodes: [], behaviors: [] }],
@@ -369,6 +377,9 @@ export function newProject(name: string, anchor: AnchorKind = "Horizontal"): Pro
     next_id: 2,
     publish: { base_url: "" },
   };
+  const a = cleanAuthor(author);
+  if (a) p.author = a;
+  return p;
 }
 
 export function newId(p: Project): number {
@@ -550,6 +561,8 @@ export function parseProject(raw: unknown): Project {
     next_id: num(raw.next_id, 1),
     publish: parsePublish(raw.publish),
   };
+  const author = cleanAuthor(str(raw.author, ""));
+  if (author) p.author = author;
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
   for (const s of p.scenes) {

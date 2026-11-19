@@ -113,6 +113,14 @@ describe("lecture de project.json", () => {
     expect(p.next_id).toBe(10);
     expect(p.publish).toEqual({ base_url: "https://exemple.fr/ar/" });
     expect(p.scenes[0]?.nodes[0]?.media).toEqual({ autoplay: true, loop: true, sound: false });
+    expect(p.author).toBeUndefined();
+  });
+
+  it("garde l'auteur du projet, nettoyé", () => {
+    const p = parseProject({ format: "ar/1", name: "Avec auteur", author: "  Léa   Martin ", scenes: [{ id: 1, name: "S", nodes: [], behaviors: [] }] });
+    expect(p.author).toBe("Léa Martin");
+    expect(newProject("Nouveau", "Horizontal", "  ").author).toBeUndefined();
+    expect(newProject("Nouveau", "Horizontal", "Rudy").author).toBe("Rudy");
   });
 
   it("garde les vidéos, leur version iPhone et les suites d'images", () => {

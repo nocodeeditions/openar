@@ -1,10 +1,10 @@
-// Accueil (tableau de bord) : projets récents (aperçu, interrupteur « Publié », renommer, dupliquer, supprimer),
-// nouveau projet (dossier local ou navigateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
-// de l'appli et ses nouveautés.
+// Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
+// dupliquer, supprimer), nouveau projet (nom et auteur ; dossier local ou navigateur), ouvrir un dossier, réglages de
+// diffusion ; en pied de page, la version de l'appli et ses nouveautés.
 
 import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Project } from "../core/model.ts";
+import { AUTHOR_MAX, type Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { targetLabel, targetProblem } from "../export/target.ts";
 import {
@@ -27,6 +27,23 @@ import { prepareTargets } from "./prepare.ts";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
 import { Confirm, Field, Modal } from "./ui.tsx";
+
+/** Dernier auteur saisi : proposé pour le projet suivant (gardé dans ce navigateur). */
+const AUTHOR_STORE = "ar:author";
+function lastAuthor(): string {
+  try {
+    return localStorage.getItem(AUTHOR_STORE) ?? "";
+  } catch {
+    return "";
+  }
+}
+function rememberAuthor(a: string): void {
+  try {
+    localStorage.setItem(AUTHOR_STORE, a);
+  } catch {
+    // stockage indisponible : l'auteur sera redemandé
+  }
+}
 
 /** Interrupteur « Publié » d'un projet du tableau de bord. */
 function PublishedSwitch({ name, on, disabled, busy, onToggle }: { name: string; on: boolean; disabled: boolean; busy: boolean; onToggle: () => void }) {
@@ -56,9 +73,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const [busy, setBusy] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("Mon expérience AR");
+  const [author, setAuthor] = useState(lastAuthor);
   const [toDelete, setToDelete] = useState<RecentProject | null>(null);
   const [toRename, setToRename] = useState<RecentProject | null>(null);
   const [newName, setNewName] = useState("");
+  const [newAuthor, setNewAuthor] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
   const target = useTarget();
   const targetReady = targetProblem(target) === "";
@@ -153,11 +172,12 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const rename = async () => {
     const r = toRename;
     const v = newName.trim();
+    const a = newAuthor.trim();
     setToRename(null);
-    if (!r || !v || v === r.name) return;
+    if (!r || !v || (v === r.name && a === (r.author ?? ""))) return;
     setError("");
     try {
-      await renameProject(r, v);
+      await renameProject(r, v, a);
       refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -275,6 +295,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
                 )}
                 <span className="list__label">
                   {r.name}
+                  {r.author ? <span className="list__meta">Par {r.author}</span> : null}
                   <span className="list__meta">
                     {r.kind === "folder" ? `Dossier « ${typeof r.handle === "string" ? "" : r.handle.name} »` : "Dans ce navigateur"} · {new Date(r.opened).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </span>
@@ -290,10 +311,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
               <button
                 type="button"
                 className="icon-btn"
-                aria-label={`Renommer « ${r.name} »`}
-                title="Renommer"
+                aria-label={`Modifier le nom et l'auteur de « ${r.name} »`}
+                title="Modifier le nom et l'auteur"
                 onClick={() => {
                   setNewName(r.name);
+                  setNewAuthor(r.author ?? "");
                   setToRename(r);
                 }}
               >
@@ -318,6 +340,9 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         <Field label="Nom du projet">
           <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
+        <Field label="Auteur" hint="Facultatif : votre nom, ou celui de l'élève. Modifiable ensuite depuis l'accueil.">
+          <input className="input" value={author} maxLength={AUTHOR_MAX} autoComplete="name" onChange={(e) => setAuthor(e.target.value)} />
+        </Field>
         <div className="stack">
           {canUseFolders ? (
             <button
@@ -326,7 +351,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
               disabled={!name.trim()}
               onClick={() => {
                 setCreating(false);
-                void attempt(() => createInFolder(name.trim()));
+                rememberAuthor(author.trim());
+                void attempt(() => createInFolder(name.trim(), author.trim()));
               }}
             >
               <FolderPlus size={18} /> Choisir le dossier du projet…
@@ -339,7 +365,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
               disabled={!name.trim()}
               onClick={() => {
                 setCreating(false);
-                void attempt(() => createInBrowser(name.trim()));
+                rememberAuthor(author.trim());
+                void attempt(() => createInBrowser(name.trim(), author.trim()));
               }}
             >
               <HardDrive size={18} /> Créer dans ce navigateur
@@ -349,7 +376,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         <p className="muted small">{canUseFolders ? "Choisissez un dossier vide : le projet (project.json) et ses médias (assets/) y seront enregistrés, lisibles sans connexion." : "Le projet reste sur cet appareil, dans le stockage du navigateur."}</p>
       </Modal>
 
-      <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Renommer le projet">
+      <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet">
         <Field label="Nom du projet">
           <input
             className="input"
@@ -362,13 +389,24 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             }}
           />
         </Field>
+        <Field label="Auteur" hint="Laisser vide pour un projet sans auteur.">
+          <input
+            className="input"
+            value={newAuthor}
+            maxLength={AUTHOR_MAX}
+            onChange={(e) => setNewAuthor(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void rename();
+            }}
+          />
+        </Field>
         {toRename?.kind === "folder" ? <p className="muted small">Le nom du dossier sur l'ordinateur ne change pas.</p> : null}
         <div className="modal__actions">
           <button type="button" className="btn btn--ghost" onClick={() => setToRename(null)}>
             Annuler
           </button>
           <button type="button" className="btn btn--primary" disabled={!newName.trim()} onClick={() => void rename()}>
-            Renommer
+            Enregistrer
           </button>
         </div>
       </Modal>

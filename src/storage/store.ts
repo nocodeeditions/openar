@@ -5,7 +5,7 @@
 // Une version Tauri n'aura qu'à fournir une autre implémentation de ProjectStore.
 
 import { del, get, set } from "idb-keyval";
-import { newProject, parseProject, type Project } from "../core/model.ts";
+import { cleanAuthor, newProject, parseProject, type Project } from "../core/model.ts";
 
 export type StoreKind = "folder" | "browser";
 
@@ -106,6 +106,8 @@ export interface RecentProject {
   key: string;
   kind: StoreKind;
   name: string;
+  /** Auteur du projet (copie de project.json, pour l'accueil). */
+  author?: string;
   /** Mode dossier : la poignée du dossier. Mode navigateur : le nom du sous-dossier OPFS. */
   handle: FileSystemDirectoryHandle | string;
   opened: number;
@@ -128,11 +130,13 @@ export async function forgetRecent(key: string): Promise<void> {
   await set(RECENTS, all);
 }
 
-export async function renameRecent(key: string, name: string): Promise<void> {
+/** Garde à jour le nom (et l'auteur, s'il est donné) d'un projet récent. */
+export async function renameRecent(key: string, name: string, author?: string): Promise<void> {
   const all = await listRecents();
   const r = all.find((x) => x.key === key);
-  if (!r || r.name === name) return;
+  if (!r || (r.name === name && (author === undefined || (r.author ?? "") === author))) return;
   r.name = name;
+  if (author !== undefined) r.author = author;
   await set(RECENTS, all);
 }
 
@@ -185,12 +189,12 @@ export async function openFolder(): Promise<{ store: ProjectStore; project: Proj
   if (!(await hasProjectFile(dir))) throw new StoreError(`Le dossier « ${dir.name} » ne contient pas de projet (project.json).`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
   const project = await store.readProject();
-  await remember({ key: store.key, kind: "folder", name: project.name, handle: dir, opened: Date.now() });
+  await remember({ key: store.key, kind: "folder", name: project.name, author: project.author, handle: dir, opened: Date.now() });
   return { store, project };
 }
 
 /** Crée un projet dans un dossier choisi (vide ou nouveau). */
-export async function createInFolder(name: string): Promise<{ store: ProjectStore; project: Project } | null> {
+export async function createInFolder(name: string, author = ""): Promise<{ store: ProjectStore; project: Project } | null> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await window.showDirectoryPicker({ id: "ar-project", mode: "readwrite" });
@@ -199,19 +203,19 @@ export async function createInFolder(name: string): Promise<{ store: ProjectStor
   }
   if (await hasProjectFile(dir)) throw new StoreError(`Le dossier « ${dir.name} » contient déjà un projet : utilisez « Ouvrir un dossier ».`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
-  const project = newProject(name);
+  const project = newProject(name, "Horizontal", author);
   await store.writeProject(project);
-  await remember({ key: store.key, kind: "folder", name, handle: dir, opened: Date.now() });
+  await remember({ key: store.key, kind: "folder", name, author: project.author, handle: dir, opened: Date.now() });
   return { store, project };
 }
 
-export async function createInBrowser(name: string): Promise<{ store: ProjectStore; project: Project }> {
+export async function createInBrowser(name: string, author = ""): Promise<{ store: ProjectStore; project: Project }> {
   const id = crypto.randomUUID();
   const dir = await (await opfsProjects()).getDirectoryHandle(id, { create: true });
   const store = new DirStore(`browser:${id}`, "browser", name, dir);
-  const project = newProject(name);
+  const project = newProject(name, "Horizontal", author);
   await store.writeProject(project);
-  await remember({ key: store.key, kind: "browser", name, handle: id, opened: Date.now() });
+  await remember({ key: store.key, kind: "browser", name, author: project.author, handle: id, opened: Date.now() });
   void persistStorage();
   return { store, project };
 }
@@ -235,7 +239,7 @@ export async function openRecent(r: RecentProject): Promise<{ store: ProjectStor
   } catch {
     throw new StoreError(`Projet illisible ou introuvable dans « ${store.label} ».`);
   }
-  await remember({ ...r, name: project.name, opened: Date.now() });
+  await remember({ ...r, name: project.name, author: project.author, opened: Date.now() });
   return { store, project };
 }
 
@@ -273,14 +277,20 @@ export async function readRecentThumb(r: RecentProject): Promise<Blob | null> {
   }
 }
 
-export async function renameProject(r: RecentProject, name: string): Promise<void> {
+/** Change le nom du projet et, si `author` est donné, son auteur ("" : sans auteur). */
+export async function renameProject(r: RecentProject, name: string, author?: string): Promise<void> {
   const dir = await recentDir(r, true);
   if (!dir) throw new StoreError("Accès au projet refusé.");
   const store = new DirStore(r.key, r.kind, name, dir);
   const p = await store.readProject();
   p.name = name;
+  if (author !== undefined) {
+    const a = cleanAuthor(author);
+    if (a) p.author = a;
+    else delete p.author;
+  }
   await store.writeProject(p);
-  await renameRecent(r.key, name);
+  await renameRecent(r.key, name, p.author ?? "");
 }
 
 async function copyDir(from: FileSystemDirectoryHandle, to: FileSystemDirectoryHandle, skip: ReadonlySet<string>): Promise<void> {
@@ -294,7 +304,7 @@ async function copyDir(from: FileSystemDirectoryHandle, to: FileSystemDirectoryH
 /**
  * Duplique un projet. Dans le navigateur : une copie à côté. Dans un dossier : une copie dans un autre dossier,
  * choisi par l'utilisateur (vide, et pas à l'intérieur du projet). L'export WebAR (webar/) n'est pas copié, et la copie
- * n'est pas publiée : la publier crée un nouveau projet en ligne, sans toucher à celui de l'original.
+ * n'est pas publiée : la publier crée un nouveau projet en ligne, sans toucher à celui de l'original. L'auteur est gardé.
  */
 export async function duplicateRecent(r: RecentProject): Promise<RecentProject | null> {
   const src = await recentDir(r, true);
@@ -326,7 +336,7 @@ export async function duplicateRecent(r: RecentProject): Promise<RecentProject |
   delete p.publish.server_id;
   delete p.publish.published_at;
   await store.writeProject(p);
-  const copy: RecentProject = { key, kind: r.kind, name, handle, opened: Date.now() };
+  const copy: RecentProject = { key, kind: r.kind, name, author: p.author, handle, opened: Date.now() };
   await remember(copy);
   return copy;
 }
