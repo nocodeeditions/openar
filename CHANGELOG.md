@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.10.0 — 2026-11-19
+
+Ancrage « Géolocalisation » complet (demande de Rudy) : la scène apparaît à un lieu précis, orientée vers un point
+cardinal.
+
+- **Éditeur** (Propriétés de la scène, ancrage Géolocalisation) : lieu en latitude/longitude, bouton **Utiliser ma
+  position** (GPS de l'appareil, 6 décimales) et lien **Voir sur la carte** (OpenStreetMap) ; **rayon d'apparition**
+  (5 à 1000 m, 30 m par défaut) ; **orientation** (« Vers le nord », « Vers le nord-est »…). Dans la vue 3D, une flèche
+  orange au sol montre le fond de la scène (-Z) et la direction choisie.
+- **Modèle** : champs facultatifs `geo_radius` et `geo_heading` (degrés depuis le nord) de la scène, lus avec les
+  valeurs par défaut pour les anciens projets. Calculs dans `src/core/geo.ts` (distance haversine, direction, nom de la
+  direction, précision du GPS : distance mesurée moins la précision annoncée, plafonnée à 50 m), 4 nouveaux tests.
+- **Lecteur** (`src/viewer/main.ts`) : loin du lieu, un panneau dit « « Nom » apparaît à 350 m, vers le nord-est. »
+  avec une flèche qui pointe vers le lieu (boussole : `webkitCompassHeading` sur iPhone, orientation absolue sur
+  Android). Toucher l'écran rappelle « Rapprochez-vous ». Dans le rayon : « Vous y êtes : touchez l'écran ». La scène
+  posée est tournée d'après la boussole pour que son fond regarde vers la direction choisie ; sans boussole, tournée
+  vers le visiteur (message). Bouton **Voir ici quand même** pour essayer ailleurs (bureau, classe). Le suivi GPS
+  s'arrête une fois la scène posée.
+- **Page de scan, liste World** : chaque projet géolocalisé affiche sa distance (« Sur place · à 1,2 km, vers le
+  sud ») ou « vous y êtes » ; la liste est triée du plus proche au plus loin à la première position. Le catalogue
+  publié contient `geo` (lieu, rayon, orientation). Pas de Quick Look pour une scène géolocalisée (il ne sait pas
+  attendre d'être sur place).
+- **À faire** : republier les projets géolocalisés pour que la liste World ait leur lieu.
+- **Vérifié** : en ligne, eslint, tsc (appli et serveur), 16 tests au vert ; lecteur en ligne servi en local avec une
+  scène géolocalisée (tour Eiffel, orientation est), téléphone simulé à 375 px, faux GPS et fausse boussole : à
+  1,3 km au nord, panneau « à 1,3 km, vers le sud », téléphone tourné vers l'est → flèche vers la droite ; toucher
+  l'écran → « Rapprochez-vous » ; position à 20 m → « Vous y êtes », scène posée, suivi GPS arrêté ; liste World →
+  distance puis « vous y êtes » ; « Voir ici quand même » → scène posée loin du lieu. Éditeur en ligne : panneau
+  Géolocalisation, flèche au sol, orientation changée. **Non vrisé** : vrai téléphone dehors (précision du GPS,
+  boussole réelle, WebXR) ; inscription agrandie de la vue 3D.
+
 ## 0.9.3 — 2026-11-19
 
 - **Réglages du bucket uniquement sur le poste** (réponse d'Oktopod : les réglages ne doivent pas être sur le serveur,

@@ -328,21 +328,23 @@ export class Viewport {
     const arrow = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
     arrow.position.y = 0.003;
     this.anchorGroup.add(arrow);
+    // Inscription au sol au-delà de la pointe, assez grande pour se lire de loin et de biais.
     const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 96;
+    c.width = 1024;
+    c.height = 192;
     const g = c.getContext("2d");
     if (g) {
-      g.font = '600 52px -apple-system, "Segoe UI", Roboto, sans-serif';
+      g.font = '700 120px -apple-system, "Segoe UI", Roboto, sans-serif';
       g.fillStyle = "#ffb547";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(`Vers le ${name}`, 256, 48);
+      g.fillText(`Vers le ${name}`, 512, 96, 1000);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.1125).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    label.position.set(0, 0.003, -0.72);
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.2625).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    label.position.set(0, 0.003, -0.85);
     this.anchorGroup.add(label);
   }
 
