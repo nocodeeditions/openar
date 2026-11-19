@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.11.0 — 2026-11-19
+
+Vrai suivi du sol avec le moteur 8th Wall (demande de Rudy) : sur iPhone et sur les Android sans WebXR, la scène tient
+au sol quand on se déplace autour, avec ses comportements (avant : caméra + gyroscope, la scène suivait seulement la
+rotation du téléphone).
+
+- **Moteur** : `@8thwall/engine-binary` 1.0.0 (binaire distribué par Niantic Spatial, licence limitée, gratuite tant
+  que l'appli n'est pas un service payant fondé sur le moteur). Chargé tel quel depuis jsDelivr, version figée, jamais
+  copié ni modifié (`src/viewer/xr8.ts`) : 280 Ko + 1,3 Mo compressés, demandés dès l'affichage du bouton de départ
+  ou de la liste World pour être prêts au toucher. Rien n'est ajouté sur la cible de diffusion.
+- **Choix du mode** (scènes au sol, au mur ou géolocalisées) : Android avec WebXR → WebXR (ARCore, le plus précis,
+  inchangé) ; iPhone et Android sans WebXR → 8th Wall ; si 8th Wall échoue (réseau, caméra ou capteurs refusés,
+  appareil non pris en charge, moteur retiré par Niantic Spatial) → caméra + gyroscope comme avant, avec un message.
+  Ordinateur : vue 3D. Images repères : MindAR, inchangé.
+- **Pose** : « Visez le sol puis touchez l'écran » ; la scène se pose là où l'on touche le sol (échelle
+  « responsive » : téléphone supposé à 1,40 m du sol, objets à peu près à leur taille réelle), tournée vers le
+  visiteur ou, pour une scène géolocalisée, vers la direction choisie (boussole). Scène au mur : 1,5 m devant, à
+  0,90 m du sol. Les comportements, le son et les appuis sur les objets marchent comme dans les autres modes.
+- **iPhone** : le bouton principal lance la version interactive (8th Wall) ; Quick Look (AR d'Apple, sans
+  comportements) reste proposé en second : « Version simple (Quick Look) », sur la page du projet et dans la liste
+  World.
+- **Mention de licence** (exigée par la licence) : en bas de l'écran pendant le suivi, « Suivi du sol : 8th Wall
+  Engine © 2026 Niantic Spatial, Inc. … fourni « en l'état », sans garantie », avec le lien vers la licence.
+- **Vérifié** : en ligne, eslint, tsc (appli et serveur), 16 tests au vert ; lecteur en ligne servi en local, Chrome
+  simulant un Pixel 7 (fausse caméra, capteurs de mouvement simulés) : moteur chargé depuis jsDelivr, suivi démarré,
+  image de la caméra dessinée par 8th Wall, toucher → cube posé au sol avec son ombre, mention affichée ; scène
+  géolocalisée : guidage « à 1,3 km, vers le sud », « Rapprochez-vous », sur place « Vous y êtes » puis pose ;
+  caméra bloquée (navigateur de l'appli) → repli sur le gyroscope. Deux défauts trouvés ainsi et corrigés : le
+  canevas du moteur restait à 300 × 150 (le toucher ne posait rien), et ses erreurs s'affichaient « [object Object] ».
+  **Non vérifié** : vrai iPhone et vrai Android (qualité du suivi, permissions d'iOS, échelle réelle des objets).
+
 ## 0.10.0 — 2026-11-19
 
 Ancrage « Géolocalisation » complet (demande de Rudy) : la scène apparaît à un lieu précis, orientée vers un point
@@ -28,7 +59,7 @@ cardinal.
   1,3 km au nord, panneau « à 1,3 km, vers le sud », téléphone tourné vers l'est → flèche vers la droite ; toucher
   l'écran → « Rapprochez-vous » ; position à 20 m → « Vous y êtes », scène posée, suivi GPS arrêté ; liste World →
   distance puis « vous y êtes » ; « Voir ici quand même » → scène posée loin du lieu. Éditeur en ligne : panneau
-  Géolocalisation, flèche au sol, orientation changée. **Non vrisé** : vrai téléphone dehors (précision du GPS,
+  Géolocalisation, flèche au sol, orientation changée. **Non vérifié** : vrai téléphone dehors (précision du GPS,
   boussole réelle, WebXR) ; inscription agrandie de la vue 3D.
 
 ## 0.9.3 — 2026-11-19
