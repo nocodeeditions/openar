@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { BehaviorEngine } from "../core/engine.ts";
-import { findAsset, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
+import { direction } from "../core/geo.ts";
+import { findAsset, geoHeading, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import { getPref, SCALE_LOCK } from "./prefs.ts";
 import type { Editor, EditorState } from "./state.ts";
@@ -252,15 +253,21 @@ export class Viewport {
     }
   }
 
-  /** Repère de l'ancrage : anneau au sol, mur, image repère ou épingle. */
+  /** Repère de l'ancrage : anneau au sol, mur, image repère ou épingle (avec la flèche d'orientation). */
   private syncAnchor(p: Project, scene: Scene): void {
-    const sig = JSON.stringify([scene.anchor, scene.anchor_image, scene.anchor_size, findAsset(p, scene.anchor_image)?.file]);
+    const sig = JSON.stringify([scene.anchor, scene.anchor_image, scene.anchor_size, findAsset(p, scene.anchor_image)?.file, geoHeading(scene)]);
     if (sig === this.anchorSig) return;
     this.anchorSig = sig;
     for (const c of [...this.anchorGroup.children]) {
       this.anchorGroup.remove(c);
       c.traverse((o) => {
-        if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
+        if (!(o instanceof THREE.Mesh)) return;
+        (o.geometry as THREE.BufferGeometry).dispose();
+        const m: unknown = o.material;
+        if (m instanceof THREE.MeshBasicMaterial) {
+          m.map?.dispose();
+          m.dispose();
+        }
       });
     }
     const image = scene.anchor === "Image" ? findAsset(p, scene.anchor_image) : undefined;
@@ -280,6 +287,7 @@ export class Viewport {
       const pin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 16).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xf4f4f6 }));
       pin.position.y = 0.06;
       this.anchorGroup.add(pin);
+      this.addHeadingArrow(direction(geoHeading(scene)).name);
     } else if (scene.anchor === "Image") {
       // L'image repère est posée au sol, à sa taille imprimée ; son haut est vers le fond (-Z).
       const w = scene.anchor_size;
@@ -300,6 +308,42 @@ export class Viewport {
         });
       }
     }
+  }
+
+  /**
+   * Scène géolocalisée : flèche au sol vers le fond de la vue (-Z) et la direction choisie (« Vers le nord »). Sur
+   * place, la scène est tournée pour que cette flèche regarde vraiment dans cette direction.
+   */
+  private addHeadingArrow(name: string): void {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.62);
+    shape.lineTo(0.08, 0.47);
+    shape.lineTo(0.025, 0.47);
+    shape.lineTo(0.025, 0.2);
+    shape.lineTo(-0.025, 0.2);
+    shape.lineTo(-0.025, 0.47);
+    shape.lineTo(-0.08, 0.47);
+    shape.closePath();
+    // Le plan XY de la forme couché au sol : (x, y) devient (x, 0, -y), la pointe vers le fond.
+    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+    arrow.position.y = 0.003;
+    this.anchorGroup.add(arrow);
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 96;
+    const g = c.getContext("2d");
+    if (g) {
+      g.font = '600 52px -apple-system, "Segoe UI", Roboto, sans-serif';
+      g.fillStyle = "#ffb547";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(`Vers le ${name}`, 256, 48);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.1125).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    label.position.set(0, 0.003, -0.72);
+    this.anchorGroup.add(label);
   }
 
   private syncGizmo(st: EditorState, scene: Scene): void {

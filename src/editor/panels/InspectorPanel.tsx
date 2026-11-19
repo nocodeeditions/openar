@@ -1,9 +1,10 @@
 // Panneau « Propriétés » : la scène (ancrage) ou l'objet sélectionné (position, rotation, taille, couleur).
 
-import { ArrowDownToLine, Copy, ImageUp, Lock, LockOpen, Trash, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Copy, ImageUp, LocateFixed, Lock, LockOpen, MapPin, Trash, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { assetLabel } from "../../core/asset-label.ts";
-import { ANCHOR_LABEL, ANCHORS, findAsset, isAnimatable, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
+import { DIRECTIONS, direction, formatDistance } from "../../core/geo.ts";
+import { ANCHOR_LABEL, ANCHORS, findAsset, geoHeading, geoRadius, isAnimatable, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
 import { SCALE_LOCK, usePref } from "../prefs.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
@@ -52,14 +53,7 @@ function SceneInspector({ ed }: { ed: Editor }) {
         </div>
       </Field>
       {scene.anchor === "Image" ? <ImageAnchor ed={ed} /> : null}
-      {scene.anchor === "Geo" ? (
-        <Field label="Position (latitude, longitude)" hint="Enregistrée ; la page publiée place encore la scène comme sur une surface.">
-          <div className="row">
-            <NumberInput value={scene.geo[0]} step={0.0001} digits={6} min={-90} max={90} onChange={(v) => ed.update((_p, s) => void (s.geo = [v, s.geo[1]]), "geo")} />
-            <NumberInput value={scene.geo[1]} step={0.0001} digits={6} min={-180} max={180} onChange={(v) => ed.update((_p, s) => void (s.geo = [s.geo[0], v]), "geo")} />
-          </div>
-        </Field>
-      ) : null}
+      {scene.anchor === "Geo" ? <GeoAnchor ed={ed} /> : null}
       <h3 className="section-title">Projet</h3>
       <Field label="Nom du projet">
         <TextInput value={st.project.name} maxLength={60} onChange={(v) => ed.update((p) => void (p.name = v || p.name))} />
@@ -68,6 +62,69 @@ function SceneInspector({ ed }: { ed: Editor }) {
         {nodeCount} objet(s) · {behCount} comportement(s) · {st.project.scenes.length} scène(s) · {st.project.assets.length} fichier(s)
       </p>
       <p className="muted small">Sélectionnez un objet dans la vue pour modifier ses propriétés et ses comportements.</p>
+    </>
+  );
+}
+
+const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
+
+/** Ancrage géolocalisé : le lieu (position de l'appareil ou coordonnées), le rayon d'apparition, l'orientation. */
+function GeoAnchor({ ed }: { ed: Editor }) {
+  useEditor(ed);
+  const scene = ed.scene;
+  const [msg, setMsg] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [lat, lng] = scene.geo;
+  const radius = geoRadius(scene);
+  const heading = direction(geoHeading(scene));
+
+  const here = () => {
+    if (!("geolocation" in navigator)) {
+      setMsg("Ce navigateur ne donne pas sa position : saisissez les coordonnées.");
+      return;
+    }
+    setLocating(true);
+    setMsg("Recherche de la position…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        ed.update((_p, s) => void (s.geo = [round6(pos.coords.latitude), round6(pos.coords.longitude)]));
+        setMsg(`Position enregistrée, à ${formatDistance(pos.coords.accuracy)} près. Sur place avec un téléphone, c'est le plus précis.`);
+      },
+      (err) => {
+        setLocating(false);
+        setMsg(err.code === err.PERMISSION_DENIED ? "Localisation refusée : autorisez-la pour ce site, ou saisissez les coordonnées." : "Position introuvable : réessayez (dehors, c'est plus précis), ou saisissez les coordonnées.");
+      },
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
+    );
+  };
+
+  return (
+    <>
+      <Field label="Lieu (latitude, longitude)" hint="Là où la scène apparaît. Copiez les coordonnées d'une carte, ou prenez la position de cet appareil.">
+        <div className="row">
+          <NumberInput value={lat} step={0.0001} digits={6} min={-90} max={90} onChange={(v) => ed.update((_p, s) => void (s.geo = [v, s.geo[1]]), "geo")} />
+          <NumberInput value={lng} step={0.0001} digits={6} min={-180} max={180} onChange={(v) => ed.update((_p, s) => void (s.geo = [s.geo[0], v]), "geo")} />
+        </div>
+      </Field>
+      <div className="row row--wrap">
+        <button type="button" className="btn btn--ghost" disabled={locating} onClick={here}>
+          <LocateFixed size={16} /> Utiliser ma position
+        </button>
+        <a className="btn btn--ghost" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`} target="_blank" rel="noreferrer">
+          <MapPin size={16} /> Voir sur la carte
+        </a>
+      </div>
+      {msg ? <p className="muted small">{msg}</p> : null}
+      <Field label="Rayon d'apparition" hint="La scène apparaît quand le visiteur est à moins de cette distance du lieu. Le GPS d'un téléphone se trompe de 5 à 30 m : 30 m est un bon début.">
+        <NumberInput value={radius} step={5} min={5} max={1000} digits={0} unit="m" onChange={(v) => ed.update((_p, s) => void (s.geo_radius = v), "geo_radius")} />
+      </Field>
+      <Field label="Orientation" hint="Le fond de la vue 3D (la flèche au sol) regardera dans cette direction : placez devant ce que le visiteur doit voir en premier.">
+        <Select value={heading.deg} options={DIRECTIONS.map((d) => ({ value: d.deg, label: `Vers le ${d.name}` }))} onChange={(v) => ed.update((_p, s) => void (s.geo_heading = v))} />
+      </Field>
+      <p className="muted small">
+        Sur place, le visiteur voit la distance et la direction du lieu ; à moins de {radius} m, il touche l'écran et la scène se pose devant lui, orientée avec la boussole du téléphone.
+      </p>
     </>
   );
 }
