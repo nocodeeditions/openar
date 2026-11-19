@@ -15,6 +15,9 @@ export const FIT_SIZE = 0.3;
 /** Longueur maximale du nom de l'auteur. */
 export const AUTHOR_MAX = 80;
 
+/** Rayon d'apparition par défaut d'une scène géolocalisée, en mètres. */
+export const GEO_RADIUS = 30;
+
 export type Vec3 = [number, number, number];
 export type Rgb = [number, number, number];
 
@@ -269,6 +272,10 @@ export interface Scene {
   anchor_size: number;
   /** Ancrage géolocalisé : latitude, longitude. */
   geo: [number, number];
+  /** Ancrage géolocalisé : rayon (m) autour du lieu dans lequel la scène apparaît (absent : GEO_RADIUS). */
+  geo_radius?: number;
+  /** Ancrage géolocalisé : direction (degrés depuis le nord) vers laquelle regarde le fond de la scène (axe -Z). */
+  geo_heading?: number;
   nodes: SceneNode[];
   behaviors: Behavior[];
 }
@@ -396,6 +403,11 @@ export function findAsset(p: Project, id: number): Asset | undefined {
   return p.assets.find((a) => a.id === id);
 }
 
+/** Rayon d'apparition d'une scène géolocalisée, en mètres. */
+export const geoRadius = (s: Scene): number => s.geo_radius ?? GEO_RADIUS;
+/** Direction (degrés depuis le nord) vers laquelle regarde le fond d'une scène géolocalisée. */
+export const geoHeading = (s: Scene): number => s.geo_heading ?? 0;
+
 export function nodeAssetId(k: NodeKind): number | null {
   if ("Model" in k) return k.Model.asset;
   if ("Image" in k) return k.Image.asset;
@@ -517,7 +529,7 @@ function parseBehavior(v: unknown): Behavior | null {
 function parseScene(v: unknown): Scene | null {
   if (!isObj(v)) return null;
   const geo = arr(v.geo);
-  return {
+  const s: Scene = {
     id: num(v.id, 0),
     name: str(v.name, "Scène"),
     anchor: oneOf(v.anchor, ANCHORS, "Horizontal"),
@@ -527,6 +539,9 @@ function parseScene(v: unknown): Scene | null {
     nodes: arr(v.nodes).map(parseNode).filter((n): n is SceneNode => n !== null),
     behaviors: arr(v.behaviors).map(parseBehavior).filter((b): b is Behavior => b !== null),
   };
+  if (typeof v.geo_radius === "number" && Number.isFinite(v.geo_radius)) s.geo_radius = Math.min(1000, Math.max(5, v.geo_radius));
+  if (typeof v.geo_heading === "number" && Number.isFinite(v.geo_heading)) s.geo_heading = ((v.geo_heading % 360) + 360) % 360;
+  return s;
 }
 
 function parseAsset(v: unknown): Asset | null {
