@@ -558,5 +558,5 @@ Première version : réécriture complète en TypeScript du prototype Rust/egui 
   + lecture d'un projet Studio AR.
 - **Vérifié** (Chrome, Playwright) : création, formes, import GLB/PNG/WAV, comportements, annuler/rétablir,
   enregistrement auto, réouverture, aperçu, export .zip, page exportée servie en HTTP (vue 3D), rechargement hors
-  ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sous-dossier de sélection non automatisable),
+  ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sélecteur de dossier non automatisable),
   WebXR et caméra sur téléphone réel.
