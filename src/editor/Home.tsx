@@ -1,17 +1,15 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
 // dupliquer, supprimer),
-// nouveau projet (dossier local ou navigateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
+// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
 // de l'appli et ses nouveautés.
 
-import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
+import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { targetLabel, targetProblem } from "../export/target.ts";
 import {
-  canUseBrowserStorage,
   canUseFolders,
-  createInBrowser,
   createInFolder,
   deleteRecent,
   duplicateRecent,
@@ -226,7 +224,6 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     }
   };
 
-  const supported = canUseFolders || canUseBrowserStorage;
   return (
     <div className="home">
       <header className="home__head">
@@ -255,11 +252,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         ) : null}
       </header>
 
-      {!supported ? <p className="status status--error">Ce navigateur ne permet pas d'enregistrer des projets. Utilisez Chrome, Edge ou Safari récent.</p> : null}
-      {!canUseFolders && supported ? (
-        <p className="status status--info">
-          <Info size={16} /> Ce navigateur garde les projets dans son stockage interne. Pour travailler directement dans un dossier de votre ordinateur (médias locaux), utilisez Chrome ou Edge.
-        </p>
+      {!canUseFolders ? (
+        <p className="status status--error">Ce navigateur ne permet pas d'enregistrer un projet dans un dossier de l'ordinateur. Utilisez Chrome ou Edge sur ordinateur.</p>
       ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
       {busy ? (
@@ -269,10 +263,10 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       ) : null}
 
       <div className="home__actions">
-        <button type="button" className="card-btn card-btn--primary" disabled={!supported} onClick={() => setCreating(true)}>
+        <button type="button" className="card-btn card-btn--primary" disabled={!canUseFolders} onClick={() => setCreating(true)}>
           <FolderPlus size={28} />
           <strong>Nouveau projet</strong>
-          <span>{canUseFolders ? "Dans un dossier de votre ordinateur" : "Dans ce navigateur"}</span>
+          <span>Dans un dossier de votre ordinateur</span>
         </button>
         {canUseFolders ? (
           <button type="button" className="card-btn" onClick={() => void attempt(openFolder)}>
@@ -363,36 +357,20 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <input className="input" value={author} maxLength={80} autoComplete="name" onChange={(e) => setAuthor(e.target.value)} />
         </Field>
         <div className="stack">
-          {canUseFolders ? (
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={!name.trim()}
-              onClick={() => {
-                setCreating(false);
-                rememberAuthor(author.trim());
-                void attempt(() => createInFolder(name.trim(), author.trim()));
-              }}
-            >
-              <FolderPlus size={18} /> Choisir le dossier du projet…
-            </button>
-          ) : null}
-          {canUseBrowserStorage ? (
-            <button
-              type="button"
-              className={`btn ${canUseFolders ? "btn--ghost" : "btn--primary"}`}
-              disabled={!name.trim()}
-              onClick={() => {
-                setCreating(false);
-                rememberAuthor(author.trim());
-                void attempt(() => createInBrowser(name.trim(), author.trim()));
-              }}
-            >
-              <HardDrive size={18} /> Créer dans ce navigateur
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!name.trim()}
+            onClick={() => {
+              setCreating(false);
+              rememberAuthor(author.trim());
+              void attempt(() => createInFolder(name.trim(), author.trim()));
+            }}
+          >
+            <FolderPlus size={18} /> Choisir le dossier du projet…
+          </button>
         </div>
-        <p className="muted small">{canUseFolders ? "Choisissez un dossier vide : le projet (project.json) et ses médias (assets/) y seront enregistrés, lisibles sans connexion." : "Le projet reste sur cet appareil, dans le stockage du navigateur."}</p>
+        <p className="muted small">Choisissez un dossier vide : le projet (project.json) et ses médias (assets/) y seront enregistrés, lisibles sans connexion.</p>
       </Modal>
 
       <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet">

@@ -1,8 +1,9 @@
 // Couche fichiers : tout accès disque de l'appli passe par ProjectStore.
 // - "folder"  : un vrai dossier choisi par l'utilisateur (File System Access, Chrome/Edge), lu et écrit
 //               directement, sans serveur. Les médias restent sur le disque.
-// - "browser" : stockage privé du navigateur (OPFS), pour Safari/Firefox ou sans dossier.
-// Une version Tauri n'aura qu'à fournir une autre implémentation de ProjectStore.
+// - "browser" : stockage privé du navigateur (OPFS). On n'y crée plus de projet (l'appli deviendra un logiciel à
+//               installer, qui travaille dans des dossiers) ; ceux qui existent s'ouvrent, se dupliquent et se suppriment.
+// Le logiciel (Electron ou Tauri) n'aura qu'à fournir une autre implémentation de ProjectStore.
 
 import { del, get, set } from "idb-keyval";
 import { cleanAuthor, newProject, parseProject, type Project } from "../core/model.ts";
@@ -143,7 +144,6 @@ export async function renameRecent(key: string, name: string, author?: string): 
 // ---------- capacités du navigateur ----------
 
 export const canUseFolders = typeof window !== "undefined" && "showDirectoryPicker" in window;
-export const canUseBrowserStorage = typeof navigator !== "undefined" && typeof navigator.storage?.getDirectory === "function";
 
 async function ensurePermission(dir: FileSystemDirectoryHandle): Promise<boolean> {
   const opts = { mode: "readwrite" } as const;
@@ -206,17 +206,6 @@ export async function createInFolder(name: string, author = ""): Promise<{ store
   const project = newProject(name, "Horizontal", author);
   await store.writeProject(project);
   await remember({ key: store.key, kind: "folder", name, author: project.author, handle: dir, opened: Date.now() });
-  return { store, project };
-}
-
-export async function createInBrowser(name: string, author = ""): Promise<{ store: ProjectStore; project: Project }> {
-  const id = crypto.randomUUID();
-  const dir = await (await opfsProjects()).getDirectoryHandle(id, { create: true });
-  const store = new DirStore(`browser:${id}`, "browser", name, dir);
-  const project = newProject(name, "Horizontal", author);
-  await store.writeProject(project);
-  await remember({ key: store.key, kind: "browser", name, author: project.author, handle: id, opened: Date.now() });
-  void persistStorage();
   return { store, project };
 }
 
