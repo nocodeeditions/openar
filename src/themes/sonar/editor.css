@@ -99,8 +99,9 @@
 :root[data-template="sonar"] .home .list__label {
   font-size: 14px;
 }
-:root[data-template="sonar"] .home .list__meta {
-  font-size: 13px;
+:root[data-template="sonar"] .home .list__meta,
+:root[data-template="sonar"] .home .pub-switch {
+  font-size: 14px;
 }
 
 /* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
@@ -127,9 +128,14 @@
 }
 .home__brand p {
   color: var(--text);
-  font-size: clamp(15px, 1.4vw, 18px);
+  font-size: 15px;
   line-height: 1.5;
   white-space: pre-line;
+}
+@media (max-width: 860px) {
+  .home__brand p {
+    font-size: 12px;
+  }
 }
 .brand-footer {
   display: flex;

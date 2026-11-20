@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.2 — 2026-11-20
+
+- **Accueil Sonar** (demande de Rudy) : accroche à 15 px (12 px sur téléphone et tablette, 860 px et moins) ; dans les
+  projets récents, auteur, dossier, date et « Non publié » passent à 14 px.
+
 ## 0.13.1 — 2026-11-20
 
 Retouches de Sonar demandées par Rudy.
