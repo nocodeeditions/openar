@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.2 — 2026-11-20
+
+- **Barre du haut de l'éditeur Sonar** (demande de Rudy) : l'œil de l'icône fait maintenant 32 px de haut, comme le
+  bouton « Modifier » (l'image est agrandie, sa marge rognée) ; nom du projet à 15 px au lieu de 13.
+
 ## 0.14.1 — 2026-11-20
 
 - **Éditeur Sonar** (signalé par Rudy) : les onglets « Contenu / Calques » débordaient du panneau de gauche quand il est

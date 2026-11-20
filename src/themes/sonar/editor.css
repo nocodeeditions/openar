@@ -59,7 +59,8 @@
   color: var(--text);
 }
 
-/* Barre du haut : l'icône de Sonar à la place du nom de l'appli. */
+/* Barre du haut : l'icône de Sonar à la place du nom de l'appli. L'œil occupe 99,93 des 133,23 unités du fichier : l'image
+   est agrandie pour que l'œil fasse 32 px de haut, comme le bouton « Modifier » (la marge noire est rognée). */
 :root[data-template="sonar"] .brand {
   display: inline-block;
   width: 32px;
@@ -67,7 +68,11 @@
   flex: none;
   overflow: hidden;
   color: transparent;
-  background: url("/sonar/icon.svg") center / contain no-repeat;
+  background: url("/sonar/icon.svg") center / calc(32px * 133.23 / 99.93) auto no-repeat;
+}
+/* Nom du projet ouvert, à côté de l'icône. */
+:root[data-template="sonar"] .topbar__name {
+  font-size: 15px;
 }
 /* Téléphone et tablette : masqué comme le nom de l'appli du template AR (la barre déborderait). */
 @media (max-width: 860px) {
