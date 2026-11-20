@@ -3,6 +3,7 @@
 // `tracking` (suivi d'image MindAR, 2 Mo, copiés seulement si une scène est ancrée sur une image).
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
+import { sonarFiles } from "./vite.sonar.ts";
 
 function runtimeManifest(): Plugin {
   return {
@@ -23,7 +24,8 @@ export default defineConfig({
   root: "src/viewer",
   base: "./",
   publicDir: false,
-  plugins: [runtimeManifest()],
+  // sonar.css et sa police : chargées par la page seulement si elle est en Sonar (listées dans files.json, donc exportées).
+  plugins: [runtimeManifest(), sonarFiles({ dir: "", css: "sonar.css", font: "sonar-jost.woff2", icons: false })],
   // MindAR (tfjs) importe node-fetch dans une branche réservée à Node.
   resolve: { alias: { "node-fetch": fileURLToPath(new URL("./src/vendor/node-stub.ts", import.meta.url)) } },
   build: {

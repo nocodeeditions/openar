@@ -1,0 +1,95 @@
+// Templates : un seul éditeur et un seul lecteur, plusieurs habillages (nom, logo, couleurs, polices, pied de page).
+// Le template vient de l'adresse : sonar.nocode-editions.com (tout nom commençant par « sonar. ») donne Sonar. Sur une
+// autre adresse, « ?template=sonar » (ou « ?template=ar ») le choisit et ce navigateur s'en souvient : de quoi essayer
+// un template avant que son adresse existe. Le serveur fait le même choix pour le manifeste et les icônes
+// (server/main.ts). Les pages publiées gardent le template de l'éditeur qui les a créées (`templateHtml`).
+// Couleurs et formes : src/themes/<id>/editor.css ; fichiers (logo, icônes, polices) : public/<id>/.
+
+export type TemplateId = "ar" | "sonar";
+
+export interface Template {
+  id: TemplateId;
+  /** Nom de l'appli (onglet, écran d'accueil du téléphone). */
+  name: string;
+  tagline: string;
+  /** Couleur de la barre du navigateur. */
+  themeColor: string;
+  /** Dossier des fichiers du template sous public/ (logo, icônes, fonts.css) ; null : ceux de l'appli. */
+  dir: string | null;
+  /** Logo complet de l'accueil (dans `dir`) et son texte. */
+  logo: { file: string; alt: string } | null;
+  /** Pied de page de l'accueil : logo de l'éditeur du template, lien, mention. */
+  footer: { href: string; logo: string; alt: string; text: string } | null;
+  /** Vue 3D de l'éditeur : fond et quadrillage (carreaux de 25 cm, puis mètres ; trait central, autres traits). */
+  viewport: { clear: number; cells: readonly [number, number]; meters: readonly [number, number] };
+}
+
+export const TEMPLATES: Record<TemplateId, Template> = {
+  ar: {
+    id: "ar",
+    name: "AR",
+    tagline: "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
+    themeColor: "#17181b",
+    dir: null,
+    logo: null,
+    footer: null,
+    viewport: { clear: 0x2a2c31, cells: [0x3e4047, 0x3a3c42], meters: [0x6a6e78, 0x555861] },
+  },
+  sonar: {
+    id: "sonar",
+    name: "Sonar",
+    tagline: "La réalité augmentée à portée de main.",
+    themeColor: "#000000",
+    dir: "sonar/",
+    logo: { file: "logo.svg", alt: "Sonar — no code • just flow" },
+    footer: { href: "https://nocode-editions.com", logo: "nocode.svg", alt: "No Code", text: "Studio d'édition et de création numérique" },
+    viewport: { clear: 0x000000, cells: [0x262626, 0x1f1f1f], meters: [0x555555, 0x3d3d3d] },
+  },
+};
+
+const STORE = "ar:template";
+const isId = (v: unknown): v is TemplateId => v === "ar" || v === "sonar";
+
+/** Template imposé par une adresse (« sonar.… » : Sonar) ; null si l'adresse laisse le choix. */
+export function templateOfHost(host: string): TemplateId | null {
+  return /^sonar\./i.test(host) ? "sonar" : null;
+}
+
+function detect(): TemplateId {
+  if (typeof location === "undefined") return "ar";
+  const fromHost = templateOfHost(location.hostname);
+  if (fromHost) return fromHost;
+  const asked = new URLSearchParams(location.search).get("template");
+  try {
+    if (isId(asked)) localStorage.setItem(STORE, asked);
+    const saved = localStorage.getItem(STORE);
+    if (isId(saved)) return saved;
+  } catch {
+    // stockage indisponible : seul le paramètre de l'adresse compte
+  }
+  return isId(asked) ? asked : "ar";
+}
+
+export const TEMPLATE: Template = TEMPLATES[detect()];
+
+/** Fichier du template (public/<dir>/), relatif à la page de l'éditeur. */
+export const templateFile = (name: string, t: Template = TEMPLATE): string => `./${t.dir ?? ""}${name}`;
+
+/** Habille la page de l'éditeur : attribut lu par les styles, titre, couleur du navigateur, icônes, polices. */
+export function applyTemplate(t: Template = TEMPLATE): void {
+  document.documentElement.dataset.template = t.id;
+  document.title = t.name;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.themeColor);
+  if (!t.dir) return;
+  document.querySelector('link[rel="icon"]')?.setAttribute("href", templateFile("icon.svg", t));
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", templateFile("icon-192.png", t));
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = templateFile("fonts.css", t);
+  document.head.append(css);
+}
+
+/** Page du lecteur (index.html du lecteur) aux couleurs du template : attribut lu par src/viewer/index.html. */
+export function templateHtml(html: string, t: Template = TEMPLATE): string {
+  return t.id === "ar" ? html : html.replace(/<html\b/, `<html data-template="${t.id}"`);
+}

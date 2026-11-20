@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { sonarFiles } from "./vite.sonar.ts";
 
 // ---------- icônes PNG (192 et 512) dessinées à la construction, d'après public/icon.svg ----------
 // Pas de fichier binaire dans le dépôt : changer une couleur ici change toutes les icônes.
@@ -130,6 +131,8 @@ export default defineConfig({
   plugins: [
     react(),
     iconPngs(),
+    // Template Sonar : polices et icônes PNG dans dist/sonar/ (le reste de public/sonar/ est copié tel quel).
+    sonarFiles({ dir: "sonar/", css: "fonts.css", font: "jost.woff2", icons: true }),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["icon.svg", "runtime/**/*"],
