@@ -225,7 +225,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
         const rel = safeRel(n);
         const data = entries[n];
         if (!rel || !data) return json(res, 400, { error: `Nom de fichier refusé : ${n}` });
-        files.push({ path: dir ? `${dir}/${rel}` : rel, data });
+        files.push({ path: rel ? `${dir ? `${dir}/` : ""}${rel}` : dir, data });
       }
       // FTP : une seule connexion, un fichier à la fois. S3 : quatre envois en parallèle.
       const lanes = isFtp(client) ? 1 : 4;
@@ -314,11 +314,12 @@ async function createTest(req: http.IncomingMessage, res: http.ServerResponse): 
   json(res, 201, { code, path: `test/${code}/`, expiresAt: meta.expiresAt });
 }
 
-/** Page du lecteur (runtime/index.html) avec le titre donné. */
-async function servePlayer(res: http.ServerResponse, title: string): Promise<void> {
+/** Page du lecteur (runtime/index.html) avec le titre donné, aux couleurs du template de l'adresse. */
+async function servePlayer(res: http.ServerResponse, title: string, sonar: boolean): Promise<void> {
   const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
   if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
-  send(res, 200, html.replaceAll("Expérience AR", escHtml(title)), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+  const out = html.replaceAll("Expérience AR", escHtml(title));
+  send(res, 200, sonar ? out.replace(/<html\b/, '<html data-template="sonar"') : out, "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -334,7 +335,7 @@ async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, co
     return;
   }
   const file = rest.replace(/^\//, "");
-  if (file === "" || file === "index.html") return servePlayer(res, meta.name);
+  if (file === "" || file === "index.html") return servePlayer(res, meta.name, isSonar(req));
   if (testEntry(file)) {
     const target = inside(path.join(TESTS, code), file);
     const type = TARGET_TYPES[ext(file)];
@@ -366,10 +367,43 @@ async function cleanup(): Promise<void> {
   if (removed) console.log(`nettoyage : ${removed} test(s) expiré(s) supprimé(s)`);
 }
 
+// ---------- templates ----------
+// Même règle que src/theme.ts : une adresse « sonar.… » (sonar.nocode-editions.com) sert le template Sonar. Le
+// navigateur reçoit alors le manifeste, les icônes et la page d'accueil de Sonar (dist/sonar/), même hors ligne : le
+// service worker les a mis en cache depuis cette adresse.
+
+const isSonar = (req: http.IncomingMessage): boolean => /^sonar\./i.test(req.headers.host ?? "");
+
+/** Fichiers de l'éditeur remplacés par ceux du template Sonar. */
+const SONAR_FILES: Record<string, string> = {
+  "manifest.webmanifest": "sonar/manifest.webmanifest",
+  "icon.svg": "sonar/icon.svg",
+  "icon-192.png": "sonar/icon-192.png",
+  "icon-512.png": "sonar/icon-512.png",
+};
+
+/** Page de l'éditeur aux couleurs de Sonar (titre, couleur du navigateur, description, icônes). */
+function sonarPage(html: string): string {
+  return html
+    .replace(/<html\b/, '<html data-template="sonar"')
+    .replace(/<title>[^<]*<\/title>/, "<title>Sonar</title>")
+    .replace(/(<meta name="theme-color" content=")[^"]*/, "$1#000000")
+    .replace(/(<meta name="description" content=")[^"]*/, "$1La réalité augmentée à portée de main.")
+    .replace('href="./icon.svg"', 'href="./sonar/icon.svg"')
+    .replace('href="./icon-192.png"', 'href="./sonar/icon-192.png"');
+}
+
 // ---------- éditeur ----------
 
 async function serveEditor(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
-  const rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1));
+  let rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1));
+  if (isSonar(req)) {
+    if (rel === "index.html") {
+      const html = await fs.readFile(path.join(ROOT, "index.html"), "utf8").catch(() => null);
+      if (html) return send(res, 200, sonarPage(html), "text/html; charset=utf-8", { "cache-control": "no-cache" });
+    }
+    rel = SONAR_FILES[rel] ?? rel;
+  }
   const target = inside(ROOT, rel);
   const type = STATIC_TYPES[ext(rel)] ?? "application/octet-stream";
   // Le service worker et la page doivent toujours être relus ; les fichiers à empreinte sont immuables.
@@ -386,7 +420,7 @@ const server = http.createServer((req, res) => {
     if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY });
     if (p === "/api/target" && req.method === "POST") return relay(req, res, url);
     if (p === "/api/tests" && req.method === "POST") return createTest(req, res);
-    if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la publication passe par la diffusion réglée dans l'éditeur." });
+    if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la diffusion passe maintenant par la cible réglée dans l'éditeur (S3 ou FTP)." });
     const t = /^\/test\/([^/]+)(\/.*)?$/.exec(p);
     if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
     if (read) return serveEditor(req, res, p);

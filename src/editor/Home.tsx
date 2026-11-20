@@ -1,10 +1,11 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
-// dupliquer, supprimer), nouveau projet (nom et auteur ; dossier local ou navigateur), ouvrir un dossier, réglages de
-// diffusion ; en pied de page, la version de l'appli et ses nouveautés.
+// dupliquer, supprimer),
+// nouveau projet (dossier local ou navigateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
+// de l'appli et ses nouveautés.
 
 import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Info, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AUTHOR_MAX, type Project } from "../core/model.ts";
+import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { targetLabel, targetProblem } from "../export/target.ts";
 import {
@@ -22,6 +23,7 @@ import {
   type ProjectStore,
   type RecentProject,
 } from "../storage/store.ts";
+import { TEMPLATE, templateFile } from "../theme.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { Editor } from "./state.ts";
@@ -228,13 +230,24 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   return (
     <div className="home">
       <header className="home__head">
-        <span className="home__logo" aria-hidden>
-          <img src="./icon.svg" alt="" width={44} height={44} />
-        </span>
-        <div>
-          <h1>AR</h1>
-          <p className="muted">Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.</p>
-        </div>
+        {TEMPLATE.logo ? (
+          <div className="home__brand">
+            <h1>
+              <img src={templateFile(TEMPLATE.logo.file)} alt={TEMPLATE.logo.alt} />
+            </h1>
+            <p className="muted">{TEMPLATE.tagline}</p>
+          </div>
+        ) : (
+          <>
+            <span className="home__logo" aria-hidden>
+              <img src={templateFile("icon.svg")} alt="" width={44} height={44} />
+            </span>
+            <div>
+              <h1>{TEMPLATE.name}</h1>
+              <p className="muted">{TEMPLATE.tagline}</p>
+            </div>
+          </>
+        )}
         {!online ? (
           <span className="pill">
             <WifiOff size={14} /> Hors ligne
@@ -333,6 +346,12 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       </ul>
 
       <VersionFooter />
+      {TEMPLATE.footer ? (
+        <a className="brand-footer" href={TEMPLATE.footer.href} target="_blank" rel="noopener">
+          <img src={templateFile(TEMPLATE.footer.logo)} alt={TEMPLATE.footer.alt} />
+          <span>{TEMPLATE.footer.text}</span>
+        </a>
+      ) : null}
 
       <TargetDialog open={settings} onClose={() => setSettings(false)} />
 
@@ -341,7 +360,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
         <Field label="Auteur" hint="Facultatif : votre nom, ou celui de l'élève. Modifiable ensuite depuis l'accueil.">
-          <input className="input" value={author} maxLength={AUTHOR_MAX} autoComplete="name" onChange={(e) => setAuthor(e.target.value)} />
+          <input className="input" value={author} maxLength={80} autoComplete="name" onChange={(e) => setAuthor(e.target.value)} />
         </Field>
         <div className="stack">
           {canUseFolders ? (
@@ -389,11 +408,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             }}
           />
         </Field>
-        <Field label="Auteur" hint="Laisser vide pour un projet sans auteur.">
+        <Field label="Auteur">
           <input
             className="input"
             value={newAuthor}
-            maxLength={AUTHOR_MAX}
+            maxLength={80}
             onChange={(e) => setNewAuthor(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") void rename();
