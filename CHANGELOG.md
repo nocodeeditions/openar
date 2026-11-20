@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.5 — 2026-11-20
+
+- **Logo de l'accueil Sonar** (demande de Rudy) : 300 px de large (80 % de l'écran au plus sur téléphone), proportions
+  gardées.
+
 ## 0.13.4 — 2026-11-20
 
 - **Logo de l'accueil Sonar** (demande de Rudy) : 325 px de large (80 % de l'écran au plus sur téléphone), proportions
