@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0 — 2026-11-20
+
+Le bloc « Diffusion » de l'accueil devient **Réglages** (demande de Rudy), une fenêtre à trois onglets
+(`src/editor/TargetDialog.tsx`). Le bouton « Réglages » des fenêtres Tester et Publier ouvre la même fenêtre, sur
+l'onglet Publication.
+
+- **Publication** : les réglages d'avant (bucket S3 ou FTP, adresse publique, clé de l'appli, essai de connexion),
+  inchangés.
+- **Templates** : Standard, Sonar et AiR (en préparation), avec le template utilisé. « Utiliser » change de template
+  (retenu par ce navigateur, l'appli se recharge) ; impossible sur une adresse qui impose son template (sonar.…).
+  L'accès à chaque template sera décidé plus tard.
+- **Plugins** : la place des extensions pour le futur logiciel open source ; aucun plugin pour l'instant.
+- Accueil : bloc « Réglages » (icône réglages), qui rappelle la cible de publication une fois réglée.
+
 ## 0.13.5 — 2026-11-20
 
 - **Logo de l'accueil Sonar** (demande de Rudy) : 300 px de large (80 % de l'écran au plus sur téléphone), proportions
