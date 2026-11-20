@@ -232,7 +232,6 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       <header className="home__head">
         {TEMPLATE.logo ? (
           <div className="home__brand">
-            <img className="home__icon" src={templateFile("icon.svg")} alt="" width={64} height={64} />
             <h1>
               <img src={templateFile(TEMPLATE.logo.file)} alt={TEMPLATE.logo.alt} />
             </h1>

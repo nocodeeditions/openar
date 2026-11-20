@@ -89,7 +89,7 @@
 }
 
 /* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
-/* Icône, logo et accroche centrés en haut de l'accueil. */
+/* Logo et accroche centrés en haut de l'accueil. */
 .home__head:has(.home__brand) {
   flex-direction: column;
   align-items: center;
@@ -109,11 +109,6 @@
   display: block;
   width: min(300px, 72vw);
   height: auto;
-}
-.home__icon {
-  display: block;
-  width: 64px;
-  height: 64px;
 }
 .brand-footer {
   display: flex;
