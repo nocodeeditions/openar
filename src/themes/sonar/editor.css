@@ -123,7 +123,7 @@
 }
 .home__brand h1 img {
   display: block;
-  width: min(400px, 80vw);
+  width: min(500px, 80vw);
   height: auto;
 }
 .home__brand p {
