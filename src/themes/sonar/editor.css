@@ -79,7 +79,8 @@
 }
 /* Bouton d'import : capitales moins espacées, pour que « Importer des fichiers… » tienne dans le panneau. */
 :root[data-template="sonar"] .import-row .btn {
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
+  font-size: 10.5px;
 }
 /* Onglets du bas (téléphone) : « Comportements » doit tenir dans un quart de 390 px. */
 :root[data-template="sonar"] .mobile-tabs button {
