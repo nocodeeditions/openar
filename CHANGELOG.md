@@ -10,9 +10,10 @@ premier template : **Sonar**, aux couleurs de No Code éditions (sonar.nocode-ed
   adresse existe. Le serveur fait le même choix pour le manifeste, les icônes et la page (`server/main.ts`).
 - **Sonar, éditeur** (`src/themes/sonar/editor.css`) : noir et blanc de Punchlines inversé (fond noir, vue 3D noire
   avec un quadrillage gris), angles droits, boutons en capitales espacées, Jost pour le texte, Nofutura pour les
-  titres. Accueil : logo « Sonar — no code • just flow », accroche « La réalité augmentée à portée de main. », pied de
-  page NO CODE avec lien vers nocode-editions.com ; barre du haut : le mot SONAR. Appli installée : nom « Sonar », icône
-  de Rudy en blanc sur noir, avec sa marge.
+  titres. Accueil centré : icône, logo « Sonar — no code • just flow » (l'œil de l'icône dans le O, fichier de Rudy)
+  et même accroche que le template AR (« Créez des expériences de réalité augmentée et publiez-les sur votre propre
+  hébergement. ») ; pied de page NO CODE avec lien vers nocode-editions.com. Éditeur : l'icône dans la barre du haut
+  (ordinateur). Appli installée : nom « Sonar », icône de Rudy en blanc sur noir, avec sa marge.
 - **Pages publiées et exports** : ils gardent le template de l'éditeur qui les a créés. En Sonar : fond noir, titre
   du projet en Nofutura noir sur blanc, bouton blanc à angles droits, pied de page NO CODE. Polices dans `sonar.css`
   à côté du lecteur, chargées seulement par une page en Sonar (`<meta name="ar-root">` donne le chemin).
@@ -557,5 +558,5 @@ Première version : réécriture complète en TypeScript du prototype Rust/egui 
   + lecture d'un projet Studio AR.
 - **Vérifié** (Chrome, Playwright) : création, formes, import GLB/PNG/WAV, comportements, annuler/rétablir,
   enregistrement auto, réouverture, aperçu, export .zip, page exportée servie en HTTP (vue 3D), rechargement hors
-  ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sélecteur de dossier non automatisable),
+  ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sous-dossier de sélection non automatisable),
   WebXR et caméra sur téléphone réel.
