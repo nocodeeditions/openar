@@ -4,6 +4,8 @@
 
 - **Accueil Sonar** (demande de Rudy) : accroche à 15 px (12 px sur téléphone et tablette, 860 px et moins) ; dans les
   projets récents, auteur, dossier, date et « Non publié » passent à 14 px.
+- **Onglet du navigateur (Sonar)** : titre « SONAR » en capitales ; icône de l'onglet en noir sur fond transparent
+  (`public/sonar/favicon.svg`, l'œil seul) ; l'icône de l'appli installée reste blanche sur carré noir.
 
 ## 0.13.1 — 2026-11-20
 
