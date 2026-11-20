@@ -4,6 +4,7 @@
 
 - **Icône de l'onglet (Sonar)** (demande de Rudy) : l'œil passe en blanc quand le navigateur est en thème sombre, et
   reste noir en thème clair (`public/sonar/favicon.svg`, règle `prefers-color-scheme` dans le fichier).
+- **Logo de l'accueil Sonar** : 400 px de large (80 % de l'écran au plus sur téléphone), proportions gardées.
 
 ## 0.13.2 — 2026-11-20
 
