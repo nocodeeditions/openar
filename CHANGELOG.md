@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.3 — 2026-11-20
+
+- **Icône de l'onglet (Sonar)** (demande de Rudy) : l'œil passe en blanc quand le navigateur est en thème sombre, et
+  reste noir en thème clair (`public/sonar/favicon.svg`, règle `prefers-color-scheme` dans le fichier).
+
 ## 0.13.2 — 2026-11-20
 
 - **Accueil Sonar** (demande de Rudy) : accroche à 15 px (12 px sur téléphone et tablette, 860 px et moins) ; dans les
