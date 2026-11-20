@@ -11,6 +11,7 @@ export interface Template {
   id: TemplateId;
   /** Nom de l'appli (onglet, écran d'accueil du téléphone). */
   name: string;
+  /** Phrase d'accroche de l'accueil (« \n » : retour à la ligne). */
   tagline: string;
   /** Couleur de la barre du navigateur. */
   themeColor: string;
@@ -38,7 +39,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   sonar: {
     id: "sonar",
     name: "Sonar",
-    tagline: "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
+    tagline: "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
     themeColor: "#000000",
     dir: "sonar/",
     logo: { file: "logo.svg", alt: "Sonar — no code • just flow" },

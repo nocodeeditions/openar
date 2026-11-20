@@ -1,7 +1,6 @@
 // Fichiers du template Sonar fabriqués à la construction (le dépôt ne garde aucun fichier binaire) :
-// - polices : Jost (texte, SIL Open Font License 1.1) téléchargée depuis jsDelivr, version et empreinte figées ;
-//   Nofutura (logo et titres, © No Code éditions) décodée de src/themes/sonar/nofutura.woff2.b64 ; une feuille de
-//   style les déclare ;
+// - police : Jost (tout le texte, SIL Open Font License 1.1) téléchargée depuis jsDelivr, version et empreinte
+//   figées ; une feuille de style la déclare. Nofutura n'est que dans le logo (public/sonar/logo.svg, en tracés) ;
 // - icônes PNG 192 et 512 (éditeur) : public/sonar/icon.svg, un tracé blanc sur un carré noir, rastérisé ici.
 // Utilisé par l'éditeur (vite.config.ts : dist/sonar/) et par le lecteur (vite.viewer.config.ts : racine du lecteur).
 
@@ -13,7 +12,6 @@ import type { Plugin } from "vite";
 
 const JOST = "https://cdn.jsdelivr.net/npm/@fontsource-variable/jost@5.3.0/";
 const JOST_FONT = { url: `${JOST}files/jost-latin-wght-normal.woff2`, sha256: "7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9" };
-const NOFUTURA_SHA256 = "c95081fb97bec9946ac5f477ca41b0494c11850fa4089b7fbe3b755edbe85b72";
 const file = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
 
 const sha256 = (b: Uint8Array): string => createHash("sha256").update(b).digest("hex");
@@ -32,12 +30,10 @@ async function download(url: string): Promise<Uint8Array> {
   throw last instanceof Error ? last : new Error(String(last));
 }
 
-function fontsCss(jost: string | null, nofutura: Uint8Array): string {
+function fontsCss(jost: string | null): string {
   return [
-    "/* Polices du template Sonar. Jost : © The Jost Project Authors, SIL Open Font License 1.1 (OFL-Jost.txt).",
-    "   Nofutura : © No Code éditions, réservée aux templates No Code. */",
+    "/* Police du template Sonar. Jost : © The Jost Project Authors, SIL Open Font License 1.1 (OFL-Jost.txt). */",
     jost ? `@font-face{font-family:"Jost";font-style:normal;font-weight:100 900;font-display:swap;src:url("./${jost}") format("woff2")}` : "/* Jost indisponible à la construction : polices de repli. */",
-    `@font-face{font-family:"Nofutura";font-style:normal;font-weight:400;font-display:swap;src:url(data:font/woff2;base64,${Buffer.from(nofutura).toString("base64")}) format("woff2")}`,
     "",
   ].join("\n");
 }
@@ -255,8 +251,6 @@ export function sonarFiles(o: SonarFilesOptions): Plugin {
     name: "ar-sonar-files",
     apply: "build",
     async buildStart() {
-      const nofutura = Buffer.from(readFileSync(file("./src/themes/sonar/nofutura.woff2.b64"), "utf8").replace(/\s+/g, ""), "base64");
-      if (sha256(nofutura) !== NOFUTURA_SHA256) this.error("Sonar : la police Nofutura (src/themes/sonar/nofutura.woff2.b64) est altérée.");
       let jost: string | null = null;
       try {
         const font = await download(JOST_FONT.url);
@@ -268,7 +262,7 @@ export function sonarFiles(o: SonarFilesOptions): Plugin {
         // Sans réseau, le template garde ses polices de repli (Futura, Century Gothic) : pas de quoi bloquer la version.
         this.warn(`Sonar : Jost non téléchargée (${e instanceof Error ? e.message : String(e)})`);
       }
-      this.emitFile({ type: "asset", fileName: o.dir + o.css, source: fontsCss(jost, nofutura) });
+      this.emitFile({ type: "asset", fileName: o.dir + o.css, source: fontsCss(jost) });
       if (!o.icons) return;
       const svg = readFileSync(file("./public/sonar/icon.svg"), "utf8");
       for (const size of [192, 512]) this.emitFile({ type: "asset", fileName: `${o.dir}icon-${size}.png`, source: iconPng(svg, size) });

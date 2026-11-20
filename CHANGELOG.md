@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.1 — 2026-11-20
+
+Retouches de Sonar demandées par Rudy.
+
+- **Polices** : Nofutura n'est plus que dans le logo (dessiné en tracés dans `public/sonar/logo.svg`) ; les titres
+  de l'éditeur (fenêtres, « Projets récents ») et du lecteur (titre du projet, liste World) passent en Jost. La police
+  Nofutura n'est plus livrée (`src/themes/sonar/nofutura.woff2.b64` retiré, `vite.sonar.ts` ne la décode plus).
+- **Accueil Sonar** : logo plus petit (200 px au lieu de 300, proportions gardées) ; accroche en blanc, plus grande,
+  sur deux lignes centrées (« Créez des expériences de réalité augmentée, / publiez-les sur votre propre
+  hébergement. ») ; page plus large (1240 px au plus, marges gardées sur les côtés) ; textes gris des blocs et des
+  projets récents plus grands.
+- `public/sonar/wordmark.svg` (ancien logo texte, inutilisé) retiré.
+
 ## 0.13.0 — 2026-11-20
 
 L'appli deviendra un logiciel à installer sur Mac et PC (demande de Rudy) : un projet vit dans un dossier de

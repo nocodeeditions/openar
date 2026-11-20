@@ -1,5 +1,6 @@
 /* Template Sonar (No Code éditions) : le noir et blanc de Punchlines, inversé (fond noir, mieux pour la vue 3D), angles
-   droits, boutons en capitales espacées, Jost pour le texte et Nofutura pour les titres (public/sonar/fonts.css).
+   droits, boutons en capitales espacées, Jost pour tout le texte (public/sonar/fonts.css) ; Nofutura seulement dans
+   le logo (public/sonar/logo.svg).
    Tout est sous :root[data-template="sonar"] : sans effet sur le template AR. */
 
 :root[data-template="sonar"] {
@@ -46,18 +47,15 @@
   font-size: 11.5px;
 }
 
-/* Titres en Nofutura (capitales dessinées pour les deux casses). */
-:root[data-template="sonar"] .modal__title,
-:root[data-template="sonar"] .section-title {
-  font-family: "Nofutura", "Futura", "Century Gothic", sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
+/* Titres en Jost. */
 :root[data-template="sonar"] .modal__title {
-  font-size: 19px;
+  font-size: 18px;
+  font-weight: 500;
 }
 :root[data-template="sonar"] .section-title {
   font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   color: var(--text);
 }
 
@@ -88,8 +86,25 @@
   font-size: 10px;
 }
 
+/* Accueil Sonar : page plus large (marges gardées sur les côtés), infos des blocs plus lisibles. */
+:root[data-template="sonar"] .home {
+  max-width: 1240px;
+  padding-left: clamp(16px, 4vw, 48px);
+  padding-right: clamp(16px, 4vw, 48px);
+}
+:root[data-template="sonar"] .card-btn span {
+  font-size: 14px;
+  line-height: 1.4;
+}
+:root[data-template="sonar"] .home .list__label {
+  font-size: 14px;
+}
+:root[data-template="sonar"] .home .list__meta {
+  font-size: 13px;
+}
+
 /* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
-/* Logo et accroche centrés en haut de l'accueil. */
+/* Logo et accroche centrés en haut de l'accueil ; accroche en blanc, retours à la ligne du template gardés. */
 .home__head:has(.home__brand) {
   flex-direction: column;
   align-items: center;
@@ -107,8 +122,14 @@
 }
 .home__brand h1 img {
   display: block;
-  width: min(300px, 72vw);
+  width: min(200px, 56vw);
   height: auto;
+}
+.home__brand p {
+  color: var(--text);
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.5;
+  white-space: pre-line;
 }
 .brand-footer {
   display: flex;
