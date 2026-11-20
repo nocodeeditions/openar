@@ -38,7 +38,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   },
   sonar: {
     id: "sonar",
-    name: "Sonar",
+    name: "SONAR",
     tagline: "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
     themeColor: "#000000",
     dir: "sonar/",
@@ -82,7 +82,8 @@ export function applyTemplate(t: Template = TEMPLATE): void {
   document.title = t.name;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.themeColor);
   if (!t.dir) return;
-  document.querySelector('link[rel="icon"]')?.setAttribute("href", templateFile("icon.svg", t));
+  // Onglet : l'œil noir sur fond transparent (favicon.svg) ; icon.svg reste pour l'appli installée.
+  document.querySelector('link[rel="icon"]')?.setAttribute("href", templateFile("favicon.svg", t));
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", templateFile("icon-192.png", t));
   const css = document.createElement("link");
   css.rel = "stylesheet";
