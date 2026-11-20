@@ -81,6 +81,11 @@
 :root[data-template="sonar"] .import-row .btn {
   letter-spacing: 0.05em;
 }
+/* Onglets du bas (téléphone) : « Comportements » doit tenir dans un quart de 390 px. */
+:root[data-template="sonar"] .mobile-tabs button {
+  letter-spacing: 0.02em;
+  font-size: 10px;
+}
 
 /* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
 .home__brand {

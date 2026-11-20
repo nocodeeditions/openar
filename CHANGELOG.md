@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.12.0 — 2026-11-20
+
+Templates (demande de Rudy) : un seul éditeur et un seul lecteur, plusieurs habillages. Le standard reste « AR » ;
+premier template : **Sonar**, aux couleurs de No Code éditions (sonar.nocode-editions.com).
+
+- **Choix du template** (`src/theme.ts`) : une adresse qui commence par `sonar.` donne Sonar. Sur une autre adresse,
+  `?template=sonar` (ou `?template=ar`) le choisit et ce navigateur s'en souvient : de quoi essayer Sonar avant que son
+  adresse existe. Le serveur fait le même choix pour le manifeste, les icônes et la page (`server/main.ts`).
+- **Sonar, éditeur** (`src/themes/sonar/editor.css`) : noir et blanc de Punchlines inversé (fond noir, vue 3D noire
+  avec un quadrillage gris), angles droits, boutons en capitales espacées, Jost pour le texte, Nofutura pour les
+  titres. Accueil : logo « Sonar — no code • just flow », accroche « La réalité augmentée à portée de main. », pied de
+  page NO CODE avec lien vers nocode-editions.com ; barre du haut : le mot SONAR. Appli installée : nom « Sonar », icône
+  de Rudy en blanc sur noir, avec sa marge.
+- **Pages publiées et exports** : ils gardent le template de l'éditeur qui les a créés. En Sonar : fond noir, titre
+  du projet en Nofutura noir sur blanc, bouton blanc à angles droits, pied de page NO CODE. Polices dans `sonar.css`
+  à côté du lecteur, chargées seulement par une page en Sonar (`<meta name="ar-root">` donne le chemin).
+- **Fichiers fabriqués à la construction** (`vite.sonar.ts`, le dépôt ne garde aucun fichier binaire) : Jost
+  (SIL Open Font License, licence jointe) téléchargée depuis jsDelivr, version et empreinte figées, polices de repli
+  si le téléchargement échoue ; Nofutura (sous-ensemble latin, © No Code éditions) décodée de
+  `src/themes/sonar/nofutura.woff2.b64`, construction arrêtée si elle est altérée ; icônes PNG 192 et 512 dessinées
+  d'après `public/sonar/icon.svg`.
+- **Attention** : pour le navigateur, sonar.nocode-editions.com est un autre site que l'adresse actuelle. Les projets
+  gardés dans le navigateur et les réglages de Diffusion n'y sont pas : rouvrir les projets en dossier, ressaisir la
+  Diffusion. Une même cible de diffusion partagée par un éditeur AR et un éditeur Sonar prend la page de scan du
+  dernier qui publie.
+- **Vérifié** : en ligne, eslint, tsc (appli et serveur), 16 tests au vert ; Jost et Nofutura, icônes et `sonar.css`
+  servis ; éditeur en ligne avec `?template=sonar` à 1440 px (accueil, logo, pied de page, éditeur, vue 3D noire) et
+  à 390 px, template AR inchangé à 390 px. Trois défauts trouvés ainsi et corrigés : à 390 px, le mot SONAR faisait
+  déborder la barre du haut et l'onglet « Comportements » la page ; à 1440 px, « Importer des fichiers… » était coupé.
+  Lecteur Sonar servi en local avec le lecteur en ligne, à 390 et 1440 px (page du projet, page de scan, liste World).
+  Icône rastérisée identique au rendu de Chrome. **Non vérifié** : l'adresse sonar.nocode-editions.com (pas encore
+  branchée) et donc le choix fait par le serveur ; une page publiée en Sonar sur une vraie cible ; l'appli installée
+  sur un vrai téléphone.
+
 ## 0.11.0 — 2026-11-19
 
 Vrai suivi du sol avec le moteur 8th Wall (demande de Rudy) : sur iPhone et sur les Android sans WebXR, la scène tient
