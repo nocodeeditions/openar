@@ -1,7 +1,7 @@
 {
   "name": "Sonar — no code • just flow",
   "short_name": "Sonar",
-  "description": "La réalité augmentée à portée de main.",
+  "description": "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

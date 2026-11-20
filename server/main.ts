@@ -388,7 +388,7 @@ function sonarPage(html: string): string {
     .replace(/<html\b/, '<html data-template="sonar"')
     .replace(/<title>[^<]*<\/title>/, "<title>Sonar</title>")
     .replace(/(<meta name="theme-color" content=")[^"]*/, "$1#000000")
-    .replace(/(<meta name="description" content=")[^"]*/, "$1La réalité augmentée à portée de main.")
+    .replace(/(<meta name="description" content=")[^"]*/, "$1Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.")
     .replace('href="./icon.svg"', 'href="./sonar/icon.svg"')
     .replace('href="./icon-192.png"', 'href="./sonar/icon-192.png"');
 }

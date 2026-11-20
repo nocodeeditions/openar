@@ -38,7 +38,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   sonar: {
     id: "sonar",
     name: "Sonar",
-    tagline: "La réalité augmentée à portée de main.",
+    tagline: "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
     themeColor: "#000000",
     dir: "sonar/",
     logo: { file: "logo.svg", alt: "Sonar — no code • just flow" },
