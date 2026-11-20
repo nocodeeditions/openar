@@ -8,6 +8,7 @@
 import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
+import { templateHtml } from "../theme.ts";
 import { putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
 import { buildExport } from "./webar.ts";
 
@@ -135,10 +136,11 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.ch
  */
 export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}): Promise<Blob> {
   const html = await (await runtimeFile("index.html")).text();
-  const tags = Object.entries({ "ar-page": page, ...meta })
+  // ar-root : chemin du lecteur, lu par la page pour charger les polices de son template (src/viewer/index.html).
+  const tags = Object.entries({ "ar-page": page, "ar-root": root, ...meta })
     .map(([k, v]) => `<meta name="${k}" content="${escapeHtml(v)}">`)
     .join("");
-  const out = html
+  const out = templateHtml(html)
     .replaceAll("Expérience AR", escapeHtml(title))
     .replace(/src="\.\/viewer\.js"/, `src="${root}viewer.js"`)
     .replace(/<head>/, `<head>${tags}`);

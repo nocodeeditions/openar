@@ -8,6 +8,7 @@ import { BehaviorEngine } from "../core/engine.ts";
 import { direction } from "../core/geo.ts";
 import { findAsset, geoHeading, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
+import { TEMPLATE } from "../theme.ts";
 import { getPref, SCALE_LOCK } from "./prefs.ts";
 import type { Editor, EditorState } from "./state.ts";
 
@@ -59,7 +60,7 @@ export class Viewport {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.setClearColor(0x2a2c31, 1);
+    this.renderer.setClearColor(TEMPLATE.viewport.clear, 1);
     this.renderer.domElement.className = "viewport-canvas";
     host.appendChild(this.renderer.domElement);
 
@@ -68,10 +69,10 @@ export class Viewport {
     addLights(this.world);
     this.root.add(shadowFloor());
     // Quadrillage du sol : un carreau = GRID_CELL (25 cm), un trait plus clair tous les mètres.
-    const cells = new THREE.GridHelper(GRID_SIZE, Math.round(GRID_SIZE / GRID_CELL), 0x3e4047, 0x3a3c42);
+    const cells = new THREE.GridHelper(GRID_SIZE, Math.round(GRID_SIZE / GRID_CELL), ...TEMPLATE.viewport.cells);
     cells.position.y = -0.002;
     this.world.add(cells);
-    const meters = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, 0x6a6e78, 0x555861);
+    const meters = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, ...TEMPLATE.viewport.meters);
     meters.position.y = -0.001;
     this.world.add(meters);
 

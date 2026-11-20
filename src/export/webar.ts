@@ -1,6 +1,7 @@
 // Export WebAR : un dossier autonome à déposer sur n'importe quel hébergement web (HTTPS requis pour la caméra).
-//   index.html   page de l'expérience (lecteur AR)
+//   index.html   page de l'expérience (lecteur AR), aux couleurs du template de l'éditeur (theme.ts)
 //   viewer.js    lecteur (three.js inclus) ; chunks/ : suivi d'image, seulement si une scène est ancrée sur une image
+//   sonar.css    polices du template Sonar (chargées par la page seulement si elle est en Sonar)
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
 //   assets/      modèles, images et sons utilisés
@@ -12,6 +13,7 @@ import QRCode from "qrcode";
 import { FIT_SIZE, findAsset, nodeAssetId, type Project, type SceneDocument } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import { type ProjectStore, writeFile } from "../storage/store.ts";
+import { templateHtml } from "../theme.ts";
 import { sceneUsdz } from "./usdz.ts";
 
 export interface ExportFile {
@@ -80,7 +82,7 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
     }
   }
   opts.onStep?.("Copie des fichiers…");
-  const html = (await (await runtimeFile("index.html")).text()).replaceAll("Expérience AR", escapeHtml(p.name));
+  const html = templateHtml((await (await runtimeFile("index.html")).text()).replaceAll("Expérience AR", escapeHtml(p.name)));
   files.push({ path: "index.html", data: new Blob([html], { type: "text/html" }) });
   for (const f of [...runtime.core, ...(tracking ? runtime.tracking : [])]) files.push({ path: f, data: await runtimeFile(f) });
   files.push({ path: "scene.json", data: new Blob([JSON.stringify(doc)], { type: "application/json" }) });
