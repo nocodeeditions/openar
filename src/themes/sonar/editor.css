@@ -1,0 +1,111 @@
+/* Template Sonar (No Code éditions) : le noir et blanc de Punchlines, inversé (fond noir, mieux pour la vue 3D), angles
+   droits, boutons en capitales espacées, Jost pour le texte et Nofutura pour les titres (public/sonar/fonts.css).
+   Tout est sous :root[data-template="sonar"] : sans effet sur le template AR. */
+
+:root[data-template="sonar"] {
+  --bg: #000;
+  --panel: #0a0a0a;
+  --panel-2: #1a1a1a;
+  --line: #303030;
+  --text: #fff;
+  --muted: #8c8c8c;
+  --accent: #fff;
+  --accent-2: #d6d6d6;
+  --on-accent: #000;
+  --danger: #ff4d4d;
+  --radius: 0px;
+  font-family: "Jost", "Futura", "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* Angles droits partout, sauf les interrupteurs et boutons radio (ronds comme dans Punchlines). */
+:root[data-template="sonar"] *,
+:root[data-template="sonar"] *::before,
+:root[data-template="sonar"] *::after {
+  border-radius: 0 !important;
+}
+:root[data-template="sonar"] .toggle__track,
+:root[data-template="sonar"] .toggle__track::after,
+:root[data-template="sonar"] .pub-switch__track,
+:root[data-template="sonar"] .pub-switch__knob,
+:root[data-template="sonar"] .radio input {
+  border-radius: 999px !important;
+}
+
+/* Boutons et onglets : capitales espacées. */
+:root[data-template="sonar"] .btn,
+:root[data-template="sonar"] .segmented button,
+:root[data-template="sonar"] .mobile-tabs button,
+:root[data-template="sonar"] .card-btn strong {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+}
+:root[data-template="sonar"] .btn,
+:root[data-template="sonar"] .segmented button {
+  font-size: 11.5px;
+}
+
+/* Titres en Nofutura (capitales dessinées pour les deux casses). */
+:root[data-template="sonar"] .modal__title,
+:root[data-template="sonar"] .section-title {
+  font-family: "Nofutura", "Futura", "Century Gothic", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+:root[data-template="sonar"] .modal__title {
+  font-size: 19px;
+}
+:root[data-template="sonar"] .section-title {
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* Barre du haut : le mot SONAR à la place du nom de l'appli. */
+:root[data-template="sonar"] .brand {
+  display: inline-block;
+  width: 78px;
+  height: 16px;
+  flex: none;
+  overflow: hidden;
+  color: transparent;
+  background: url("/sonar/wordmark.svg") center / contain no-repeat;
+}
+
+/* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
+.home__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.home__brand img {
+  display: block;
+  width: min(300px, 72vw);
+  height: auto;
+}
+.brand-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 36px;
+  padding: 24px 0 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.brand-footer img {
+  display: block;
+  height: 20px;
+  width: auto;
+}
+.brand-footer:hover span,
+.brand-footer:focus-visible span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
