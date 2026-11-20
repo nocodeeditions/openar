@@ -71,6 +71,16 @@
   color: transparent;
   background: url("/sonar/wordmark.svg") center / contain no-repeat;
 }
+/* Téléphone et tablette : masqué comme le nom de l'appli du template AR (la barre déborderait). */
+@media (max-width: 860px) {
+  :root[data-template="sonar"] .brand {
+    display: none;
+  }
+}
+/* Bouton d'import : capitales moins espacées, pour que « Importer des fichiers… » tienne dans le panneau. */
+:root[data-template="sonar"] .import-row .btn {
+  letter-spacing: 0.05em;
+}
 
 /* ---------- accueil : logo et pied de page (rendus seulement par un template qui en a) ---------- */
 .home__brand {
