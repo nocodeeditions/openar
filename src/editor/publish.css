@@ -1,5 +1,5 @@
-/* Barre du haut : bouton Publier ; fenêtre Publier : lien direct en option ; réglages de diffusion ; interrupteur
-   « Publié » de l'accueil. Importé par main.tsx. */
+/* Barre du haut : bouton Publier ; fenêtre Publier : lien direct en option ; fenêtre Réglages (onglets Publication,
+   Templates, Plugins) ; interrupteur « Publié » de l'accueil. Importé par main.tsx. */
 .topbar__publish.is-published {
   background: color-mix(in srgb, var(--ok) 22%, var(--accent));
 }
@@ -21,7 +21,74 @@
   align-self: flex-start;
 }
 
-/* Fenêtre Diffusion */
+/* Fenêtre Réglages : trois onglets de même largeur (icônes masquées sur petit téléphone pour que les noms tiennent) */
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.settings-tabs button {
+  justify-content: center;
+  min-width: 0;
+}
+.settings-tabs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .settings-tabs button svg {
+    display: none;
+  }
+}
+.template-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.template-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.template-choice.is-current {
+  border-color: var(--accent);
+}
+.template-choice__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.template-choice__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.plugins-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+}
+.plugins-empty strong {
+  color: var(--text);
+}
+
+/* Onglet Publication */
 .target-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

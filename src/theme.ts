@@ -73,6 +73,16 @@ function detect(): TemplateId {
 
 export const TEMPLATE: Template = TEMPLATES[detect()];
 
+/** Vrai si l'adresse impose le template (sonar.…) : il ne peut pas être changé dans les réglages. */
+export const TEMPLATE_LOCKED = typeof location !== "undefined" && templateOfHost(location.hostname) !== null;
+
+/** Change de template (onglet Templates des réglages) : retenu par ce navigateur, l'appli se recharge. */
+export function switchTemplate(id: TemplateId): void {
+  const url = new URL(location.href);
+  url.searchParams.set("template", id);
+  location.assign(url.toString());
+}
+
 /** Fichier du template (public/<dir>/), relatif à la page de l'éditeur. */
 export const templateFile = (name: string, t: Template = TEMPLATE): string => `./${t.dir ?? ""}${name}`;
 

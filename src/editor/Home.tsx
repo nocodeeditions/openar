@@ -1,9 +1,9 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
 // dupliquer, supprimer),
-// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages de diffusion ; en pied de page, la version
-// de l'appli et ses nouveautés.
+// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages (publication, templates, plugins) ;
+// en pied de page, la version de l'appli et ses nouveautés.
 
-import { Cloud, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Trash, WifiOff } from "lucide-react";
+import { Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
@@ -276,16 +276,16 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           </button>
         ) : null}
         <button type="button" className="card-btn" onClick={() => setSettings(true)}>
-          <Cloud size={28} />
-          <strong>Diffusion</strong>
-          <span>{targetReady ? targetLabel(target) : "Bucket S3 ou FTP, à régler"}</span>
+          <Settings2 size={28} />
+          <strong>Réglages</strong>
+          <span>{targetReady ? `Publication : ${targetLabel(target)}` : "Publication, templates et plugins"}</span>
         </button>
       </div>
 
       <h2 className="section-title">Projets récents</h2>
       {recents === null ? <p className="muted">Chargement…</p> : null}
       {recents?.length === 0 ? <p className="muted">Aucun projet pour l'instant.</p> : null}
-      {catalogError ? <p className="status warn small">Diffusion : {catalogError}</p> : null}
+      {catalogError ? <p className="status warn small">Publication : {catalogError}</p> : null}
       <ul className="list list--cards">
         {recents?.map((r) => {
           const thumb = thumbs[r.key];
