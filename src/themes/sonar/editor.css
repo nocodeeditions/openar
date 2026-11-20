@@ -85,6 +85,28 @@
   letter-spacing: 0.02em;
   font-size: 10px;
 }
+/* Contenu / Calques : les deux onglets se partagent la largeur du panneau de gauche, même réduit à 180 px (les capitales
+   espacées le faisaient déborder sur la barre des scènes). */
+:root[data-template="sonar"] .left__tabs .segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+:root[data-template="sonar"] .left__tabs .segmented button {
+  justify-content: center;
+  min-width: 0;
+  padding: 0 6px;
+  letter-spacing: 0.06em;
+}
+:root[data-template="sonar"] .left__tabs .segmented button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Onglets de la fenêtre Réglages : « Publication » doit tenir sur téléphone. */
+:root[data-template="sonar"] .settings-tabs button {
+  padding: 0 6px;
+  letter-spacing: 0.04em;
+}
 
 /* Accueil Sonar : page plus large (marges gardées sur les côtés), infos des blocs plus lisibles. */
 :root[data-template="sonar"] .home {

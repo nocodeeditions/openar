@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1 — 2026-11-20
+
+- **Éditeur Sonar** (signalé par Rudy) : les onglets « Contenu / Calques » débordaient du panneau de gauche quand il est
+  étroit et passaient sur la barre des scènes. Ils se partagent maintenant la largeur du panneau (vérifié à 180 px, la
+  largeur minimale). Le template Standard n'était pas touché.
+- **Fenêtre Réglages (Sonar)** : « Publication » n'est plus coupé sur téléphone (390 px).
+
 ## 0.14.0 — 2026-11-20
 
 Le bloc « Diffusion » de l'accueil devient **Réglages** (demande de Rudy), une fenêtre à trois onglets
