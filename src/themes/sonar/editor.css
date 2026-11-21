@@ -9,7 +9,7 @@
   --panel-2: #1a1a1a;
   --line: #303030;
   --text: #fff;
-  --muted: #8c8c8c;
+  --muted: #b5b5b5;
   --accent: #fff;
   --accent-2: #d6d6d6;
   --on-accent: #000;
@@ -111,6 +111,34 @@
 :root[data-template="sonar"] .settings-tabs button {
   padding: 0 6px;
   letter-spacing: 0.04em;
+}
+
+/* Petits textes gris de l'éditeur et des fenêtres (étiquettes, aides, infos) : plus grands, et gris plus clair
+   (--muted ci-dessus) pour le contraste. */
+:root[data-template="sonar"] .small,
+:root[data-template="sonar"] .field__label,
+:root[data-template="sonar"] .save,
+:root[data-template="sonar"] .scenebar__anchor,
+:root[data-template="sonar"] .viewport__hint {
+  font-size: 12.5px;
+}
+:root[data-template="sonar"] .field__hint,
+:root[data-template="sonar"] .list__meta,
+:root[data-template="sonar"] .num__unit,
+:root[data-template="sonar"] .chip__meta,
+:root[data-template="sonar"] .scale-legend {
+  font-size: 12px;
+}
+/* Boutons secondaires des panneaux (« Retirer le fichier inutilisé », « Importer une image repère… ») : sur deux lignes
+   plutôt que coupés quand le panneau est étroit. */
+:root[data-template="sonar"] .left .btn--ghost.btn--block,
+:root[data-template="sonar"] .right .btn--ghost.btn--block {
+  white-space: normal;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  text-align: center;
 }
 
 /* Accueil Sonar : page plus large (marges gardées sur les côtés), infos des blocs plus lisibles. */

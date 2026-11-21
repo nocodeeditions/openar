@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.3 — 2026-11-21
+
+- **Petits textes gris de Sonar** (demande de Rudy), dans l'éditeur et les fenêtres (Réglages, Publier…) : gris plus
+  clair (#b5b5b5 au lieu de #8c8c8c) pour le contraste ; étiquettes et textes « petits » à 12,5 px (au lieu de 11 à
+  11,5), aides, infos des calques et des fichiers, unités et légende de la grille à 12 px (au lieu de 11) ; barre des
+  scènes, aide de la vue 3D et état d'enregistrement à 12,5 px.
+- **Boutons secondaires des panneaux** (Sonar) : « Retirer le fichier inutilisé » et « Importer une image repère… »
+  étaient coupés dans un panneau étroit ; ils passent sur deux lignes.
+
 ## 0.14.2 — 2026-11-20
 
 - **Barre du haut de l'éditeur Sonar** (demande de Rudy) : l'œil de l'icône fait maintenant 32 px de haut, comme le
@@ -633,4 +642,4 @@ Première version : réécriture complète en TypeScript du prototype Rust/egui 
 - **Vérifié** (Chrome, Playwright) : création, formes, import GLB/PNG/WAV, comportements, annuler/rétablir,
   enregistrement auto, réouverture, aperçu, export .zip, page exportée servie en HTTP (vue 3D), rechargement hors
   ligne, 390 px et 1440 px sans débordement. Non vérifié : mode dossier (sélecteur de dossier non automatisable),
-  WebXR et caméra sur téléphone réel.
+  WebAR et caméra sur téléphone réel.
