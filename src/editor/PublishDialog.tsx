@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import { useState } from "react";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
+import { HelpLink } from "../help/HelpDialog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
@@ -176,6 +177,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
         </div>
       ) : null}
       <div className="modal__actions">
+        <HelpLink page="publier" text />
         <button type="button" className="btn btn--ghost" onClick={onClose}>
           Fermer
         </button>

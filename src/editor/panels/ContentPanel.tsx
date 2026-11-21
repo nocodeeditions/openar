@@ -3,6 +3,7 @@
 import { Box, Circle, Cone, Cylinder, Disc, Info, Pyramid, Torus, Type, Upload } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } from "../../core/model.ts";
+import { HelpLink } from "../../help/HelpDialog.tsx";
 import { Collapsible } from "../Collapsible.tsx";
 import { usePref } from "../prefs.ts";
 import { type Editor, freeSpot, IMPORT_ACCEPT } from "../state.ts";
@@ -49,6 +50,7 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
         <button type="button" className="icon-btn" aria-pressed={info} aria-label="Formats acceptés" title={info ? "Masquer les formats acceptés" : "Formats acceptés"} onClick={() => setInfo(!info)}>
           <Info size={18} />
         </button>
+        <HelpLink page="contenu" />
       </div>
       <input
         ref={input}

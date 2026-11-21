@@ -1,4 +1,4 @@
-// Racine : accueil (projets) ou espace de travail, et mise à jour de l'appli hors ligne (service worker).
+// Racine : accueil (projets) ou espace de travail, aide intégrée, et mise à jour de l'appli hors ligne (service worker).
 
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -6,6 +6,7 @@ import type { Project } from "./core/model.ts";
 import { Editor } from "./editor/state.ts";
 import { Home } from "./editor/Home.tsx";
 import { Workspace } from "./editor/Workspace.tsx";
+import { HelpHost } from "./help/HelpDialog.tsx";
 import type { ProjectStore } from "./storage/store.ts";
 
 export function App() {
@@ -38,6 +39,7 @@ export function App() {
 
   return (
     <>
+      <HelpHost />
       {ed ? <Workspace key={ed.store.key} ed={ed} onClose={(thumb) => void close(thumb)} /> : <Home onOpen={open} />}
       {needRefresh && !updateLater ? (
         <div className="banner" role="status">

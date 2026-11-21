@@ -1,0 +1,30 @@
+# Templates et plugins
+
+## Les templates
+
+Un template change l'habillage de l'appli : couleurs, polices, logo de l'accueil, et l'apparence des pages que voient vos visiteurs. Il ne change rien à vos projets.
+
+- **Standard** : le thème sombre d'origine.
+- **Sonar** : No Code éditions, noir et blanc, angles droits, police Jost.
+- **AiR** : pour tous les étudiants MMI.
+
+Pour changer : **Réglages › Templates** sur l'accueil, puis **Utiliser**. L'appli se recharge ; faites-le depuis l'accueil, projet fermé. Une page publiée garde le template avec lequel elle a été publiée. Si l'onglet indique que le template est imposé, il ne peut pas être changé.
+
+## Les plugins
+
+Un plugin ajoute une fonction à l'appli : un nouveau comportement, un format d'import, une cible de publication…
+
+1. Ouvrez **Réglages › Plugins**.
+2. Cliquez sur **Ajouter un plugin…**, ou déposez le fichier sur l'onglet.
+3. Lisez sa fiche, puis cliquez sur **Installer**.
+
+Un plugin est un fichier **.arplugin**. L'interrupteur **Activé** le coupe sans le retirer ; la corbeille le retire. Une nouvelle version du même plugin remplace l'ancienne.
+
+Un plugin est du code : il tourne dans l'appli, avec accès à vos projets et à vos réglages de publication. N'installez que des plugins dont vous connaissez l'auteur.
+
+## Créer un plugin
+
+Un .arplugin est une archive .zip qui contient :
+
+- `plugin.json`, la fiche : `id`, `name`, `version`, `kinds`, et en option `author`, `description`, `minApp` ;
+- `main.js`, le code.

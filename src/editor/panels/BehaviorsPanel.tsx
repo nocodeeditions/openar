@@ -23,6 +23,7 @@ import {
   TRIGGERS,
   type TriggerKind,
 } from "../../core/model.ts";
+import { HelpLink } from "../../help/HelpDialog.tsx";
 import { type Editor, useEditor } from "../state.ts";
 import { Field, NumberInput, Segmented, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
 
@@ -62,6 +63,7 @@ export function BehaviorsPanel({ ed }: { ed: Editor }) {
         <h3 className="behaviors__title">
           <Zap size={16} /> Comportements
         </h3>
+        <HelpLink page="interactions" />
         <Segmented
           value={filter}
           onChange={setFilter}

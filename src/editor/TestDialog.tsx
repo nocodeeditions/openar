@@ -6,6 +6,7 @@ import { Smartphone } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { loadTarget, saveTarget } from "../export/target.ts";
+import { HelpLink } from "../help/HelpDialog.tsx";
 import { buildExport, exportZip } from "../export/webar.ts";
 import { mb } from "./media-import.ts";
 import { prepareTargets } from "./prepare.ts";
@@ -83,6 +84,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
         </div>
       ) : null}
       <div className="modal__actions">
+        <HelpLink page="tester" text />
         <button type="button" className="btn btn--ghost" onClick={onClose}>
           Fermer
         </button>
