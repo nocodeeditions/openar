@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.3 — 2026-11-21
+
+- **Onglet Plugins des Réglages** (demande de Rudy) : texte au présent, « Le logiciel est open source : des extensions
+  peuvent s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…). »
+
 ## 0.15.2 — 2026-11-21
 
 - **Description d'AiR** (demande de Rudy) : point final ajouté à « Pour tous les étudiants MMI ».

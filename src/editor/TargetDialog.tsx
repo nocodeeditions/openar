@@ -99,7 +99,7 @@ function PluginsTab() {
       <Puzzle size={28} />
       <strong>Aucun plugin installé</strong>
       <p className="muted small">
-        Le logiciel sera open source : des extensions pourront s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…).
+        Le logiciel est open source : des extensions peuvent s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…).
       </p>
     </div>
   );
