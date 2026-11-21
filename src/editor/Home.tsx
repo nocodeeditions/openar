@@ -22,6 +22,7 @@ import {
   type RecentProject,
 } from "../storage/store.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
+import { projectFileName } from "../storage/project-file.ts";
 import { TEMPLATE, templateFile } from "../theme.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
@@ -376,7 +377,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             <FolderPlus size={18} /> Choisir le dossier du projet…
           </button>
         </div>
-        <p className="muted small">Choisissez un dossier vide : le projet (project.json) et ses médias (assets/) y seront enregistrés, lisibles sans connexion.</p>
+        <p className="muted small">Choisissez un dossier vide : le projet (« {projectFileName(name)} ») et ses médias (assets/) y seront enregistrés, lisibles sans connexion.</p>
       </Modal>
 
       <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet">
@@ -403,7 +404,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             }}
           />
         </Field>
-        {toRename?.kind === "folder" ? <p className="muted small">Le nom du dossier sur l'ordinateur ne change pas.</p> : null}
+        {toRename?.kind === "folder" ? <p className="muted small">Le fichier .ar prend le nouveau nom ; le nom du dossier sur l'ordinateur ne change pas.</p> : null}
         <div className="modal__actions">
           <button type="button" className="btn btn--ghost" onClick={() => setToRename(null)}>
             Annuler
