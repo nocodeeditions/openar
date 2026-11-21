@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.5 — 2026-11-21
+
+- **Logo AiR de l'accueil** (demande de Rudy) : 200 px de large au lieu de 250 (96 px de haut).
+
 ## 0.15.4 — 2026-11-21
 
 - **Pied de page AiR** (demande de Rudy) : « Made by » à gauche du logo MMI, l'ensemble centré sur une ligne, sur

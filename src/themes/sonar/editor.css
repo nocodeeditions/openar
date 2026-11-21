@@ -187,7 +187,7 @@
 }
 /* AiR : logo presque carré, un peu moins large que celui de Sonar. */
 :root[data-template="air"] .home__brand h1 img {
-  width: min(250px, 70vw);
+  width: min(200px, 70vw);
 }
 .home__brand p {
   color: var(--text);
