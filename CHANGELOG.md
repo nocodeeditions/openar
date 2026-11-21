@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.4 — 2026-11-21
+
+- **Pied de page AiR** (demande de Rudy) : « Made by » à gauche du logo MMI, l'ensemble centré sur une ligne, sur
+  l'accueil de l'éditeur et sur les pages publiées en AiR. Le lien vers https://www.interface-media.com couvre les deux.
+
 ## 0.15.3 — 2026-11-21
 
 - **Onglet Plugins des Réglages** (demande de Rudy) : texte au présent, « Le logiciel est open source : des extensions

@@ -223,7 +223,16 @@
 .brand-footer span:empty {
   display: none;
 }
-/* AiR : le logo MMI, sans texte à côté, un peu plus haut. */
+/* AiR : « Made by » à gauche du logo MMI (un peu plus haut), l'ensemble centré sur une ligne. */
+:root[data-template="air"] .brand-footer {
+  flex-direction: row;
+  justify-content: center;
+  text-transform: none;
+  font-size: 13px;
+}
+:root[data-template="air"] .brand-footer span {
+  order: -1;
+}
 :root[data-template="air"] .brand-footer img {
   height: 28px;
 }

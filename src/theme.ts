@@ -61,7 +61,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     dir: "air/",
     logo: { file: "logo.svg", alt: "AiR" },
     fonts: "sonar/fonts.css",
-    footer: { href: "https://www.interface-media.com", logo: "mmi.svg", alt: "MMI — Interface", text: "" },
+    footer: { href: "https://www.interface-media.com", logo: "mmi.svg", alt: "MMI — Interface", text: "Made by" },
     viewport: { clear: 0x000000, cells: [0x262626, 0x1f1f1f], meters: [0x555555, 0x3d3d3d] },
   },
 };
