@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.1 — 2026-11-21
+
+- **Fenêtre Exporter** (demande de Rudy) : plus de champ « Adresse publique de l'expérience » ni de QR code, qui ne
+  servent à rien ici (pour mettre en ligne, il y a Publier). Il reste les téléchargements : **Exporter dans le dossier du
+  projet (webar/)**, **Exporter dans un dossier…** et **Télécharger en .zip**, avec l'option Quick Look. La fenêtre
+  s'appelle « Exporter », comme son bouton. L'export ne contient plus `qrcode.png`. L'aide décrivait déjà ce
+  fonctionnement.
+- **Vérifié** (en ligne, 0.18.0) : vérifications au vert (eslint, tsc, 26 tests) ; dans le navigateur, une copie de
+  projet crée « Projet test bibliothèque (copie).ar » sans `project.json` (original intact), renommer renomme le fichier,
+  le projet s'ouvre depuis son `.ar` ; Rudy a vérifié qu'un vrai dossier de l'ordinateur reçoit bien un fichier `.ar`.
+
 ## 0.18.0 — 2026-11-21
 
 Fichier de projet `.ar` (demande de Rudy) : le projet s'enregistre en « Nom du projet.ar » au lieu de `project.json`.
