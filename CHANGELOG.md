@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.1 — 2026-11-21
+
+- **Aide qui se refermait toute seule** : rouverte juste après l'avoir fermée (touche **?** par exemple), la fenêtre
+  d'aide se refermait une fois sur deux. L'événement de fermeture arrive un peu après la fermeture ; s'il tombe quand la
+  fenêtre est déjà rouverte, il est maintenant ignoré (`Modal`, `src/editor/ui.tsx`). Vaut pour toutes les fenêtres.
+- **Vérifié** (en ligne, 0.17.0) : vérifications au vert (eslint, tsc, 24 tests) ; carte **Aide** de l'accueil, 13 pages
+  au sommaire, liens entre pages, tableau des formats ; bouton **?** de l'éditeur, **?** des Comportements et des
+  Propriétés ; 1440 px et 375 px (menu déroulant) sans débordement.
+
 ## 0.17.0 — 2026-11-21
 
 Aide intégrée à l'appli (demande de Rudy), relue et validée page par page.
