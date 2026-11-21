@@ -1,11 +1,12 @@
-// Export WebAR : un dossier autonome à déposer sur n'importe quel hébergement web (HTTPS requis pour la caméra).
+// Fichiers WebAR d'un projet, envoyés par Tester et Publier (lecteur, scène, médias). « Exporter » ne s'en sert plus :
+// il copie le projet lui-même (project-copy.ts), mais reprend download, exportZip et writeExportToDir.
 //   index.html   page de l'expérience (lecteur AR), aux couleurs du template de l'éditeur (theme.ts)
 //   viewer.js    lecteur (three.js inclus) ; chunks/ : suivi d'image, seulement si une scène est ancrée sur une image
 //   sonar.css    polices du template Sonar (chargées par la page seulement si elle est en Sonar)
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
 //   assets/      modèles, images et sons utilisés
-// Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : l'export marche hors ligne.
+// Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : ces fichiers se préparent hors ligne.
 
 import { zipSync } from "fflate";
 import { FIT_SIZE, findAsset, nodeAssetId, type Project, type SceneDocument } from "../core/model.ts";
