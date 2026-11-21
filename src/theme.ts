@@ -1,11 +1,12 @@
 // Templates : un seul éditeur et un seul lecteur, plusieurs habillages (nom, logo, couleurs, polices, pied de page).
+// Trois templates : AR (standard), Sonar (No Code éditions), AiR (étudiants MMI : Sonar avec ses logos).
 // Le template vient de l'adresse : sonar.nocode-editions.com (tout nom commençant par « sonar. ») donne Sonar. Sur une
-// autre adresse, « ?template=sonar » (ou « ?template=ar ») le choisit et ce navigateur s'en souvient : de quoi essayer
-// un template avant que son adresse existe. Le serveur fait le même choix pour le manifeste et les icônes
-// (server/main.ts). Les pages publiées gardent le template de l'éditeur qui les a créées (`templateHtml`).
+// autre adresse, « ?template=sonar » (ou « ?template=air », « ?template=ar ») le choisit et ce navigateur s'en
+// souvient : de quoi essayer un template avant que son adresse existe. Le serveur fait le même choix pour le manifeste
+// et les icônes (server/main.ts). Les pages publiées gardent le template de l'éditeur qui les a créées (`templateHtml`).
 // Couleurs et formes : src/themes/<id>/editor.css ; fichiers (logo, icônes, polices) : public/<id>/.
 
-export type TemplateId = "ar" | "sonar";
+export type TemplateId = "ar" | "sonar" | "air";
 
 export interface Template {
   id: TemplateId;
@@ -19,7 +20,9 @@ export interface Template {
   dir: string | null;
   /** Logo complet de l'accueil (dans `dir`) et son texte. */
   logo: { file: string; alt: string } | null;
-  /** Pied de page de l'accueil : logo de l'éditeur du template, lien, mention. */
+  /** Feuille des polices (sous public/, construite par vite.sonar.ts) ; null : polices du système. */
+  fonts: string | null;
+  /** Pied de page de l'accueil : logo de l'éditeur du template, lien, mention (vide : le logo seul). */
   footer: { href: string; logo: string; alt: string; text: string } | null;
   /** Vue 3D de l'éditeur : fond et quadrillage (carreaux de 25 cm, puis mètres ; trait central, autres traits). */
   viewport: { clear: number; cells: readonly [number, number]; meters: readonly [number, number] };
@@ -33,6 +36,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     themeColor: "#17181b",
     dir: null,
     logo: null,
+    fonts: null,
     footer: null,
     viewport: { clear: 0x2a2c31, cells: [0x3e4047, 0x3a3c42], meters: [0x6a6e78, 0x555861] },
   },
@@ -43,13 +47,27 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     themeColor: "#000000",
     dir: "sonar/",
     logo: { file: "logo.svg", alt: "Sonar — no code • just flow" },
+    fonts: "sonar/fonts.css",
     footer: { href: "https://nocode-editions.com", logo: "nocode.svg", alt: "No Code", text: "Studio d'édition et de création numérique" },
+    viewport: { clear: 0x000000, cells: [0x262626, 0x1f1f1f], meters: [0x555555, 0x3d3d3d] },
+  },
+  // AiR : comme Sonar (couleurs, polices, styles de src/themes/sonar/editor.css), avec le logo AiR, le logo MMI en pied
+  // de page (lien vers Interface) et l'icône d'Interface dans la barre de l'éditeur.
+  air: {
+    id: "air",
+    name: "AiR",
+    tagline: "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
+    themeColor: "#000000",
+    dir: "air/",
+    logo: { file: "logo.svg", alt: "AiR" },
+    fonts: "sonar/fonts.css",
+    footer: { href: "https://www.interface-media.com", logo: "mmi.svg", alt: "MMI — Interface", text: "" },
     viewport: { clear: 0x000000, cells: [0x262626, 0x1f1f1f], meters: [0x555555, 0x3d3d3d] },
   },
 };
 
 const STORE = "ar:template";
-const isId = (v: unknown): v is TemplateId => v === "ar" || v === "sonar";
+const isId = (v: unknown): v is TemplateId => v === "ar" || v === "sonar" || v === "air";
 
 /** Template imposé par une adresse (« sonar.… » : Sonar) ; null si l'adresse laisse le choix. */
 export function templateOfHost(host: string): TemplateId | null {
@@ -92,12 +110,13 @@ export function applyTemplate(t: Template = TEMPLATE): void {
   document.title = t.name;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.themeColor);
   if (!t.dir) return;
-  // Onglet : l'œil noir sur fond transparent (favicon.svg) ; icon.svg reste pour l'appli installée.
+  // Onglet : le dessin noir sur fond transparent (favicon.svg) ; icon.svg reste pour l'appli installée.
   document.querySelector('link[rel="icon"]')?.setAttribute("href", templateFile("favicon.svg", t));
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", templateFile("icon-192.png", t));
+  if (!t.fonts) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = templateFile("fonts.css", t);
+  css.href = `./${t.fonts}`;
   document.head.append(css);
 }
 

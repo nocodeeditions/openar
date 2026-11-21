@@ -2,7 +2,7 @@
 // - Publication : la cible où partent les projets publiés (bucket S3, comme le Garage de NoCode, ou serveur FTP), avec
 //   un essai de connexion. Réglée dans l'appli et gardée sur ce poste seulement, jamais sur le serveur
 //   (voir export/target.ts) ;
-// - Templates : l'habillage de l'appli (Standard, Sonar ; AiR en préparation). L'accès à chacun sera décidé plus tard ;
+// - Templates : l'habillage de l'appli (Standard, Sonar, AiR). L'accès à chacun sera décidé plus tard ;
 // - Plugins : la place des extensions, pour le logiciel open source (rien à installer pour l'instant).
 
 import { Check as CheckIcon, Cloud, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
@@ -40,7 +40,7 @@ const TABS: readonly { value: SettingsTab; label: string; icon: ReactNode }[] = 
 const TEMPLATE_CHOICES: readonly { id: TemplateId | null; name: string; text: string }[] = [
   { id: "ar", name: "Standard", text: "Le thème sombre d'origine de l'appli." },
   { id: "sonar", name: "Sonar", text: "No Code éditions : noir et blanc, angles droits, police Jost." },
-  { id: null, name: "AiR", text: "Pour les étudiants MMI. En préparation." },
+  { id: "air", name: "AiR", text: "Pour les étudiants MMI : l'habillage de Sonar, avec les logos AiR, MMI et Interface." },
 ];
 
 function Text({ label, hint, value, onChange, placeholder, type = "text" }: { label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: "text" | "password" }) {

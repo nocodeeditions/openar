@@ -242,7 +242,7 @@ export interface SonarFilesOptions {
   /** Noms de la feuille de style et du fichier de Jost. */
   css: string;
   font: string;
-  /** Icônes PNG 192 et 512 (éditeur seulement). */
+  /** Icônes PNG 192 et 512 de Sonar et d'AiR (éditeur seulement). */
   icons: boolean;
 }
 
@@ -266,6 +266,9 @@ export function sonarFiles(o: SonarFilesOptions): Plugin {
       if (!o.icons) return;
       const svg = readFileSync(file("./public/sonar/icon.svg"), "utf8");
       for (const size of [192, 512]) this.emitFile({ type: "asset", fileName: `${o.dir}icon-${size}.png`, source: iconPng(svg, size) });
+      // Template AiR (mêmes polices que Sonar, dist/sonar/fonts.css) : ses icônes PNG dans dist/air/.
+      const air = readFileSync(file("./public/air/icon.svg"), "utf8");
+      for (const size of [192, 512]) this.emitFile({ type: "asset", fileName: `air/icon-${size}.png`, source: iconPng(air, size) });
     },
   };
 }
