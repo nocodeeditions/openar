@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.1 — 2026-11-21
+
+- **Fenêtre ouverte par-dessus une autre** : « Installer » (ou « Annuler ») dans la fenêtre d'installation d'un plugin
+  fermait aussi la fenêtre Réglages. React fait remonter l'événement de fermeture d'une fenêtre à celle qui la contient ;
+  chaque fenêtre ne réagit plus qu'à sa propre fermeture (`Modal`, `src/editor/ui.tsx`). Vaut aussi pour la
+  confirmation « Retirer le plugin ».
+- **Vérifié** (en ligne, 0.16.0) : vérifications au vert (eslint, tsc, 21 tests) ; onglet Plugins, plugin d'exemple
+  déposé sur l'onglet → fiche et avertissement affichés, plugin enregistré sur le poste.
+
 ## 0.16.0 — 2026-11-21
 
 Ajout de plugins (demande de Rudy) dans l'onglet **Plugins** des Réglages.

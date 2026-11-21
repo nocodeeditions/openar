@@ -153,7 +153,11 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   );
 }
 
-/** Fenêtre modale native (<dialog>) : centrée, fermée par Échap. */
+/**
+ * Fenêtre modale native (<dialog>) : centrée, fermée par Échap. Une fenêtre peut s'ouvrir par-dessus une autre
+ * (Installer un plugin dans Réglages) : React fait remonter l'événement « close » de la fenêtre du dessus jusqu'à
+ * celle du dessous, d'où le test sur la cible, pour que chacune ne réagisse qu'à sa propre fermeture.
+ */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -163,7 +167,14 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={`modal${wide ? " modal--wide" : ""}`} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog
+      ref={ref}
+      className={`modal${wide ? " modal--wide" : ""}`}
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onClick={(e) => e.target === ref.current && onClose()}
+    >
       <div className="modal__body">
         <h2 className="modal__title">{title}</h2>
         {children}
