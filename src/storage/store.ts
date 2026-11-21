@@ -4,9 +4,13 @@
 // - "browser" : stockage privé du navigateur (OPFS). On n'y crée plus de projet (l'appli deviendra un logiciel à
 //               installer, qui travaille dans des dossiers) ; ceux qui existent s'ouvrent, se dupliquent et se suppriment.
 // Le logiciel (Electron ou Tauri) n'aura qu'à fournir une autre implémentation de ProjectStore.
+// Dans le dossier d'un projet : « Nom du projet.ar » (le projet), assets/ (les médias), thumb.jpg (l'aperçu de
+// l'accueil) et webar/ (l'export). Un ancien project.json est lu, puis remplacé par le fichier .ar au premier
+// enregistrement (project-file.ts).
 
 import { del, get, set } from "idb-keyval";
 import { cleanAuthor, newProject, parseProject, type Project } from "../core/model.ts";
+import { isArFile, LEGACY_FILE, pickProjectFile, projectFileName } from "./project-file.ts";
 
 export type StoreKind = "folder" | "browser";
 
@@ -23,17 +27,33 @@ export interface ProjectStore {
   deleteAsset(file: string): Promise<void>;
   /** Noms des fichiers de assets/. */
   listAssets(): Promise<string[]>;
-  /** Aperçu du projet affiché sur l'accueil (thumb.jpg à côté de project.json). */
+  /** Aperçu du projet affiché sur l'accueil (thumb.jpg à côté du fichier .ar). */
   writeThumb(data: Blob): Promise<void>;
   /** Dossier où écrire l'export WebAR (`webar/` du projet), si le mode le permet. */
   exportDir(): Promise<FileSystemDirectoryHandle | null>;
 }
 
-const PROJECT_FILE = "project.json";
 const ASSETS = "assets";
 const THUMB = "thumb.jpg";
 
+/** Fichiers du dossier qui peuvent être le projet (.ar, ancien project.json), avec leur date de modification. */
+async function projectFiles(dir: FileSystemDirectoryHandle): Promise<{ name: string; modified: number }[]> {
+  const out: { name: string; modified: number }[] = [];
+  for await (const [name, h] of dir.entries()) {
+    if (!(h instanceof FileSystemFileHandle) || (!isArFile(name) && name !== LEGACY_FILE)) continue;
+    out.push({ name, modified: (await h.getFile()).lastModified });
+  }
+  return out;
+}
+
+async function findProjectFile(dir: FileSystemDirectoryHandle): Promise<string | null> {
+  return pickProjectFile(await projectFiles(dir));
+}
+
 class DirStore implements ProjectStore {
+  /** Nom du fichier de projet lu ou écrit en dernier (null : pas encore cherché). */
+  private file: string | null = null;
+
   constructor(
     readonly key: string,
     readonly kind: StoreKind,
@@ -42,13 +62,29 @@ class DirStore implements ProjectStore {
   ) {}
 
   async readProject(): Promise<Project> {
-    const fh = await this.dir.getFileHandle(PROJECT_FILE);
-    const text = await (await fh.getFile()).text();
+    const file = await findProjectFile(this.dir);
+    if (!file) throw new StoreError(`Aucun fichier de projet (.ar) dans « ${this.label} ».`);
+    const text = await (await (await this.dir.getFileHandle(file)).getFile()).text();
+    this.file = file;
     return parseProject(JSON.parse(text));
   }
 
+  /**
+   * Écrit « Nom du projet.ar ». Si le nom a changé (ou si c'était un ancien project.json), le nouveau fichier est
+   * écrit d'abord, puis l'ancien retiré, sauf si c'est le même fichier (disque qui ne distingue pas les majuscules).
+   */
   async writeProject(p: Project): Promise<void> {
-    await writeFile(this.dir, PROJECT_FILE, new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }));
+    const target = projectFileName(p.name);
+    const old = this.file ?? (await findProjectFile(this.dir));
+    await writeFile(this.dir, target, new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }));
+    this.file = target;
+    if (!old || old === target) return;
+    try {
+      const [a, b] = await Promise.all([this.dir.getFileHandle(old), this.dir.getFileHandle(target)]);
+      if (!(await a.isSameEntry(b))) await this.dir.removeEntry(old);
+    } catch {
+      // Ancien fichier déjà absent : rien à faire.
+    }
   }
 
   async readAsset(file: string): Promise<Blob | null> {
@@ -107,7 +143,7 @@ export interface RecentProject {
   key: string;
   kind: StoreKind;
   name: string;
-  /** Auteur du projet (copie de project.json, pour l'accueil). */
+  /** Auteur du projet (copie du fichier .ar, pour l'accueil). */
   author?: string;
   /** Mode dossier : la poignée du dossier. Mode navigateur : le nom du sous-dossier OPFS. */
   handle: FileSystemDirectoryHandle | string;
@@ -170,15 +206,10 @@ export async function persistStorage(): Promise<boolean> {
 export class StoreError extends Error {}
 
 async function hasProjectFile(dir: FileSystemDirectoryHandle): Promise<boolean> {
-  try {
-    await dir.getFileHandle(PROJECT_FILE);
-    return true;
-  } catch {
-    return false;
-  }
+  return (await findProjectFile(dir)) !== null;
 }
 
-/** Ouvre un dossier de projet existant (contient project.json). Mode dossier uniquement. */
+/** Ouvre un dossier de projet existant (avec un fichier .ar, ou project.json d'avant). Mode dossier uniquement. */
 export async function openFolder(): Promise<{ store: ProjectStore; project: Project } | null> {
   let dir: FileSystemDirectoryHandle;
   try {
@@ -186,7 +217,7 @@ export async function openFolder(): Promise<{ store: ProjectStore; project: Proj
   } catch {
     return null; // annulé
   }
-  if (!(await hasProjectFile(dir))) throw new StoreError(`Le dossier « ${dir.name} » ne contient pas de projet (project.json).`);
+  if (!(await hasProjectFile(dir))) throw new StoreError(`Le dossier « ${dir.name} » ne contient pas de projet (fichier .ar).`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
   const project = await store.readProject();
   await remember({ key: store.key, kind: "folder", name: project.name, author: project.author, handle: dir, opened: Date.now() });
