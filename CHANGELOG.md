@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.6 — 2026-11-21
+
+- **Pied de page AiR** (demande de Rudy) : « MADE BY » en capitales espacées, comme la mention du pied de page Sonar
+  (éditeur et pages publiées).
+
 ## 0.15.5 — 2026-11-21
 
 - **Logo AiR de l'accueil** (demande de Rudy) : 200 px de large au lieu de 250 (96 px de haut).

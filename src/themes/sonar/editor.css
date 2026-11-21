@@ -223,12 +223,11 @@
 .brand-footer span:empty {
   display: none;
 }
-/* AiR : « Made by » à gauche du logo MMI (un peu plus haut), l'ensemble centré sur une ligne. */
+/* AiR : « MADE BY » (capitales espacées, comme Sonar) à gauche du logo MMI, un peu plus haut ; l'ensemble centré sur
+   une ligne. */
 :root[data-template="air"] .brand-footer {
   flex-direction: row;
   justify-content: center;
-  text-transform: none;
-  font-size: 13px;
 }
 :root[data-template="air"] .brand-footer span {
   order: -1;
