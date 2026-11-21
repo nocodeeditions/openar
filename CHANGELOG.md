@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.16.0 — 2026-11-21
+
+Ajout de plugins (demande de Rudy) dans l'onglet **Plugins** des Réglages.
+
+- **Format `.arplugin`** (`src/plugins/plugin.ts`) : une archive .zip qui contient `plugin.json`, la fiche du plugin,
+  et son code `main.js` ; 5 Mo au plus. La fiche donne `id` (« fr.mmi.rebond »), `name`, `version` (« 1.0.0 »),
+  `kinds` (ce qu'il ajoute : `behavior`, `import`, `target`), et en option `author`, `description`, `minApp` (version
+  minimale de l'appli), `main` et `format` (« arplugin/1 »). Une archive faite en compressant un dossier est acceptée.
+  Refusés avec un message clair : fichier qui n'est pas un zip, fiche absente ou mal écrite, code absent, appli trop
+  ancienne, chemins dangereux, archive trop lourde une fois décompressée. 5 nouveaux tests.
+- **Ajouter un plugin…** : bouton qui ouvre la fenêtre de choix de fichier, ou fichier déposé sur l'onglet. Avant
+  l'installation, une fenêtre montre la fiche et prévient qu'un plugin est du code, avec accès aux projets et aux
+  réglages de publication. Un plugin de même `id` est mis à jour.
+- **Liste des plugins** : nom, version, auteur, ce qu'il ajoute ; interrupteur « Activé » et bouton pour le retirer
+  (avec confirmation). Les plugins restent sur ce poste (`src/storage/plugins.ts`), jamais sur le serveur.
+- **Pas encore fait** : l'appli garde les plugins mais ne fait pas encore tourner leur code ; ce sera branché avec le
+  logiciel Mac/PC, dans un espace isolé.
+
 ## 0.15.6 — 2026-11-21
 
 - **Pied de page AiR** (demande de Rudy) : « MADE BY » en capitales espacées, comme la mention du pied de page Sonar

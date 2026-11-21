@@ -73,6 +73,46 @@
   gap: 6px;
   white-space: nowrap;
 }
+/* Onglet Plugins : zone de dépôt, bouton d'ajout, liste des plugins installés. */
+.plugins {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: -6px;
+  padding: 6px;
+  border: 1px dashed transparent;
+  border-radius: var(--radius);
+}
+.plugins.is-over {
+  border-color: var(--accent);
+}
+.plugins__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.plugins__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.plugins__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .plugins .template-choice {
+    flex-wrap: wrap;
+  }
+}
 .plugins-empty {
   display: flex;
   flex-direction: column;

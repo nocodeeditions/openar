@@ -3,10 +3,11 @@
 //   un essai de connexion. Réglée dans l'appli et gardée sur ce poste seulement, jamais sur le serveur
 //   (voir export/target.ts) ;
 // - Templates : l'habillage de l'appli (Standard, Sonar, AiR). L'accès à chacun sera décidé plus tard ;
-// - Plugins : la place des extensions, pour le logiciel open source (rien à installer pour l'instant).
+// - Plugins : ajouter, activer et retirer des extensions (.arplugin), voir PluginsTab.tsx.
 
 import { Check as CheckIcon, Cloud, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { PluginsTab } from "./PluginsTab.tsx";
 import { checkTarget, loadTarget, publicBase, saveTarget, targetLabel, targetProblem, type TargetSettings } from "../export/target.ts";
 import { TEMPLATE, TEMPLATE_LOCKED, switchTemplate, type TemplateId } from "../theme.ts";
 import { Field, Modal, Segmented, Toggle } from "./ui.tsx";
@@ -90,18 +91,6 @@ function TemplatesTab() {
         })}
       </ul>
     </>
-  );
-}
-
-function PluginsTab() {
-  return (
-    <div className="plugins-empty">
-      <Puzzle size={28} />
-      <strong>Aucun plugin installé</strong>
-      <p className="muted small">
-        Le logiciel est open source : des extensions peuvent s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…).
-      </p>
-    </div>
   );
 }
 
