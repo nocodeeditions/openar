@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.17.0 — 2026-11-21
+
+Aide intégrée à l'appli (demande de Rudy), relue et validée page par page.
+
+- **13 pages** (`src/help/pages/*.md`) : Démarrer, Scènes et ancrages, Ajouter du contenu, Ajouter du son, Placer les
+  objets, Ajouter des interactions, Les 16 actions, Tester sur son téléphone, Publier, Préparer ses fichiers,
+  Templates et plugins, Raccourcis clavier, Problèmes fréquents. Les noms de boutons sont ceux de l'appli ; l'ordre des
+  sujets s'inspire du dossier sur Adobe Aero fourni par Rudy, le texte est original. L'aide décrit déjà le logiciel
+  Mac/PC à venir (fichier `.ar`, Exporter sans adresse web).
+- **Fenêtre d'aide** (`src/help/HelpDialog.tsx`) : sommaire à gauche (menu déroulant sur téléphone), page à droite,
+  Précédent / Suivant, liens d'une page à l'autre. Elle rouvre la dernière page lue. Hors ligne comme le reste de
+  l'appli.
+- **Pour l'ouvrir** : carte **Aide** sur l'accueil ; bouton **?** dans la barre du haut de l'éditeur (il remplace le
+  bouton des raccourcis clavier) ; touche **?**, qui ouvre la page des raccourcis ; petits **?** qui ouvrent la bonne
+  page dans les panneaux Contenu, Propriétés (scène, objet) et Comportements ; bouton **Aide** dans les fenêtres
+  Tester et Publier.
+- **Lecture du Markdown** (`src/help/markdown.ts`) : titres, paragraphes, listes sur deux niveaux, tableaux, gras,
+  code et liens entre pages ; affiché en texte seul, jamais en HTML. 3 nouveaux tests, dont un qui vérifie que chaque
+  lien mène à une page existante.
+
 ## 0.16.1 — 2026-11-21
 
 - **Fenêtre ouverte par-dessus une autre** : « Installer » (ou « Annuler ») dans la fenêtre d'installation d'un plugin

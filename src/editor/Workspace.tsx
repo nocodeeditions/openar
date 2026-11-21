@@ -1,10 +1,11 @@
-// Espace de travail : barre du haut, panneaux, vue 3D, comportements, raccourcis clavier, glisser-déposer.
+// Espace de travail : barre du haut, panneaux, vue 3D, comportements, raccourcis clavier, glisser-déposer. Le bouton
+// « ? » ouvre l'aide intégrée (src/help/), et la touche ? sa page des raccourcis.
 
 import {
   ArrowLeft,
+  CircleHelp,
   CloudUpload,
   Focus,
-  Keyboard,
   Layers,
   MousePointer2,
   Move,
@@ -22,8 +23,9 @@ import {
   Undo2,
   Zap,
 } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ANCHOR_LABEL, newId } from "../core/model.ts";
+import { openHelp } from "../help/HelpDialog.tsx";
 import { BehaviorsPanel } from "./panels/BehaviorsPanel.tsx";
 import { ContentPanel } from "./panels/ContentPanel.tsx";
 import { deleteNode, duplicateNode, InspectorPanel } from "./panels/InspectorPanel.tsx";
@@ -35,7 +37,7 @@ import { ShareDialog } from "./ShareDialog.tsx";
 import { Splitter, usePanelSizes } from "./Splitter.tsx";
 import { TestDialog } from "./TestDialog.tsx";
 import { type Editor, type Tool, useEditor } from "./state.ts";
-import { Confirm, Modal, Segmented } from "./ui.tsx";
+import { Confirm, Segmented } from "./ui.tsx";
 import { Viewport } from "./viewport.ts";
 
 type LeftTab = "content" | "layers";
@@ -50,26 +52,6 @@ const TOOLS: { tool: Tool; label: string; key: string; icon: ReactNode }[] = [
 
 const MAC = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
 const MOD = MAC ? "⌘" : "Ctrl+";
-const SHORTCUTS: readonly (readonly [string, string])[] = [
-  ["V", "Outil Sélectionner"],
-  ["E", "Outil Déplacer"],
-  ["R", "Outil Faire pivoter"],
-  ["S", "Outil Redimensionner"],
-  ["⇧ + poignée", "Redimensionner en gardant les proportions (toujours le cas si le cadenas de la taille est fermé)"],
-  ["F", "Cadrer l'objet sélectionné"],
-  ["⇧F", "Cadrer toute la scène"],
-  ["P", "Passer de Modifier à Aperçu"],
-  ["Échap", "Désélectionner"],
-  ["Suppr", "Supprimer l'objet"],
-  [`${MOD}Z`, "Annuler"],
-  [MAC ? "⇧⌘Z" : "Ctrl+Y", "Rétablir"],
-  [`${MOD}D`, "Dupliquer l'objet"],
-  [`${MOD}.`, "Poser l'objet au sol"],
-  [`${MOD}S`, "Enregistrer tout de suite"],
-  [`${MOD}E`, "Exporter un dossier WebAR"],
-  ["?", "Afficher cette aide"],
-];
-
 const SAVE_LABEL = { saved: "Enregistré", pending: "Modifié", saving: "Enregistrement…", error: "Échec de l'enregistrement" } as const;
 
 /** `onClose` reçoit l'image de la vue 3D, gardée comme aperçu du projet sur l'accueil. */
@@ -85,7 +67,6 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
   const [share, setShare] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [help, setHelp] = useState(false);
   const [notice, setNotice] = useState("");
   const [dropping, setDropping] = useState(false);
   const [askDeleteScene, setAskDeleteScene] = useState(false);
@@ -182,7 +163,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         if (sel !== null) ed.update((_p, s) => void s.nodes.filter((n) => n.id === sel).forEach((n) => (n.pos = [n.pos[0], 0, n.pos[2]])));
       } else if (mod) {
         return;
-      } else if (e.key === "?") setHelp(true);
+      } else if (e.key === "?") openHelp("raccourcis");
       else if (k === "v") ed.setTool("select");
       else if (k === "e") ed.setTool("move");
       else if (k === "r") ed.setTool("rotate");
@@ -277,8 +258,8 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         <button type="button" className="icon-btn" aria-label="Rétablir" title={`Rétablir (${MAC ? "⇧⌘Z" : "Ctrl+Y"})`} disabled={!st.canRedo} onClick={ed.redo}>
           <Redo2 size={18} />
         </button>
-        <button type="button" className="icon-btn topbar__help" aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" onClick={() => setHelp(true)}>
-          <Keyboard size={18} />
+        <button type="button" className="icon-btn topbar__help" aria-label="Aide" title="Aide (raccourcis clavier : touche ?)" onClick={() => openHelp()}>
+          <CircleHelp size={18} />
         </button>
         <button type="button" className="btn btn--ghost topbar__test" onClick={() => setTesting(true)} title="Tester sur mon téléphone">
           <Smartphone size={16} /> <span>Tester</span>
@@ -341,7 +322,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
               </button>
             </div>
           ) : null}
-          <p className="viewport__hint">{preview ? "Aperçu : touchez les objets ; approchez la caméra pour la proximité. Le son et les liens fonctionnent." : st.selection === null ? "Cliquez un objet pour le sélectionner. Raccourcis clavier : touche ?" : "Glissez les poignées pour déplacer, faire pivoter ou redimensionner."}</p>
+          <p className="viewport__hint">{preview ? "Aperçu : touchez les objets ; approchez la caméra pour la proximité. Le son et les liens fonctionnent." : st.selection === null ? "Cliquez un objet pour le sélectionner. Aide et raccourcis : bouton ? en haut, ou touche ?" : "Glissez les poignées pour déplacer, faire pivoter ou redimensionner."}</p>
           <ScaleLegend />
           {dropping ? <div className="dropzone">Déposez vos fichiers pour les importer</div> : null}
           {notice ? (
@@ -389,24 +370,6 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
       <ShareDialog ed={ed} open={share} onClose={() => setShare(false)} />
       <PublishDialog ed={ed} open={publishing} onClose={() => setPublishing(false)} snapshot={snapshot} />
       <TestDialog ed={ed} open={testing} onClose={() => setTesting(false)} />
-      <Modal open={help} onClose={() => setHelp(false)} title="Raccourcis clavier">
-        <dl className="keys">
-          {SHORTCUTS.map(([key, label]) => (
-            <Fragment key={key}>
-              <dt>
-                <kbd>{key}</kbd>
-              </dt>
-              <dd>{label}</dd>
-            </Fragment>
-          ))}
-        </dl>
-        <p className="muted small">Les raccourcis à une lettre ne marchent pas pendant la saisie dans un champ.</p>
-        <div className="modal__actions">
-          <button type="button" className="btn btn--primary" onClick={() => setHelp(false)}>
-            Fermer
-          </button>
-        </div>
-      </Modal>
       <Confirm
         open={askDeleteScene}
         title={`Supprimer « ${scene.name} » ?`}

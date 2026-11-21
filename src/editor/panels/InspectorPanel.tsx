@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { assetLabel } from "../../core/asset-label.ts";
 import { DIRECTIONS, direction, formatDistance } from "../../core/geo.ts";
 import { ANCHOR_LABEL, ANCHORS, findAsset, geoHeading, geoRadius, isAnimatable, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
+import { HelpLink } from "../../help/HelpDialog.tsx";
 import { SCALE_LOCK, usePref } from "../prefs.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
@@ -38,7 +39,9 @@ function SceneInspector({ ed }: { ed: Editor }) {
   const behCount = st.project.scenes.reduce((s, x) => s + x.behaviors.length, 0);
   return (
     <>
-      <h3 className="section-title">Scène</h3>
+      <h3 className="section-title section-title--help">
+        Scène <HelpLink page="scenes" />
+      </h3>
       <Field label="Nom">
         <TextInput value={scene.name} maxLength={40} onChange={(v) => ed.update((_p, s) => void (s.name = v || s.name))} />
       </Field>
@@ -146,7 +149,9 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
   const showMedia = isAnimatable(n.kind) && !("Model" in n.kind && (info?.clips ?? 0) === 0);
   return (
     <>
-      <h3 className="section-title">Objet</h3>
+      <h3 className="section-title section-title--help">
+        Objet <HelpLink page="placer" />
+      </h3>
       {info?.error ? (
         <p className="status status--error small">
           <TriangleAlert size={16} /> Ce fichier ne s'affiche pas : {info.error}.

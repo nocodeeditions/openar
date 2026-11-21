@@ -1,9 +1,9 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
 // dupliquer, supprimer),
-// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages (publication, templates, plugins) ;
+// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages (publication, templates, plugins), aide ;
 // en pied de page, la version de l'appli et ses nouveautés.
 
-import { Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
+import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
@@ -21,6 +21,7 @@ import {
   type ProjectStore,
   type RecentProject,
 } from "../storage/store.ts";
+import { openHelp } from "../help/HelpDialog.tsx";
 import { TEMPLATE, templateFile } from "../theme.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
@@ -279,6 +280,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <Settings2 size={28} />
           <strong>Réglages</strong>
           <span>{targetReady ? `Publication : ${targetLabel(target)}` : "Publication, templates et plugins"}</span>
+        </button>
+        <button type="button" className="card-btn" onClick={() => openHelp()}>
+          <BookOpen size={28} />
+          <strong>Aide</strong>
+          <span>Comment créer, animer et publier</span>
         </button>
       </div>
 
