@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.1 — 2026-11-21
+
+- **Ménage** (demande de Rudy), rien ne change à l'écran : styles de l'ancien QR code de la fenêtre Exporter retirés
+  (`.share`, `.share__qr` dans `src/styles.css`) ; commentaires du code qui parlaient encore de `project.json` comme
+  fichier du projet, ou de l'ancien export WebAR (`src/core/model.ts`, `src/export/webar.ts`), remis à jour. Le champ
+  `base_url` reste dans le fichier de projet, inutilisé, pour que le format ne change pas.
+- **Vérifié** (en ligne, 0.19.0) : vérifications au vert (eslint, tsc, 27 tests) ; Exporter → « Essai fichier .ar.zip »
+  téléchargé, avec un dossier « Essai fichier .ar » qui contient le fichier `.ar` et les 8 fichiers de `assets/` ;
+  Rudy a vérifié « Copier dans un dossier… » et la réouverture de la copie.
+
 ## 0.19.0 — 2026-11-21
 
 **Exporter** devient une copie du projet à envoyer ou à garder (demande de Rudy), au lieu d'un mini-site WebAR qui
