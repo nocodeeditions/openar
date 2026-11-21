@@ -5,11 +5,9 @@
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
 //   assets/      modèles, images et sons utilisés
-//   qrcode.png   QR code vers l'adresse publique, si elle est renseignée
 // Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : l'export marche hors ligne.
 
 import { zipSync } from "fflate";
-import QRCode from "qrcode";
 import { FIT_SIZE, findAsset, nodeAssetId, type Project, type SceneDocument } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import { type ProjectStore, writeFile } from "../storage/store.ts";
@@ -49,11 +47,6 @@ async function runtimeFiles(): Promise<{ core: string[]; tracking: string[] }> {
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   };
   return { core: list("core").filter((f) => f !== "index.html"), tracking: list("tracking") };
-}
-
-export async function qrPng(url: string): Promise<Blob> {
-  const dataUrl = await QRCode.toDataURL(url, { margin: 2, width: 512, errorCorrectionLevel: "M" });
-  return (await fetch(dataUrl)).blob();
 }
 
 export interface ExportOptions {
@@ -96,8 +89,6 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
       else missing.push(`${a.name} (${file})`);
     }
   }
-  const base = p.publish.base_url.trim();
-  if (base) files.push({ path: "qrcode.png", data: await qrPng(base) });
   return { files, missing };
 }
 
