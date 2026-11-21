@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 — 2026-11-21
+
+Template **AiR** (demande de Rudy), pour les étudiants MMI : l'habillage de Sonar (noir et blanc, angles droits, Jost),
+avec ses propres logos, en blanc sur fond noir.
+
+- **Accueil** : logo AiR à la place du logo Sonar (`public/air/logo.svg`, fichier de Rudy recadré sur le dessin) ; en
+  pied de page, le logo MMI (`public/air/mmi.svg`) avec le lien vers https://www.interface-media.com.
+- **Éditeur** : l'icône d'Interface dans la barre du haut, à la hauteur du bouton « Modifier » (`public/air/icon.svg`,
+  tirée du fichier Illustrator `interface-icon.ai`) ; même dessin dans l'onglet du navigateur (noir, blanc en thème
+  sombre) et en icônes PNG 192 et 512 (`dist/air/`).
+- **Pages publiées en AiR** : comme Sonar, avec le logo MMI et le lien vers Interface en bas de la page d'accueil.
+- **Choix** : onglet Templates des Réglages (« Utiliser »), ou `?template=air` dans l'adresse. Les styles de Sonar
+  valent pour les deux templates (`src/themes/sonar/editor.css`, polices de `sonar/fonts.css`).
+- **Non fait** : pas encore d'adresse propre à AiR (comme sonar.…) ; sans elle, l'appli installée et les liens de test
+  gardent le nom et l'icône de l'appli standard.
+
 ## 0.14.3 — 2026-11-21
 
 - **Petits textes gris de Sonar** (demande de Rudy), dans l'éditeur et les fenêtres (Réglages, Publier…) : gris plus
