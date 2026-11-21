@@ -40,7 +40,7 @@ const TABS: readonly { value: SettingsTab; label: string; icon: ReactNode }[] = 
 const TEMPLATE_CHOICES: readonly { id: TemplateId | null; name: string; text: string }[] = [
   { id: "ar", name: "Standard", text: "Le thème sombre d'origine de l'appli." },
   { id: "sonar", name: "Sonar", text: "No Code éditions : noir et blanc, angles droits, police Jost." },
-  { id: "air", name: "AiR", text: "Pour les étudiants MMI : l'habillage de Sonar, avec les logos AiR, MMI et Interface." },
+  { id: "air", name: "AiR", text: "Pour tous les étudiants MMI" },
 ];
 
 function Text({ label, hint, value, onChange, placeholder, type = "text" }: { label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: "text" | "password" }) {

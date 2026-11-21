@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 — 2026-11-21
+
+- **Logo AiR de l'accueil** (demande de Rudy) : 250 px de large au lieu de 300 (120 px de haut) ; celui de Sonar ne
+  change pas.
+- **Description d'AiR** dans l'onglet Templates des Réglages : « Pour tous les étudiants MMI », sans autre détail.
+
 ## 0.15.0 — 2026-11-21
 
 Template **AiR** (demande de Rudy), pour les étudiants MMI : l'habillage de Sonar (noir et blanc, angles droits, Jost),
