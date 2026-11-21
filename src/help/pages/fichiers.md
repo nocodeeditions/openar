@@ -4,8 +4,8 @@ Le visiteur charge tout sur son téléphone, souvent en 4G. Des fichiers légers
 
 ## Le poids
 
-- Visez un projet de moins de 30 Mo en tout ; au-delà, l'appli vous prévient à l'export.
-- Une vidéo de plus de 10 Mo déclenche aussi une alerte.
+- Visez un projet de moins de 30 Mo en tout : c'est ce que le visiteur télécharge.
+- Une vidéo de plus de 10 Mo déclenche une alerte.
 - Le son est souvent le poids caché : préférez le .mp3 et coupez les silences.
 - Faites le ménage avec **Retirer les fichiers inutilisés**, dans **Contenu**.
 - Réutilisez un fichier avec **+** dans **Fichiers du projet** plutôt que de l'importer deux fois.

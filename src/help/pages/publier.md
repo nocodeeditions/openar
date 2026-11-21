@@ -38,6 +38,8 @@ Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien dire
 - **Même image repère dans deux scènes** (du même projet ou de deux projets) : une seule des deux serait reconnue. Changez l'une des images.
 - **Scène ancrée sur une image sans image choisie** : cette scène ne pourra pas apparaître.
 
-## Exporter : garder une copie complète
+## Exporter : envoyer ou garder une copie
 
-**Exporter**, en haut de l'éditeur, enregistre le projet sous forme de dossier WebAR complet (la page, le lecteur et vos médias) : dans le dossier du projet, dans un autre dossier, ou en .zip à télécharger. C'est utile pour archiver ou transmettre un projet.
+**Exporter**, en haut de l'éditeur, fait une copie du projet : le fichier `.ar` et ses médias, dans un dossier au nom du projet. Choisissez **Télécharger en .zip** (pratique à envoyer par mail ou à déposer sur un Drive) ou **Copier dans un dossier…**.
+
+Pour rouvrir la copie : décompressez le .zip, puis **Ouvrir un dossier** sur l'accueil et choisissez son dossier. La copie n'est pas publiée : si vous la publiez, elle devient un nouveau projet en ligne, sans toucher à l'original.
