@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2 — 2026-11-21
+
+- **Description d'AiR** (demande de Rudy) : point final ajouté à « Pour tous les étudiants MMI ».
+
 ## 0.15.1 — 2026-11-21
 
 - **Logo AiR de l'accueil** (demande de Rudy) : 250 px de large au lieu de 300 (120 px de haut) ; celui de Sonar ne
