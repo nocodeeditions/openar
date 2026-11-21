@@ -1,5 +1,6 @@
 // Données d'un projet : scènes, objets, fichiers importés et comportements (déclencheur → actions).
-// Enregistré en `project.json` dans le dossier du projet, à côté d'un dossier `assets/`.
+// Enregistré en « Nom du projet.ar » (ce JSON) dans le dossier du projet, à côté d'un dossier `assets/` ; les projets
+// d'avant la 0.18 ont un `project.json`, toujours lu (src/storage/project-file.ts).
 // La forme JSON est celle de la version Rust (Studio AR, format "studio-ar/1") : les projets
 // existants s'ouvrent tels quels. Les noms de champs restent donc en snake_case.
 
@@ -281,7 +282,7 @@ export interface Scene {
 }
 
 export interface PublishSettings {
-  /** Adresse publique où le dossier exporté sera servi, ex. https://mon-site.fr/ar/projet/ */
+  /** Ancienne adresse publique de l'export (plus utilisée depuis la 0.18.1 ; gardée pour que le format ne change pas). */
   base_url: string;
   /** Identifiant du projet publié sur le serveur de l'appli (absent : pas publié). */
   server_id?: string;
@@ -421,7 +422,7 @@ export function isAnimatable(k: NodeKind): boolean {
   return "Video" in k || "Sequence" in k || "Model" in k;
 }
 
-// ---------- lecture d'un project.json (validation sans dépendance) ----------
+// ---------- lecture d'un fichier de projet, .ar ou ancien project.json (validation sans dépendance) ----------
 
 export class ProjectFormatError extends Error {}
 
@@ -561,7 +562,7 @@ function parsePublish(v: unknown): PublishSettings {
   return p;
 }
 
-/** Lit un project.json (AR ou Studio AR). Les champs manquants prennent leur valeur par défaut. */
+/** Lit un fichier de projet (.ar, ou project.json d'AR et de Studio AR). Les champs manquants prennent leur valeur par défaut. */
 export function parseProject(raw: unknown): Project {
   if (!isObj(raw)) throw new ProjectFormatError("Ce fichier n'est pas un projet.");
   const format = str(raw.format, "");
@@ -588,7 +589,7 @@ export function parseProject(raw: unknown): Project {
   return p;
 }
 
-/** Contenu de scene.json dans un export WebAR. */
+/** Contenu de scene.json, la scène lue par le lecteur (lien de test, projet publié). */
 export interface SceneDocument {
   fit_size: number;
   project: Project;
