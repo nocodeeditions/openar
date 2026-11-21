@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.0 — 2026-11-21
+
+**Exporter** devient une copie du projet à envoyer ou à garder (demande de Rudy), au lieu d'un mini-site WebAR qui
+faisait doublon avec Publier.
+
+- **Contenu** (`src/export/project-copy.ts`) : un dossier au nom du projet, avec « Nom du projet.ar » et `assets/`
+  (tous les fichiers du projet, versions iPhone des vidéos et suivis d'image compris). Il se rouvre tel quel avec
+  **Ouvrir un dossier**. Le projet est enregistré juste avant la copie. La copie n'est pas publiée : la publier crée un
+  nouveau projet en ligne, sans toucher à l'original (comme Dupliquer). 1 nouveau test.
+- **Fenêtre Exporter** (`src/editor/ShareDialog.tsx`) : **Télécharger en .zip** (« Nom du projet.zip ») et **Copier
+  dans un dossier…** (crée le dossier du projet dans le dossier choisi ; refusé si un dossier du même nom y est déjà).
+  Retirés : « Exporter dans le dossier du projet (webar/) », l'option Quick Look et le mot « WebAR ». Fichier
+  introuvable sur le disque : signalé, la copie continue.
+- **Aide** : section « Exporter » de la page Publier réécrite ; page Préparer ses fichiers, la limite de 30 Mo n'est
+  plus annoncée « à l'export ».
+- **Vérifié** (en ligne, 0.18.1) : vérifications au vert (eslint, tsc, 26 tests) ; fenêtre Exporter à 1440 et 375 px,
+  boutons de 44 px.
+
 ## 0.18.1 — 2026-11-21
 
 - **Fenêtre Exporter** (demande de Rudy) : plus de champ « Adresse publique de l'expérience » ni de QR code, qui ne
