@@ -1007,35 +1007,6 @@ kbd {
   gap: 8px;
   flex-wrap: wrap;
 }
-.share {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
-  gap: 16px;
-}
-.share__qr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.share__qr img {
-  border-radius: 10px;
-  background: #fff;
-}
-.share__qr a {
-  color: var(--accent);
-}
-.share__qr-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  padding: 18px 6px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-}
 .banner {
   position: fixed;
   left: 50%;
@@ -1159,9 +1130,6 @@ kbd {
     bottom: 10px;
     left: 50%;
     transform: translateX(-50%);
-  }
-  .share {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 860px) {
