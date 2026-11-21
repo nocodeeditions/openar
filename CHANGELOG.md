@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.18.0 — 2026-11-21
+
+Fichier de projet `.ar` (demande de Rudy) : le projet s'enregistre en « Nom du projet.ar » au lieu de `project.json`.
+
+- **Nom du fichier** : celui du projet, sans les caractères refusés par Windows ou macOS (`: / \ ? * " < > |`), 60
+  caractères au plus, « Projet.ar » si le nom n'en laisse rien (`src/storage/project-file.ts`, 2 nouveaux tests). Le
+  contenu ne change pas (même format JSON, `ar/1`). Renommer le projet depuis l'accueil renomme aussi le fichier ; le
+  dossier garde son nom.
+- **Anciens projets** : un dossier qui n'a qu'un `project.json` (projets d'avant, Studio AR) s'ouvre comme avant. Au
+  premier enregistrement, le fichier `.ar` est écrit, puis `project.json` retiré : rien n'est perdu, le fichier change
+  seulement de nom. Les projets gardés dans le navigateur passent au `.ar` de la même façon.
+- **Plusieurs fichiers .ar dans un dossier** : le plus récent est ouvert.
+- Tout passe par `ProjectStore` (`src/storage/store.ts`) ; le logiciel Mac/PC reprendra le même fichier. Textes de
+  l'accueil mis à jour (Nouveau projet : nom du fichier qui sera créé ; Modifier le projet).
+- **Vérifié** (en ligne, 0.17.1) : vérifications au vert (eslint, tsc, 24 tests) ; aide fermée puis rouverte aussitôt
+  10 fois sur 10 ; Échap ferme toujours la fenêtre.
+
 ## 0.17.1 — 2026-11-21
 
 - **Aide qui se refermait toute seule** : rouverte juste après l'avoir fermée (touche **?** par exemple), la fenêtre
