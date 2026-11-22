@@ -55,9 +55,10 @@ describe("publication okto.it", () => {
 
   it("garde l'appli okto.it du projet, refuse une adresse non https", () => {
     const scenes = [{ id: 1, name: "S", nodes: [], behaviors: [] }];
-    const okto = { app: "cmabc123def456ghi789", url: "https://zsv8zxxe.app.okto.page", published_at: "2026-11-22T20:00:00.000Z" };
+    const okto = { app: "cmabc123def456ghi789", url: "https://zsv8zxxe.app.okto.page", published_at: "2026-11-22T20:00:00.000Z", token: `okto_app_${"a".repeat(43)}` };
     expect(parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", okto } }).publish.okto).toEqual(okto);
     expect(parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", okto: { ...okto, url: "http://x" } } }).publish.okto).toBeUndefined();
     expect(parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", okto: { ...okto, app: "../x" } } }).publish.okto).toBeUndefined();
+    expect(parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", okto: { ...okto, token: "x" } } }).publish.okto).toBeUndefined();
   });
 });

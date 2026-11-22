@@ -6,8 +6,9 @@
 // - API d'app.okto.it (0.31.0, docs/applis.md § 7 ter) : GET /api/v1/upload-apps (clé et espace),
 //   POST /api/v1/upload-apps (nouvelle appli), POST /api/v1/upload-apps/<id>/releases (nouvelle version).
 // - L'appli du projet est notée dans le projet (publish.okto) : republier met à jour la même appli, depuis n'importe quel
-//   poste qui a la même clé (une appli n'accepte de versions que de la clé qui l'a créée). Appli supprimée entre-temps,
-//   ou créée avec une autre clé : une nouvelle est créée, et c'est signalé.
+//   poste, avec une clé du même espace. app.okto.it rend à la création un jeton de publication propre à l'appli, gardé
+//   dans le projet (publish.okto.token) et exigé à chaque envoi : une clé partagée par une classe ne permet pas de
+//   publier le projet d'un autre. Appli supprimée, ou jeton refusé : une nouvelle est créée, et c'est signalé.
 
 import type { OktoPublish, Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
@@ -160,12 +161,13 @@ export interface OktoPublishResult {
   warnings: string[];
 }
 
-async function createApp(key: string, name: string): Promise<{ id: string; url: string }> {
+async function createApp(key: string, name: string): Promise<{ id: string; url: string; token: string }> {
   const out = await call(key, "POST", "/api/v1/upload-apps", JSON.stringify({ name }), { "content-type": "application/json" });
   const id = text(out, "id");
   const url = text(out, "url");
-  if (!id || !url.startsWith("https://")) throw new Error("Réponse inattendue d'app.okto.it à la création de l'appli.");
-  return { id, url };
+  const token = text(out, "token");
+  if (!id || !url.startsWith("https://") || !token) throw new Error("Réponse inattendue d'app.okto.it à la création de l'appli.");
+  return { id, url, token };
 }
 
 /** Publie le projet dans l'espace de la clé : crée son appli au besoin, puis envoie une nouvelle version. */
@@ -177,7 +179,8 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
   if (archive.size > OKTO_MAX_BYTES) {
     throw new Error(`Le projet fait ${megabytes(archive.size)} une fois préparé : ${megabytes(OKTO_MAX_BYTES)} au plus sur okto.it. Allégez les vidéos ou les modèles 3D.`);
   }
-  let app = o.project.publish.okto ? { id: o.project.publish.okto.app, url: o.project.publish.okto.url } : null;
+  const known = o.project.publish.okto;
+  let app = known ? { id: known.app, url: known.url, token: known.token } : null;
   let created = false;
   const warnings = missing.map((m) => `Fichier introuvable, non publié : ${m}`);
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -190,11 +193,12 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
     try {
       const out = await call(o.key, "POST", `/api/v1/upload-apps/${encodeURIComponent(app.id)}/releases`, archive, {
         "content-type": "application/gzip",
+        "x-okto-app-token": app.token,
         "x-okto-message": encodeURIComponent(`Publication depuis AR : ${o.project.name}`),
       });
       const url = text(out, "url") || app.url;
       return {
-        okto: { app: app.id, url, published_at: new Date().toISOString() },
+        okto: { app: app.id, url, published_at: new Date().toISOString(), token: app.token },
         created,
         active: field(out, "active") !== false,
         files: files.length,
@@ -202,14 +206,14 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
         warnings,
       };
     } catch (e) {
-      // Appli supprimée, clé d'un autre espace, ou appli créée avec une autre clé : une nouvelle appli, une seule fois.
+      // Appli supprimée, clé d'un autre espace, ou jeton refusé : une nouvelle appli, une seule fois.
       const gone = e instanceof OktoError && e.status === 404;
-      const otherKey = e instanceof OktoError && e.status === 403 && e.code === "autre_cle";
-      if ((gone || otherKey) && !created) {
+      const badToken = e instanceof OktoError && e.status === 403 && e.code === "jeton";
+      if ((gone || badToken) && !created) {
         warnings.push(
           gone
             ? "L'appli précédente de ce projet n'existe plus dans cet espace : une nouvelle a été créée."
-            : "L'appli précédente de ce projet a été créée avec une autre clé d'API : une nouvelle a été créée avec la vôtre.",
+            : "L'appli précédente de ce projet n'accepte pas ce projet (jeton de publication refusé) : une nouvelle a été créée.",
         );
         app = null;
         continue;

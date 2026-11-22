@@ -38,8 +38,9 @@ Chaque projet peut aussi devenir une appli de votre espace okto.it, à son propr
 3. Dans **Publier**, cliquez sur **Publier sur okto.it**. Le lien et son QR code s'affichent.
 
 Republier envoie une nouvelle version de la même appli. Les versions précédentes restent sur app.okto.it, où vous
-pouvez revenir à l'une d'elles (les 10 dernières). Seule la clé qui a créé l'appli peut la mettre à jour : avec une
-autre clé, AR crée une nouvelle appli et vous le signale. Un projet publié pèse **50 Mo au plus** : allégez les vidéos ou les modèles 3D s'il
+pouvez revenir à l'une d'elles (les 10 dernières). L'appli se met à jour depuis son projet : le projet garde un jeton
+de publication, donc une autre personne de l'espace, avec une autre copie du projet ou un autre projet, ne peut pas la
+remplacer. Si le jeton est refusé ou si l'appli a été supprimée, AR crée une nouvelle appli et vous le signale. Un projet publié pèse **50 Mo au plus** : allégez les vidéos ou les modèles 3D s'il
 dépasse. La clé reste sur ce poste ; l'appli du projet est notée dans le projet lui-même.
 
 ## Masquer ou retirer un projet

@@ -351,6 +351,8 @@ export interface OktoPublish {
   url: string;
   /** Date de la dernière publication (ISO). */
   published_at: string;
+  /** Jeton de publication de l'appli (rendu par app.okto.it à sa création) : qui a le projet peut la mettre à jour. */
+  token: string;
 }
 
 export interface PublishSettings {
@@ -666,8 +668,16 @@ function parsePublish(v: unknown): PublishSettings {
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
   if (isObj(v) && typeof v.published_at === "string" && v.published_at) p.published_at = v.published_at;
   const okto = isObj(v) ? v.okto : null;
-  if (isObj(okto) && typeof okto.app === "string" && /^[a-z0-9]{10,40}$/.test(okto.app) && typeof okto.url === "string" && okto.url.startsWith("https://")) {
-    p.okto = { app: okto.app, url: okto.url, published_at: typeof okto.published_at === "string" ? okto.published_at : "" };
+  if (
+    isObj(okto) &&
+    typeof okto.app === "string" &&
+    /^[a-z0-9]{10,40}$/.test(okto.app) &&
+    typeof okto.url === "string" &&
+    okto.url.startsWith("https://") &&
+    typeof okto.token === "string" &&
+    /^okto_app_[A-Za-z0-9_-]{43}$/.test(okto.token)
+  ) {
+    p.okto = { app: okto.app, url: okto.url, published_at: typeof okto.published_at === "string" ? okto.published_at : "", token: okto.token };
   }
   return p;
 }
