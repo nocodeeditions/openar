@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.23.0 — 2026-11-22
+
+**Photo et vidéo dans le lecteur WebAR** (demande de Rudy) : le visiteur photographie ou filme ce qu'il voit, la scène
+3D dans l'espace réel, comme avec l'appareil photo du téléphone. Toujours là, sans rien à régler dans l'éditeur.
+
+- **Déclencheur** (`src/viewer/index.html`, `main.ts`) : en bas de l'écran une fois la scène posée, **Photo** ou
+  **Vidéo** et un bouton rond de 72 px. En vidéo, le bouton devient rouge, puis un carré pendant le tournage avec la
+  durée ; nouvel appui pour arrêter (une minute au plus ; tourner le téléphone arrête aussi). La photo ou la vidéo
+  s'affiche ensuite avec **Partager** (si le téléphone le permet), **Enregistrer** et **Fermer**. Rien n'est envoyé.
+- **Photo en haute définition** : comme en 0.22.1, capteur du téléphone en pleine résolution (jusqu'à 4032 px), objets
+  rendus à la taille de la photo.
+- **Vidéo en 1080p** : côté long de 1920 px, 30 images/s, 10 Mbit/s ; MP4 (H.264) sur iPhone et Chrome récent, sinon
+  WebM. Pendant le tournage, l'image de 8th Wall (caméra et objets) ou notre rendu passe à cette définition, et chaque
+  image est recopiée dans la vidéo. Pas de son.
+- **8th Wall d'abord** sur tous les téléphones (comme Punchlines) : WebXR ne laisse pas filmer la caméra. WebXR ne sert
+  plus que si 8th Wall échoue (sans photo ni vidéo), puis caméra + gyroscope. L'action « Prendre une photo » reste : la
+  même photo, déclenchée par un comportement.
+- **Aide** : page « Les 17 actions », section Photo réécrite.
+- **Vérifié** (lecteur construit en local, scène d'essai) : téléphone simulé (375 × 812, fausse caméra animée) →
+  déclencheur sous la scène posée, Photo / Vidéo, vidéo de 3,6 s en MP4 886 × 1920 avec la caméra, durée affichée,
+  rendu de l'écran rétabli après ; vue 3D → photo 3072 × 2304, vidéo 1920 × 1440 où l'on voit le cube ; en ligne,
+  0.22.1 : vérifications au vert (eslint, tsc, 38 tests). **Non vérifié** : vrai téléphone (8th Wall, photo du capteur,
+  vidéo sur iPhone).
+
 ## 0.22.1 — 2026-11-22
 
 - **Photos en haute définition** (demande de Rudy, comme dans Punchlines) : l'action « Prendre une photo » prend
