@@ -8,12 +8,6 @@
       "left bottom right assistant";
   }
 }
-@media (max-width: 860px) {
-  .assistant,
-  .topbar__ai {
-    display: none;
-  }
-}
 .topbar__ai.is-on {
   background: var(--panel-2);
   color: var(--text);
@@ -116,4 +110,12 @@
 }
 .assistant__setup svg {
   vertical-align: -2px;
+}
+/* Téléphone et petite tablette : ni bouton ni panneau. En fin de fichier, et plus précis que .icon-btn (thèmes compris)
+   et .assistant, pour l'emporter sur leur display. */
+@media (max-width: 860px) {
+  :root .ws .assistant,
+  :root .ws .topbar .topbar__ai {
+    display: none;
+  }
 }
