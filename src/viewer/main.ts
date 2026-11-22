@@ -10,8 +10,9 @@
 // tous les téléphones).
 // Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
 // avec la boussole du téléphone.
-// Action « Prendre une photo » : image de la caméra et des objets, montrée au visiteur qui peut l'enregistrer ou la
-// partager (rien n'est envoyé).
+// Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
+// ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager (rien n'est
+// envoyé). L'action « Prendre une photo » d'un comportement fait la même photo.
 
 import * as THREE from "three";
 import { BehaviorEngine } from "../core/engine.ts";
@@ -68,6 +69,12 @@ const ui = {
   photoShare: el("photo-share", HTMLButtonElement),
   photoSave: el("photo-save", HTMLButtonElement),
   photoClose: el("photo-close", HTMLButtonElement),
+  photoVideo: el("photo-video", HTMLVideoElement),
+  shoot: el("shoot", HTMLDivElement),
+  shootPhoto: el("shoot-photo", HTMLButtonElement),
+  shootVideo: el("shoot-video", HTMLButtonElement),
+  shootBtn: el("shoot-btn", HTMLButtonElement),
+  shootTime: el("shoot-time", HTMLSpanElement),
 };
 ui.credit.textContent = XR8_CREDIT;
 ui.credit.href = XR8_LICENSE;
@@ -254,11 +261,15 @@ function frame(time?: number): void {
     }
   }
   // 8th Wall dessine lui-même la caméra et la scène (dans son canevas).
-  if (mode !== "8w") renderer.render(world, camera);
+  if (mode !== "8w") {
+    renderer.render(world, camera);
+    recordFrame();
+  }
 }
 
 function showBar(): void {
   ui.bar.style.display = "flex";
+  showShoot(mode !== "xr");
   startMedia();
 }
 
@@ -268,6 +279,7 @@ function unplace(): void {
   showGeo(false);
   root.visible = false;
   ui.bar.style.display = "none";
+  showShoot(false);
 }
 
 // ---------- vue 3D (ordinateur) ----------
@@ -501,7 +513,7 @@ let xrWorld: THREE.Scene | null = null;
  * taille dans le style du canevas : le CSS (#xr8, !important) le garde en plein écran.
  */
 function fit8w(): void {
-  const r = Math.min(window.devicePixelRatio, 2);
+  const r = recording ? recording.ratio : Math.min(window.devicePixelRatio, 2);
   ui.xr8.width = Math.round(window.innerWidth * r);
   ui.xr8.height = Math.round(window.innerHeight * r);
 }
@@ -565,6 +577,7 @@ async function start8w(): Promise<void> {
         onException: fail,
         // Juste après le dessin de l'image (caméra puis scène) : le canevas est lisible, c'est le moment de la photo.
         onRender: () => {
+          recordFrame();
           const take = pendingShot;
           if (!take) return;
           pendingShot = null;
@@ -635,15 +648,15 @@ ui.xr8.addEventListener("pointerup", (e) => {
 });
 
 /**
- * Scène posée au sol ou au mur, sur téléphone : WebXR (ARCore, le plus précis) si possible, sinon 8th Wall, et si
- * 8th Wall échoue (réseau, caméra, appareil), caméra + gyroscope. Sur ordinateur : vue 3D.
+ * Scène posée au sol ou au mur, sur téléphone : 8th Wall (comme Punchlines : il laisse filmer la caméra, pour les photos
+ * et les vidéos du visiteur). S'il échoue (réseau, caméra, appareil) : WebXR (Android, sans photo ni vidéo), sinon
+ * caméra + gyroscope. Sur ordinateur : vue 3D.
  */
 function startWorld(dev: Device): Promise<void> {
-  // WebXR ne laisse pas lire l'image de la caméra : un projet qui prend des photos passe par 8th Wall.
-  if (dev.xrOk && !takesPhotos(project)) return startXR();
   if (!dev.mobile) return Promise.resolve(start3d());
   return start8w().catch((e: unknown) => {
     console.warn(e);
+    if (dev.xrOk) return startXR().catch(() => startCamera());
     toast("Suivi du sol indisponible : la scène suit les mouvements du téléphone");
     return startCamera();
   });
@@ -651,10 +664,12 @@ function startWorld(dev: Device): Promise<void> {
 
 /** Charge 8th Wall en avance (bouton de départ, liste World) : prêt au moment du toucher. */
 function preload8w(dev: Device): void {
-  if (dev.mobile && !dev.xrOk) void loadXR8().catch((e: unknown) => console.warn(e));
+  if (dev.mobile) void loadXR8().catch((e: unknown) => console.warn(e));
 }
 
 window.addEventListener("resize", () => {
+  // Tourner le téléphone pendant une vidéo : on l'arrête (sa taille ne peut plus changer).
+  stopVideo();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1002,14 +1017,7 @@ const PHOTO_PIXELS = 16_000_000;
 const PHOTO_3D_MAX = 3072;
 
 let pendingShot: ((c: HTMLCanvasElement) => void) | null = null;
-let photoBlob: Blob | null = null;
-let photoUrl = "";
 let photoBusy = false;
-
-/** Le projet contient-il une action « Prendre une photo » ? */
-function takesPhotos(p: Project | null): boolean {
-  return !!p?.scenes.some((s) => s.behaviors.some((b) => b.enabled && b.actions.some((a) => a.kind === "TakePhoto")));
-}
 
 function copyCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -1151,19 +1159,54 @@ async function capture(): Promise<HTMLCanvasElement | null> {
   return c;
 }
 
-function photoName(): string {
+/** Nom du fichier d'une photo ou d'une vidéo : le projet et la date. */
+function mediaName(ext: string): string {
   const name = (project?.name ?? "photo").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "photo";
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${name}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+  return `${name}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
 }
 
-function photoFile(): File | null {
-  return photoBlob ? new File([photoBlob], photoName(), { type: "image/jpeg" }) : null;
+/** Photo ou vidéo montrée au visiteur. */
+interface Shot {
+  blob: Blob;
+  ext: string;
+  video: boolean;
+}
+let shot: Shot | null = null;
+let shotUrl = "";
+
+function shotFile(): File | null {
+  return shot ? new File([shot.blob], mediaName(shot.ext), { type: shot.blob.type }) : null;
+}
+
+/** Montre la photo ou la vidéo, avec Partager (si le téléphone le permet), Enregistrer et Fermer. */
+function showShot(s: Shot): void {
+  shot = s;
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = URL.createObjectURL(s.blob);
+  ui.photo.setAttribute("aria-label", s.video ? "Vidéo" : "Photo");
+  ui.photoImg.hidden = s.video;
+  ui.photoVideo.hidden = !s.video;
+  if (s.video) {
+    ui.photoImg.removeAttribute("src");
+    ui.photoVideo.src = shotUrl;
+    void ui.photoVideo.play().catch(() => undefined);
+  } else {
+    ui.photoVideo.pause();
+    ui.photoVideo.removeAttribute("src");
+    ui.photoImg.src = shotUrl;
+  }
+  const file = shotFile();
+  const share = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  ui.photoShare.hidden = !share;
+  ui.photoSave.classList.toggle("is-main", !share);
+  ui.photoTip.textContent = share || s.video ? "" : "Vous pouvez aussi garder l'image appuyée pour l'enregistrer.";
+  ui.photo.hidden = false;
 }
 
 async function takePhoto(): Promise<void> {
-  if (photoBusy || !ui.photo.hidden) return;
+  if (photoBusy || recording || !ui.photo.hidden) return;
   photoBusy = true;
   try {
     if (mode === "xr") {
@@ -1177,16 +1220,7 @@ async function takePhoto(): Promise<void> {
     if (!c) throw new Error("photo impossible");
     const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.95));
     if (!blob) throw new Error("photo vide");
-    photoBlob = blob;
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = URL.createObjectURL(blob);
-    ui.photoImg.src = photoUrl;
-    const file = photoFile();
-    const share = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-    ui.photoShare.hidden = !share;
-    ui.photoSave.classList.toggle("is-main", !share);
-    ui.photoTip.textContent = share ? "" : "Vous pouvez aussi garder l'image appuyée pour l'enregistrer.";
-    ui.photo.hidden = false;
+    showShot({ blob, ext: "jpg", video: false });
   } catch (e) {
     console.warn("photo", e);
     toast("La photo n'a pas pu être prise");
@@ -1195,21 +1229,172 @@ async function takePhoto(): Promise<void> {
   }
 }
 
-function closePhoto(): void {
-  ui.photo.hidden = true;
+// ---------- vidéo ----------
+// Chaque image de l'écran (caméra et objets) est recopiée dans un canevas, filmé par MediaRecorder. Pendant le
+// tournage, le rendu passe en haute définition (côté long : VIDEO_LONG) : canevas de 8th Wall, ou notre rendu three.js
+// par-dessus la vidéo de la caméra. MP4 (H.264) quand le navigateur le permet (iPhone, Chrome récent), sinon WebM.
+
+/** Côté long de la vidéo (1080p), débit, durée maximale. */
+const VIDEO_LONG = 1920;
+const VIDEO_BITS = 10_000_000;
+const VIDEO_MAX_S = 60;
+
+interface Recording {
+  recorder: MediaRecorder;
+  canvas: HTMLCanvasElement;
+  g: CanvasRenderingContext2D;
+  chunks: Blob[];
+  /** Pixels du rendu par pixel de l'écran pendant le tournage. */
+  ratio: number;
+  start: number;
+  timer: number;
+}
+let recording: Recording | null = null;
+
+/** Format de la vidéo : MP4 (H.264) d'abord, sinon WebM ; "" si le navigateur ne sait pas filmer. */
+function videoType(): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const t of ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]) if (MediaRecorder.isTypeSupported(t)) return t;
+  return "";
 }
 
-ui.photo.addEventListener("pointerup", (e) => e.stopPropagation());
-ui.photoClose.addEventListener("click", closePhoto);
+/** Recopie l'image qui vient d'être dessinée dans le canevas filmé (appelé juste après chaque rendu). */
+function recordFrame(): void {
+  const r = recording;
+  if (!r) return;
+  const { canvas: c, g } = r;
+  if (mode === "8w") {
+    g.drawImage(ui.xr8, 0, 0, c.width, c.height);
+    return;
+  }
+  const video = cameraVideo();
+  if (video) {
+    const v = coverRect(video.videoWidth, video.videoHeight, c.width / c.height);
+    g.drawImage(video, v.x, v.y, v.w, v.h, 0, 0, c.width, c.height);
+  } else {
+    g.fillStyle = "#2b2d31";
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  g.drawImage(renderer.domElement, 0, 0, c.width, c.height);
+}
+
+/** Taille du rendu : celle de l'écran, ou la haute définition pendant le tournage. */
+function fitRender(): void {
+  renderer.setPixelRatio(recording ? recording.ratio : Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (mode === "8w") fit8w();
+}
+
+function startVideo(): void {
+  if (recording || photoBusy || !ui.photo.hidden) return;
+  const type = videoType();
+  if (mode === "xr" || !type) {
+    toast(mode === "xr" ? "Vidéo impossible dans ce mode : utilisez l'enregistrement d'écran du téléphone" : "Ce navigateur ne sait pas filmer : utilisez l'enregistrement d'écran du téléphone");
+    return;
+  }
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  // Côté long de la vidéo : VIDEO_LONG, quel que soit l'écran (le rendu suit pendant le tournage).
+  const ratio = VIDEO_LONG / Math.max(w, h, 1);
+  const canvas = document.createElement("canvas");
+  // Les encodeurs vidéo veulent des tailles paires.
+  canvas.width = Math.round((w * ratio) / 2) * 2;
+  canvas.height = Math.round((h * ratio) / 2) * 2;
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  const stream = canvas.captureStream(30);
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: VIDEO_BITS });
+  } catch (e) {
+    console.warn("vidéo", e);
+    toast("La vidéo n'a pas pu démarrer");
+    return;
+  }
+  const r: Recording = { recorder, canvas, g, chunks: [], ratio, start: Date.now(), timer: 0 };
+  recorder.addEventListener("dataavailable", (e) => {
+    if (e.data.size > 0) r.chunks.push(e.data);
+  });
+  recorder.addEventListener("stop", () => {
+    const base = type.split(";")[0] ?? "video/webm";
+    const blob = new Blob(r.chunks, { type: base });
+    for (const t of stream.getTracks()) t.stop();
+    if (blob.size > 0) showShot({ blob, ext: base.includes("mp4") ? "mp4" : "webm", video: true });
+    else toast("La vidéo est vide");
+  });
+  recording = r;
+  fitRender();
+  recordFrame();
+  recorder.start(1000);
+  r.timer = window.setInterval(() => {
+    const s = Math.floor((Date.now() - r.start) / 1000);
+    ui.shootTime.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= VIDEO_MAX_S) stopVideo();
+  }, 250);
+  ui.shootTime.textContent = "0:00";
+  updateShoot();
+}
+
+function stopVideo(): void {
+  const r = recording;
+  if (!r) return;
+  recording = null;
+  window.clearInterval(r.timer);
+  if (r.recorder.state !== "inactive") r.recorder.stop();
+  fitRender();
+  updateShoot();
+}
+
+// ---------- déclencheur ----------
+let shootVideo = false;
+
+function showShoot(on: boolean): void {
+  if (!on) stopVideo();
+  ui.shoot.hidden = !on;
+  document.body.classList.toggle("is-shooting", on);
+  updateShoot();
+}
+
+function updateShoot(): void {
+  const rec = !!recording;
+  ui.shootPhoto.setAttribute("aria-pressed", String(!shootVideo));
+  ui.shootVideo.setAttribute("aria-pressed", String(shootVideo));
+  ui.shootPhoto.disabled = rec;
+  ui.shootVideo.disabled = rec;
+  ui.shootBtn.classList.toggle("is-video", shootVideo);
+  ui.shootBtn.classList.toggle("is-rec", rec);
+  ui.shootBtn.setAttribute("aria-label", rec ? "Arrêter la vidéo" : shootVideo ? "Filmer" : "Prendre une photo");
+  ui.shootTime.hidden = !rec;
+}
+
+for (const b of [ui.shoot, ui.photo]) b.addEventListener("pointerup", (e) => e.stopPropagation());
+ui.shootPhoto.addEventListener("click", () => {
+  shootVideo = false;
+  updateShoot();
+});
+ui.shootVideo.addEventListener("click", () => {
+  shootVideo = true;
+  updateShoot();
+});
+ui.shootBtn.addEventListener("click", () => {
+  if (recording) stopVideo();
+  else if (shootVideo) startVideo();
+  else void takePhoto();
+});
+
+ui.photoClose.addEventListener("click", () => {
+  ui.photoVideo.pause();
+  ui.photo.hidden = true;
+});
 ui.photoSave.addEventListener("click", () => {
-  if (!photoUrl) return;
+  if (!shotUrl || !shot) return;
   const a = document.createElement("a");
-  a.href = photoUrl;
-  a.download = photoName();
+  a.href = shotUrl;
+  a.download = mediaName(shot.ext);
   a.click();
 });
 ui.photoShare.addEventListener("click", () => {
-  const file = photoFile();
+  const file = shotFile();
   if (!file) return;
   navigator.share({ files: [file], title: project?.name ?? "Photo" }).catch((e: unknown) => {
     // Partage annulé par le visiteur : rien à dire.
@@ -1292,7 +1477,6 @@ async function mainProject(): Promise<void> {
   const geo = geoOfScene(p.scenes[0], p.name);
   // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
   const canQuickLook = quicklook !== null && !geo && document.createElement("a").relList.supports("ar");
-  const photos = takesPhotos(p);
   const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
   const { xrOk, mobile } = await detect();
   ui.mode.textContent = geo
@@ -1307,7 +1491,7 @@ async function mainProject(): Promise<void> {
         ? "Réalité augmentée : visez le sol, la scène s'y pose."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
-  if (!imageFirst) preload8w({ xrOk: xrOk && !photos, mobile });
+  if (!imageFirst) preload8w({ xrOk, mobile });
   if (canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : le suivi du sol (8th Wall) joue les comportements ; Quick Look (AR d'Apple, scène fixe) reste proposé.
     ui.quicklook.textContent = "Version simple (Quick Look)";

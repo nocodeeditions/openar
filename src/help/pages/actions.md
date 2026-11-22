@@ -42,4 +42,6 @@
 
 ## Photo
 
-- **Prendre une photo** : une photo de l'écran du visiteur, avec l'image de la caméra et les objets de la scène (sans les boutons). Elle s'affiche aussitôt ; le visiteur peut l'**Enregistrer** ou la **Partager**. Rien n'est envoyé ailleurs. Placez-la par exemple sur l'appui d'un bouton « Photo », ou après une animation. Dans l'**Aperçu** de l'éditeur, un message remplace la photo.
+Sur son téléphone, le visiteur a toujours un déclencheur en bas de l'écran, une fois la scène posée, comme dans l'appareil photo : **Photo** ou **Vidéo**, puis le bouton rond. Il photographie ou filme ce qu'il voit, l'image de la caméra et les objets de la scène, en haute définition (la photo avec le capteur du téléphone en pleine résolution, la vidéo en 1080p, une minute au plus). Il peut ensuite l'**Enregistrer** ou la **Partager**. Rien n'est envoyé ailleurs, et il n'y a rien à régler dans l'éditeur.
+
+- **Prendre une photo** : la même photo, mais déclenchée par un comportement, par exemple après une animation. Dans l'**Aperçu** de l'éditeur, un message remplace la photo.
