@@ -1,5 +1,6 @@
 // Espace de travail : barre du haut, panneaux, vue 3D, comportements, raccourcis clavier, glisser-déposer. Le bouton
-// « ? » ouvre l'aide intégrée (src/help/), et la touche ? sa page des raccourcis.
+// « ? » ouvre l'aide intégrée (src/help/), et la touche ? sa page des raccourcis. Le bouton « Assistant » ouvre, à
+// droite des Propriétés, la conversation avec l'IA (src/assistant/).
 
 import {
   ArrowLeft,
@@ -19,11 +20,13 @@ import {
   Shapes,
   Smartphone,
   SlidersHorizontal,
+  Sparkles,
   Trash,
   Undo2,
   Zap,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { AssistantPanel } from "../assistant/AssistantPanel.tsx";
 import { ANCHOR_LABEL, newId } from "../core/model.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
 import { BehaviorsPanel } from "./panels/BehaviorsPanel.tsx";
@@ -70,6 +73,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
   const [notice, setNotice] = useState("");
   const [dropping, setDropping] = useState(false);
   const [askDeleteScene, setAskDeleteScene] = useState(false);
+  const [assistant, setAssistant] = useState(false);
   const scene = ed.scene;
   const published = !!st.project.publish.server_id;
 
@@ -204,7 +208,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
   return (
     <div
       ref={wsRef}
-      className={`ws${preview ? " is-preview" : ""}${dropping ? " is-dropping" : ""}`}
+      className={`ws${preview ? " is-preview" : ""}${dropping ? " is-dropping" : ""}${assistant ? " has-assistant" : ""}`}
       onDragOver={(e) => {
         const types = e.dataTransfer.types;
         if (types.includes(ASSET_DRAG)) {
@@ -261,10 +265,13 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         <button type="button" className="icon-btn topbar__help" aria-label="Aide" title="Aide (raccourcis clavier : touche ?)" onClick={() => openHelp()}>
           <CircleHelp size={18} />
         </button>
+        <button type="button" className={`icon-btn topbar__ai${assistant ? " is-on" : ""}`} aria-label="Assistant IA" aria-pressed={assistant} title="Assistant IA : demandez par écrit ce qu'il faut faire" onClick={() => setAssistant((a) => !a)}>
+          <Sparkles size={18} />
+        </button>
         <button type="button" className="btn btn--ghost topbar__test" onClick={() => setTesting(true)} title="Tester sur mon téléphone">
           <Smartphone size={16} /> <span>Tester</span>
         </button>
-        <button type="button" className="btn btn--ghost topbar__share" onClick={() => setShare(true)} title={`Exporter un dossier WebAR à héberger soi-même (${MOD}E)`}>
+        <button type="button" className="btn btn--ghost topbar__share" onClick={() => setShare(true)} title={`Exporter une copie du projet, fichier .ar et médias (${MOD}E)`}>
           <Share2 size={16} /> <span>Exporter</span>
         </button>
         <button type="button" className={`btn btn--primary topbar__publish${published ? " is-published" : ""}`} onClick={() => setPublishing(true)} title={published ? "Publié sur le serveur : mettre à jour ou dépublier" : "Publier sur le serveur (page de scan)"}>
@@ -342,6 +349,8 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         <BehaviorsPanel ed={ed} />
         <Splitter edge="bottom" sizes={sizes} onChange={setSizes} />
       </section>
+
+      {assistant ? <AssistantPanel ed={ed} onClose={() => setAssistant(false)} /> : null}
 
       <nav className="mobile-tabs" aria-label="Panneaux">
         {(
