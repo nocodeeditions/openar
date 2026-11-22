@@ -510,7 +510,7 @@ let xrWorld: THREE.Scene | null = null;
  * taille dans le style du canevas : le CSS (#xr8, !important) le garde en plein écran.
  */
 function fit8w(): void {
-  const r = recording ? recording.ratio : Math.min(window.devicePixelRatio, 2);
+  const r = Math.min(window.devicePixelRatio, 2);
   ui.xr8.width = Math.round(window.innerWidth * r);
   ui.xr8.height = Math.round(window.innerHeight * r);
 }
@@ -997,6 +997,12 @@ function openQuickLook(href: string): void {
 }
 ui.restart.addEventListener("click", (e) => {
   e.stopPropagation();
+  // Scène posée par le visiteur (sol, mur, lieu) : elle est retirée, puis reposée là où il vise, comme au début.
+  if (arMode()) {
+    unplace();
+    if (geoGoal && !geoAnywhere) updateGeo();
+    else hint(mode === "camera" ? "Touchez l'écran pour placer la scène devant vous" : PLACE_HINT);
+  }
   void loadScene(entryIndex);
 });
 
@@ -1194,12 +1200,30 @@ function showShot(s: Shot): void {
     ui.photoVideo.removeAttribute("src");
     ui.photoImg.src = shotUrl;
   }
-  const file = shotFile();
-  const share = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-  ui.photoShare.hidden = !share;
-  ui.photoSave.classList.toggle("is-main", !share);
-  ui.photoTip.textContent = share || s.video ? "" : "Vous pouvez aussi garder l'image appuyée pour l'enregistrer.";
+  const share = canShareShot();
+  // iPhone : « Enregistrer » ouvre déjà la feuille de partage ; un second bouton ferait la même chose.
+  ui.photoShare.hidden = !share || IOS;
+  ui.photoSave.classList.toggle("is-main", !share || IOS);
+  ui.photoTip.textContent = IOS && share ? `Puis « Enregistrer ${s.video ? "la vidéo" : "l'image"} » pour la garder dans Photos.` : "";
   ui.photo.hidden = false;
+}
+
+/** iPhone, iPad : le navigateur ne range un fichier dans Photos que par la feuille de partage. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && navigator.userAgent.includes("Mac"));
+
+function canShareShot(): boolean {
+  const file = shotFile();
+  return !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+}
+
+function shareShot(): void {
+  const file = shotFile();
+  if (!file) return;
+  navigator.share({ files: [file], title: project?.name ?? "Photo" }).catch((e: unknown) => {
+    // Partage annulé par le visiteur : rien à dire.
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    toast("Partage impossible : gardez l'image appuyée pour l'enregistrer");
+  });
 }
 
 async function takePhoto(): Promise<void> {
@@ -1227,12 +1251,15 @@ async function takePhoto(): Promise<void> {
 }
 
 // ---------- vidéo ----------
-// Chaque image de l'écran (caméra et objets) est recopiée dans un canevas, filmé par MediaRecorder. Pendant le
-// tournage, le rendu passe en haute définition (côté long : VIDEO_LONG) : canevas de 8th Wall, ou notre rendu three.js
-// par-dessus la vidéo de la caméra. MP4 (H.264) quand le navigateur le permet (iPhone, Chrome récent), sinon WebM.
+// Chaque image de l'écran (caméra et objets), juste après son dessin, est recopiée dans un canevas de 1080 × 1920
+// (1920 × 1080 en paysage), recadrée comme l'écran, et filmée par MediaRecorder. Le rendu garde sa taille : le
+// grossir faisait tomber 8th Wall à 15 images/s sur iPhone. Chaque image recopiée est envoyée à l'encodeur
+// (requestFrame) : pas d'image en double ni sautée. MP4 (H.264) quand le navigateur le permet (iPhone, Chrome
+// récent), sinon WebM.
 
-/** Côté long de la vidéo (1080p), débit, durée maximale. */
+/** Taille de la vidéo (1080p), débit, durée maximale. */
 const VIDEO_LONG = 1920;
+const VIDEO_SHORT = 1080;
 const VIDEO_BITS = 10_000_000;
 const VIDEO_MAX_S = 60;
 
@@ -1240,9 +1267,9 @@ interface Recording {
   recorder: MediaRecorder;
   canvas: HTMLCanvasElement;
   g: CanvasRenderingContext2D;
+  /** Piste du canevas filmé : une image envoyée à chaque recopie (null : le navigateur échantillonne seul). */
+  track: MediaStreamTrack | null;
   chunks: Blob[];
-  /** Pixels du rendu par pixel de l'écran pendant le tournage. */
-  ratio: number;
   start: number;
   timer: number;
 }
@@ -1255,31 +1282,37 @@ function videoType(): string {
   return "";
 }
 
+/** Dessine `src` (w × h) recadré comme object-fit: cover sur tout le canevas filmé. */
+function drawCover(g: CanvasRenderingContext2D, c: HTMLCanvasElement, src: CanvasImageSource, w: number, h: number): void {
+  if (w <= 0 || h <= 0) return;
+  const v = coverRect(w, h, c.width / c.height);
+  g.drawImage(src, v.x, v.y, v.w, v.h, 0, 0, c.width, c.height);
+}
+
 /** Recopie l'image qui vient d'être dessinée dans le canevas filmé (appelé juste après chaque rendu). */
 function recordFrame(): void {
   const r = recording;
   if (!r) return;
   const { canvas: c, g } = r;
-  if (mode === "8w") {
-    g.drawImage(ui.xr8, 0, 0, c.width, c.height);
-    return;
+  if (mode === "8w") drawCover(g, c, ui.xr8, ui.xr8.width, ui.xr8.height);
+  else {
+    const video = cameraVideo();
+    if (video) {
+      // La vidéo couvre l'écran (object-fit: cover) : on la recadre d'abord comme l'écran, puis comme le canevas.
+      const s = coverRect(video.videoWidth, video.videoHeight, window.innerWidth / Math.max(window.innerHeight, 1));
+      const v = coverRect(s.w, s.h, c.width / c.height);
+      g.drawImage(video, s.x + v.x, s.y + v.y, v.w, v.h, 0, 0, c.width, c.height);
+    } else {
+      g.fillStyle = "#2b2d31";
+      g.fillRect(0, 0, c.width, c.height);
+    }
+    const d = renderer.domElement;
+    drawCover(g, c, d, d.width, d.height);
   }
-  const video = cameraVideo();
-  if (video) {
-    const v = coverRect(video.videoWidth, video.videoHeight, c.width / c.height);
-    g.drawImage(video, v.x, v.y, v.w, v.h, 0, 0, c.width, c.height);
-  } else {
-    g.fillStyle = "#2b2d31";
-    g.fillRect(0, 0, c.width, c.height);
-  }
-  g.drawImage(renderer.domElement, 0, 0, c.width, c.height);
-}
-
-/** Taille du rendu : celle de l'écran, ou la haute définition pendant le tournage. */
-function fitRender(): void {
-  renderer.setPixelRatio(recording ? recording.ratio : Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  if (mode === "8w") fit8w();
+  const t = r.track;
+  if (!t) return;
+  const send: unknown = Reflect.get(t, "requestFrame");
+  if (typeof send === "function") Reflect.apply(send, t, []);
 }
 
 function startVideo(): void {
@@ -1289,26 +1322,30 @@ function startVideo(): void {
     toast(mode === "xr" ? "Vidéo impossible dans ce mode : utilisez l'enregistrement d'écran du téléphone" : "Ce navigateur ne sait pas filmer : utilisez l'enregistrement d'écran du téléphone");
     return;
   }
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  // Côté long de la vidéo : VIDEO_LONG, quel que soit l'écran (le rendu suit pendant le tournage).
-  const ratio = VIDEO_LONG / Math.max(w, h, 1);
+  const portrait = window.innerHeight >= window.innerWidth;
   const canvas = document.createElement("canvas");
-  // Les encodeurs vidéo veulent des tailles paires.
-  canvas.width = Math.round((w * ratio) / 2) * 2;
-  canvas.height = Math.round((h * ratio) / 2) * 2;
-  const g = canvas.getContext("2d");
+  canvas.width = portrait ? VIDEO_SHORT : VIDEO_LONG;
+  canvas.height = portrait ? VIDEO_LONG : VIDEO_SHORT;
+  const g = canvas.getContext("2d", { alpha: false });
   if (!g) return;
-  const stream = canvas.captureStream(30);
+  // captureStream(0) : aucune image prise d'office, recordFrame() envoie chacune (repli : 30 images/s).
+  let stream = canvas.captureStream(0);
+  let track: MediaStreamTrack | null = stream.getVideoTracks()[0] ?? null;
+  if (!track || typeof Reflect.get(track, "requestFrame") !== "function") {
+    for (const t of stream.getTracks()) t.stop();
+    stream = canvas.captureStream(30);
+    track = null;
+  }
   let recorder: MediaRecorder;
   try {
     recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: VIDEO_BITS });
   } catch (e) {
     console.warn("vidéo", e);
+    for (const t of stream.getTracks()) t.stop();
     toast("La vidéo n'a pas pu démarrer");
     return;
   }
-  const r: Recording = { recorder, canvas, g, chunks: [], ratio, start: Date.now(), timer: 0 };
+  const r: Recording = { recorder, canvas, g, track, chunks: [], start: Date.now(), timer: 0 };
   recorder.addEventListener("dataavailable", (e) => {
     if (e.data.size > 0) r.chunks.push(e.data);
   });
@@ -1320,9 +1357,8 @@ function startVideo(): void {
     else toast("La vidéo est vide");
   });
   recording = r;
-  fitRender();
-  recordFrame();
   recorder.start(1000);
+  recordFrame();
   r.timer = window.setInterval(() => {
     const s = Math.floor((Date.now() - r.start) / 1000);
     ui.shootTime.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -1338,7 +1374,6 @@ function stopVideo(): void {
   recording = null;
   window.clearInterval(r.timer);
   if (r.recorder.state !== "inactive") r.recorder.stop();
-  fitRender();
   updateShoot();
 }
 
@@ -1385,20 +1420,14 @@ ui.photoClose.addEventListener("click", () => {
 });
 ui.photoSave.addEventListener("click", () => {
   if (!shotUrl || !shot) return;
+  // iPhone : un téléchargement irait dans Fichiers ; la feuille de partage propose « Enregistrer l'image » (Photos).
+  if (IOS && canShareShot()) return shareShot();
   const a = document.createElement("a");
   a.href = shotUrl;
   a.download = mediaName(shot.ext);
   a.click();
 });
-ui.photoShare.addEventListener("click", () => {
-  const file = shotFile();
-  if (!file) return;
-  navigator.share({ files: [file], title: project?.name ?? "Photo" }).catch((e: unknown) => {
-    // Partage annulé par le visiteur : rien à dire.
-    if (e instanceof DOMException && e.name === "AbortError") return;
-    toast("Partage impossible : utilisez « Enregistrer »");
-  });
-});
+ui.photoShare.addEventListener("click", shareShot);
 
 // ---------- détection du téléphone ----------
 interface Device {
@@ -1485,7 +1514,7 @@ async function mainProject(): Promise<void> {
         ? "Réalité augmentée : visez l'image avec votre téléphone."
         : "Visez l'image avec la caméra (ou ouvrez ce lien sur un téléphone)."
       : mobile
-        ? "Réalité augmentée : visez le sol, la scène s'y pose."
+        ? "Visez le sol et cliquez pour y poser la scène."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
   if (!imageFirst) preload8w({ xrOk, mobile });
