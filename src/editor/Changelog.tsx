@@ -1,8 +1,10 @@
-// Version de l'appli et nouveautés : lues dans CHANGELOG.md (intégré à la construction), affichées en pied de page
-// de l'accueil. Le numéro affiché est celui de la première entrée du CHANGELOG (bumpé avec package.json).
+// Version de l'appli et nouveautés : lues dans CHANGELOG.md puis CHANGELOG-0.1-0.19.md (les premières versions,
+// mises à part pour alléger le fichier ; intégrés à la construction), affichées en pied de page de l'accueil. Le
+// numéro affiché est celui de la première entrée du CHANGELOG (bumpé avec package.json).
 
 import { History } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import changelogOld from "../../CHANGELOG-0.1-0.19.md?raw";
 import changelog from "../../CHANGELOG.md?raw";
 import "./changelog.css";
 import { Modal } from "./ui.tsx";
@@ -69,7 +71,7 @@ function inline(s: string): ReactNode[] {
   });
 }
 
-const RELEASES = parseChangelog(changelog);
+const RELEASES = parseChangelog(`${changelog}\n${changelogOld}`);
 export const APP_VERSION = RELEASES[0]?.version ?? "?";
 
 function ChangelogDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
