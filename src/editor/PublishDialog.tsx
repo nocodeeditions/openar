@@ -3,69 +3,22 @@
 // (scène posée au sol ou au mur). Republier met à jour le même projet ; dépublier le retire de la cible. La page de
 // scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
 
-import { CloudUpload, Copy, Download, EyeOff, Link2, QrCode, ScanLine } from "lucide-react";
-import QRCode from "qrcode";
+import { CloudUpload, EyeOff, Link2, ScanLine } from "lucide-react";
 import { useState } from "react";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
-import { download } from "../export/webar.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
+import { LinkTools } from "./LinkTools.tsx";
+import { OktoPublishSection } from "./OktoPublish.tsx";
 import { Confirm, Modal } from "./ui.tsx";
 
 interface Result {
   images: number;
   world: boolean;
   warnings: string[];
-}
-
-/** Télécharge le QR code d'une adresse en SVG (vectoriel : net à toutes les tailles, pour l'impression). */
-export async function downloadQrSvg(url: string, file: string): Promise<void> {
-  const svg = await QRCode.toString(url, { type: "svg", margin: 1 });
-  download(new Blob([svg], { type: "image/svg+xml" }), file);
-}
-
-/** Lien à ouvrir, copier, montrer en QR code ou télécharger en QR code SVG (`file` : nom du fichier). */
-export function LinkTools({ url, label, file = "qrcode.svg" }: { url: string; label: string; file?: string }) {
-  const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
-
-  const toggleQr = async () => {
-    if (qr) return setQr("");
-    setQr(await QRCode.toDataURL(url, { margin: 1, width: 320 }));
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <>
-      <div className="file-row">
-        <a className="file-row__name test-ready__link" href={url} target="_blank" rel="noreferrer">
-          {url}
-        </a>
-        <button type="button" className="icon-btn" aria-label={`Copier le lien ${label}`} title={copied ? "Copié" : "Copier le lien"} onClick={() => void copy()}>
-          <Copy size={16} />
-        </button>
-        <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label={`QR code ${label}`} title="QR code" onClick={() => void toggleQr()}>
-          <QrCode size={16} />
-        </button>
-        <button type="button" className="icon-btn" aria-label={`Télécharger le QR code ${label} (SVG)`} title="Télécharger le QR code (SVG)" onClick={() => void downloadQrSvg(url, file)}>
-          <Download size={16} />
-        </button>
-      </div>
-      {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${url}`} width={180} height={180} /> : null}
-    </>
-  );
 }
 
 export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; open: boolean; onClose: () => void; snapshot: () => Promise<Blob | null> }) {
@@ -186,6 +139,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           ) : null}
         </div>
       ) : null}
+      <OktoPublishSection ed={ed} busy={busy} setBusy={setBusy} onSettings={() => setSettings(true)} />
       <div className="modal__actions">
         <HelpLink page="publier" text />
         <button type="button" className="btn btn--ghost" onClick={onClose}>

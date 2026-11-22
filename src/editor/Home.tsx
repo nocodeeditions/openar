@@ -27,7 +27,7 @@ import { projectFileName } from "../storage/project-file.ts";
 import { TEMPLATE, templateFile } from "../theme.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
-import { LinkTools } from "./PublishDialog.tsx";
+import { LinkTools } from "./LinkTools.tsx";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
 import { Confirm, Field, Modal } from "./ui.tsx";

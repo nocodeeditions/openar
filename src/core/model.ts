@@ -343,6 +343,16 @@ export interface Scene {
   behaviors: Behavior[];
 }
 
+/** Appli okto.it du projet (publication dans un espace okto.it, export/okto.ts). */
+export interface OktoPublish {
+  /** Identifiant de l'appli sur app.okto.it. */
+  app: string;
+  /** Adresse de l'appli (https://<id>.app.okto.page, ou l'adresse choisie dans l'espace). */
+  url: string;
+  /** Date de la dernière publication (ISO). */
+  published_at: string;
+}
+
 export interface PublishSettings {
   /** Ancienne adresse publique de l'export (plus utilisée depuis la 0.18.1 ; gardée pour que le format ne change pas). */
   base_url: string;
@@ -350,6 +360,8 @@ export interface PublishSettings {
   server_id?: string;
   /** Date de la dernière publication sur le serveur (ISO). */
   published_at?: string;
+  /** Appli okto.it du projet (absent : jamais publié dans un espace okto.it). */
+  okto?: OktoPublish;
 }
 
 export interface Project {
@@ -653,6 +665,10 @@ function parsePublish(v: unknown): PublishSettings {
   const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
   if (isObj(v) && typeof v.published_at === "string" && v.published_at) p.published_at = v.published_at;
+  const okto = isObj(v) ? v.okto : null;
+  if (isObj(okto) && typeof okto.app === "string" && /^[a-z0-9]{10,40}$/.test(okto.app) && typeof okto.url === "string" && okto.url.startsWith("https://")) {
+    p.okto = { app: okto.app, url: okto.url, published_at: typeof okto.published_at === "string" ? okto.published_at : "" };
+  }
   return p;
 }
 

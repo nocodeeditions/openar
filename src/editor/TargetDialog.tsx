@@ -7,6 +7,7 @@
 
 import { Check as CheckIcon, Cloud, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { OktoKeySettings } from "./OktoPublish.tsx";
 import { PluginsTab } from "./PluginsTab.tsx";
 import { checkTarget, loadTarget, publicBase, saveTarget, targetLabel, targetProblem, type TargetSettings } from "../export/target.ts";
 import { TEMPLATE, TEMPLATE_LOCKED, switchTemplate, type TemplateId } from "../theme.ts";
@@ -186,6 +187,7 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
           {problem ? <p className="status status--info small">{problem}</p> : null}
           {check.kind === "busy" ? <p className="status status--info">Connexion à la cible…</p> : null}
           {check.kind === "done" || check.kind === "error" ? <p className={`status status--${check.kind}`}>{check.msg}</p> : null}
+          <OktoKeySettings />
         </>
       ) : null}
       <div className="modal__actions">

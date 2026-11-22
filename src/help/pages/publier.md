@@ -28,6 +28,19 @@ C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos pro
 
 Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien direct vers ce projet (option)**.
 
+## Publier dans votre espace okto.it
+
+Chaque projet peut aussi devenir une appli de votre espace okto.it, à son propre lien (par exemple
+`https://abcd1234.app.okto.page`), sans régler de bucket ni de serveur.
+
+1. Sur okto.it, ouvrez **Mon espace › Clés d'API** et créez une clé avec le service **app** coché.
+2. Dans AR, ouvrez **Réglages › Publication**, collez la clé sous **Espace okto.it**, puis **Vérifier et enregistrer**.
+3. Dans **Publier**, cliquez sur **Publier sur okto.it**. Le lien et son QR code s'affichent.
+
+Republier envoie une nouvelle version de la même appli. Les versions précédentes restent sur app.okto.it, où vous
+pouvez revenir à l'une d'elles. Un projet publié pèse **50 Mo au plus** : allégez les vidéos ou les modèles 3D s'il
+dépasse. La clé reste sur ce poste ; l'appli du projet est notée dans le projet lui-même.
+
 ## Masquer ou retirer un projet
 
 - **Masquer** : sur l'accueil, l'interrupteur **Publié** de chaque projet le retire de la page de scan, sans effacer ses fichiers. Rallumez l'interrupteur pour le remettre aussitôt.
