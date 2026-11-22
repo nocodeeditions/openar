@@ -22,7 +22,7 @@ Les projets Studio AR (`project.json`, format `studio-ar/1`) s'ouvrent tels quel
   « avec la précédente » (déplacer, rotation, redimensionner, faire tourner, rebond, orbite, afficher, masquer,
   attendre, déplacer vers, suivre, viser, lire le son, lire l'animation, ouvrir l'URL, changer la scène), répétition.
 - **Aperçu** dans l'éditeur, avec le même moteur que la page publiée.
-- **Tester** : lien et QR code valables 24 h, gardés sur le serveur de l'appli (seule exception à l'appli sans état).
+- **Tester** : lien et QR code valables 10 minutes, gardés sur le serveur de l'appli (seule exception à l'appli sans état).
 - **Publier** sur la cible de diffusion (bucket S3 ou FTP, réglés dans la PWA sur chaque poste) : page de scan
   « Image / World » commune à tous les projets, lien direct en option, interrupteur **Publié** sur l'accueil.
 - **Exporter** : dossier (`webar/` du projet ou autre) ou .zip, QR code de l'adresse publique.
@@ -65,7 +65,7 @@ Agreement », [texte](https://github.com/8thwall/engine/blob/main/LICENSE)), ce 
 
 | Morceau | Où | Garde quoi |
 |---|---|---|
-| Éditeur | ce dépôt, servi par `server/main.ts` | les projets et les réglages de diffusion restent sur le poste ; le serveur ne garde que les tests, 24 h |
+| Éditeur | ce dépôt, servi par `server/main.ts` | les projets et les réglages de diffusion restent sur le poste ; le serveur ne garde que les tests, 10 minutes |
 | Contenu publié | la **cible de diffusion** : bucket S3 (Garage de NoCode) ou serveur FTP | `catalog.json`, `p/<id>/` |
 | Page WebAR mobile | la même cible, à son adresse publique | `index.html` (page de scan), `viewer.js`, `chunks/` |
 
@@ -76,8 +76,8 @@ Routes du serveur :
 
 - `POST /api/target?op=check|read|put|remove` (clé `AR_TEST_KEY`) : relais vers la cible, dont les réglages arrivent
   avec chaque appel (en-tête `x-ar-target`, JSON en base64url). Rien n'est gardé.
-- `POST /api/tests` (même clé) et `GET /test/<code>/` : liens de test, 24 h, rangés sous `<AR_DATA>/ar-tests/`,
-  effacés à l'expiration (nettoyage toutes les heures). Seuls la scène et les médias sont gardés, jamais de HTML ou
+- `POST /api/tests` (même clé) et `GET /test/<code>/` : liens de test, 10 minutes, rangés sous `<AR_DATA>/ar-tests/`,
+  effacés à l'expiration (nettoyage toutes les 5 minutes). Seuls la scène et les médias sont gardés, jamais de HTML ou
   de script envoyé.
 
 S3 : signature AWS v4 écrite à la main (`server/targets.ts`), adresses path-style comme Garage les attend. FTP : client
@@ -123,7 +123,7 @@ src/editor/    interface React de l'éditeur, vue 3D (viewport.ts), état + hist
 src/storage/   couche fichiers : ProjectStore (dossier local ou OPFS) ; une version Tauri n'aura qu'à en fournir une autre
 src/export/    export WebAR (dossier ou .zip, QR code, Quick Look .usdz), diffusion (target.ts, publish.ts)
 src/vendor/    MindAR compilé (suivi d'image, MIT) : pas installable par npm, voir CHANGELOG 0.3.0
-server/        serveur : éditeur, relais de diffusion S3/FTP, tests 24 h
+server/        serveur : éditeur, relais de diffusion S3/FTP, tests de 10 minutes
 ```
 
 ## Vidéos à fond transparent
