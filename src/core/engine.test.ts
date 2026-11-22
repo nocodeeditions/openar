@@ -123,6 +123,13 @@ describe("lecture de project.json", () => {
     expect(newProject("Nouveau", "Horizontal", "Rudy").author).toBe("Rudy");
   });
 
+  it("garde le template de l'éditeur qui a créé le projet", () => {
+    const scenes = [{ id: 1, name: "S", nodes: [], behaviors: [] }];
+    expect(parseProject({ format: "ar/1", name: "Sonar", template: "sonar", scenes }).template).toBe("sonar");
+    expect(parseProject({ format: "ar/1", name: "Inconnu", template: "autre", scenes }).template).toBeUndefined();
+    expect(parseProject({ format: "ar/1", name: "Ancien", scenes }).template).toBeUndefined();
+  });
+
   it("garde les vidéos, leur version iPhone et les suites d'images", () => {
     const raw = {
       format: "ar/1",

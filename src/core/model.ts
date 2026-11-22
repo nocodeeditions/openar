@@ -15,6 +15,9 @@ export const FIT_SIZE = 0.3;
 
 /** Longueur maximale du nom de l'auteur. */
 export const AUTHOR_MAX = 80;
+/** Templates de l'appli (voir theme.ts) : celui de l'éditeur qui a créé le projet habille ses pages publiées. */
+export const PROJECT_TEMPLATES = ["ar", "sonar", "air"] as const;
+export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
 
 /** Rayon d'apparition par défaut d'une scène géolocalisée, en mètres. */
 export const GEO_RADIUS = 30;
@@ -354,6 +357,8 @@ export interface Project {
   name: string;
   /** Auteur du projet (élève, créateur) ; absent des projets Studio AR et des projets sans auteur. */
   author?: string;
+  /** Template de l'éditeur qui a créé le projet (pages publiées et liens de test à ses couleurs) ; absent des anciens projets. */
+  template?: ProjectTemplate;
   scenes: Scene[];
   assets: Asset[];
   next_id: number;
@@ -668,6 +673,8 @@ export function parseProject(raw: unknown): Project {
   };
   const author = cleanAuthor(str(raw.author, ""));
   if (author) p.author = author;
+  const template = PROJECT_TEMPLATES.find((t) => t === raw.template);
+  if (template) p.template = template;
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
   for (const s of p.scenes) {
