@@ -1,4 +1,4 @@
-# Les 16 actions
+# Les 17 actions
 
 ## Réglages communs
 
@@ -39,3 +39,7 @@
 
 - **Ouvrir l'URL** : ouvre une page web. L'**Adresse** doit commencer par https://. Utile pour un bouton « En savoir plus ».
 - **Changer la scène** : passe à une autre **Scène** du projet.
+
+## Photo
+
+- **Prendre une photo** : une photo de l'écran du visiteur, avec l'image de la caméra et les objets de la scène (sans les boutons). Elle s'affiche aussitôt ; le visiteur peut l'**Enregistrer** ou la **Partager**. Rien n'est envoyé ailleurs. Placez-la par exemple sur l'appui d'un bouton « Photo », ou après une animation. Dans l'**Aperçu** de l'éditeur, un message remplace la photo.

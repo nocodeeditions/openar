@@ -7,7 +7,7 @@ Un **comportement** dit à l'appli : « quand ceci arrive, fais cela ». Il se c
 1. Sélectionnez l'objet qui portera le comportement.
 2. Cliquez sur **+ Déclencheur** et choisissez quand il démarre.
 3. Cliquez sur **+ Action** et choisissez ce qui se passe. Ajoutez autant d'actions que vous voulez.
-4. Cliquez sur une action pour la régler : objet animé, durée, délai… ([Les 16 actions](#actions)).
+4. Cliquez sur une action pour la régler : objet animé, durée, délai… ([Les 17 actions](#actions)).
 5. Passez en **Aperçu** (touche P) pour essayer.
 
 ## Les déclencheurs

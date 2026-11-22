@@ -34,6 +34,8 @@ export interface EngineHost {
   changeScene(sceneId: number): void;
   /** Lance (depuis le début) la vidéo, la suite d'images ou l'animation `clip` du modèle. */
   playMedia(nodeId: number, clip: number): void;
+  /** « Prendre une photo » : image de l'écran (caméra et objets), que le visiteur peut garder ou partager. */
+  takePhoto(): void;
 }
 
 interface Snap {
@@ -318,6 +320,12 @@ export class BehaviorEngine {
         if (!run.fired[k]) {
           run.fired[k] = true;
           this.host.changeScene(a.scene);
+        }
+        return true;
+      case "TakePhoto":
+        if (!run.fired[k]) {
+          run.fired[k] = true;
+          this.host.takePhoto();
         }
         return true;
     }

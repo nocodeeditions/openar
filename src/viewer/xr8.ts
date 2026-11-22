@@ -23,6 +23,8 @@ export interface XR8Module {
   onStart?: () => void;
   onException?: (error: unknown) => void;
   onCameraStatusChange?: (e: { status: string }) => void;
+  /** Après le dessin de chaque image (caméra et scène) : le canevas peut alors être recopié (photo). */
+  onRender?: () => void;
 }
 
 /** La partie de l'API XR8 dont le lecteur se sert. */

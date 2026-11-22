@@ -27,7 +27,8 @@ function demo(): { p: Project; cube: number; sphere: number; torus: number } {
 }
 
 const played: [number, number][] = [];
-const host = { playAudio: () => undefined, openUrl: () => undefined, changeScene: () => undefined, playMedia: (id: number, clip: number) => void played.push([id, clip]) };
+let photos = 0;
+const host = { playAudio: () => undefined, openUrl: () => undefined, changeScene: () => undefined, playMedia: (id: number, clip: number) => void played.push([id, clip]), takePhoto: () => void photos++ };
 const FAR: Vec3 = [0, 1, 5];
 
 function engineFor(p: Project): BehaviorEngine {
@@ -86,6 +87,22 @@ describe("moteur de comportements", () => {
     e.tap(cube);
     for (let i = 0; i < 5; i++) e.update(0.1, FAR);
     expect(played).toEqual([[sphere, 2]]);
+  });
+
+  it("« Prendre une photo » prend une seule photo par appui, puis la suite continue", () => {
+    const { p, cube } = demo();
+    const s = p.scenes[0];
+    if (!s) throw new Error("scène");
+    const hide = newAction("Hide");
+    hide.subject = cube;
+    s.behaviors.push({ id: newId(p), name: "B5", owner: cube, enabled: true, trigger: newTrigger("Tap"), actions: [newAction("TakePhoto"), hide], repeat: 1 });
+    const e = engineFor(p);
+    photos = 0;
+    e.update(0, FAR);
+    e.tap(cube);
+    for (let i = 0; i < 10; i++) e.update(0.1, FAR);
+    expect(photos).toBe(1);
+    expect(e.live.get(cube)?.node.visible).toBe(false);
   });
 
   it("l'aperçu ne modifie pas le projet", () => {
