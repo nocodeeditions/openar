@@ -1719,7 +1719,6 @@ async function mainScan(): Promise<void> {
   // Changer entre Image et World : on repart de la page (la caméra et le suivi ne se partagent pas).
   ui.home.addEventListener("click", (e) => {
     e.stopPropagation();
-    const _ = e;
     location.assign(SCAN_HOME);
   });
 }
