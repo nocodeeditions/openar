@@ -274,6 +274,7 @@ function targetIn(scene: Scene, objId: number, field: string): number {
 function kindLabel(p: Project, k: NodeKind): string {
   if ("Shape" in k) return SHAPE_LABEL[k.Shape];
   if ("Text" in k) return `texte « ${k.Text.text} »`;
+  if ("Wall" in k) return `mur de phrases (${k.Wall.source ? "source en direct" : `${k.Wall.texts.length} phrases saisies`})`;
   const assetId = nodeAssetId(k);
   const a = assetId === null ? undefined : findAsset(p, assetId);
   return a ? `${a.kind} « ${a.name} »` : "fichier manquant";
@@ -333,6 +334,7 @@ export function runTool(p: Project, sceneId: number, name: string, input: unknow
         const assetId = reqInt(o, "asset");
         const a = findAsset(p, assetId) ?? fail(`Aucun fichier n'a l'id ${assetId}.`);
         if (a.kind === "Audio") fail("Un son ne s'ajoute pas comme objet : utilisez l'action PlayAudio dans un comportement.");
+        if (a.kind === "Font") fail("Une police ne s'ajoute pas comme objet : elle se choisit dans les réglages d'un mur de phrases.");
         kind = a.kind === "Model" ? { Model: { asset: a.id } } : a.kind === "Image" ? { Image: { asset: a.id } } : a.kind === "Video" ? { Video: { asset: a.id } } : { Sequence: { asset: a.id } };
         label = a.name;
       }

@@ -9,7 +9,7 @@
 // Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : ces fichiers se préparent hors ligne.
 
 import { zipSync } from "fflate";
-import { FIT_SIZE, findAsset, nodeAssetId, type Project, type SceneDocument } from "../core/model.ts";
+import { FIT_SIZE, findAsset, nodeAssetId, nodeFontId, type Project, type SceneDocument } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import { type ProjectStore, writeFile } from "../storage/store.ts";
 import { templateHtml } from "../theme.ts";
@@ -20,7 +20,7 @@ export interface ExportFile {
   data: Blob;
 }
 
-/** Fichiers réellement utilisés par les scènes (objets, sons, images repères). */
+/** Fichiers réellement utilisés par les scènes (objets, sons, images repères, polices des murs de phrases). */
 export function usedAssetIds(p: Project): Set<number> {
   const used = new Set<number>();
   for (const s of p.scenes) {
@@ -28,6 +28,8 @@ export function usedAssetIds(p: Project): Set<number> {
     for (const n of s.nodes) {
       const id = nodeAssetId(n.kind);
       if (id !== null) used.add(id);
+      const font = nodeFontId(n.kind);
+      if (font !== null) used.add(font);
     }
     for (const b of s.behaviors) for (const a of b.actions) if (a.kind === "PlayAudio" && a.asset) used.add(a.asset);
   }
