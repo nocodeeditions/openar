@@ -1,9 +1,11 @@
-// Objets three.js d'une scène : formes de départ, modèles glTF, images, vidéos, suites d'images et textes.
+// Objets three.js d'une scène : formes de départ, modèles glTF, images, vidéos, suites d'images, textes et murs de
+// phrases (wall.ts).
 // Partagé par l'éditeur (vue de travail et aperçu) et par le lecteur WebAR.
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { type Asset, FIT_SIZE, findAsset, type MediaSettings, type Project, type SceneNode, type Shape, type SpriteSheet } from "./model.ts";
+import { PhraseWall } from "./wall.ts";
 
 const DEG = Math.PI / 180;
 
@@ -284,6 +286,8 @@ export class NodeView {
   clipCount = 0;
   /** Pourquoi l'objet ne s'affiche pas (fichier manquant ou illisible) ; null s'il s'affiche. */
   error: string | null = null;
+  /** Derniers réglages de apply() : réappliqués quand le contenu change (nouvelles phrases d'un mur). */
+  private last: { n: SceneNode; fxOpacity: number; fxScale: number; showHidden: boolean } | null = null;
 
   constructor(readonly id: number) {
     this.group.userData.nodeId = id;
@@ -373,21 +377,39 @@ export class NodeView {
         v.group.add(m);
         v.media = new SheetMedia(tex, a.sheet, n.media);
       } else v.fail(u ? "animation illisible" : MISSING);
+    } else if ("Wall" in k) {
+      const wall = await PhraseWall.create(k.Wall, n.color, p, url);
+      v.group.add(wall.root);
+      v.media = wall;
+      // Nouvelles phrases : les bandes sont refaites, leurs matériaux suivent les effets (fondu d'Afficher / Masquer).
+      wall.onRebuild = () => {
+        v.collect();
+        if (v.last) v.apply(v.last.n, v.last.fxOpacity, v.last.fxScale, v.last.showHidden);
+      };
     } else {
       v.group.add(textMesh(k.Text.text, n.color));
     }
-    v.group.traverse((o) => {
-      if (o.userData.billboard === true) v.billboards.push(o);
-      if (!(o instanceof THREE.Mesh)) return;
-      const ms: THREE.Material[] = Array.isArray(o.material) ? (o.material as THREE.Material[]) : [o.material as THREE.Material];
-      for (const m of ms) v.materials.push({ m, base: m.opacity });
-    });
+    v.collect();
     v.apply(n);
     return v;
   }
 
+  /** Relève les matériaux (opacité des effets) et les textes tournés vers la caméra. */
+  private collect(): void {
+    this.billboards = [];
+    this.materials = [];
+    this.group.traverse((o) => {
+      if (o.userData.billboard === true) this.billboards.push(o);
+      if (!(o instanceof THREE.Mesh)) return;
+      const mat: unknown = o.material;
+      const list: unknown[] = Array.isArray(mat) ? mat : [mat];
+      for (const m of list) if (m instanceof THREE.Material) this.materials.push({ m, base: m.opacity });
+    });
+  }
+
   /** Recopie position, rotation, échelle, visibilité et effets d'apparition. */
   apply(n: SceneNode, fxOpacity = 1, fxScale = 1, showHidden = false): void {
+    this.last = { n, fxOpacity, fxScale, showHidden };
     const g = this.group;
     g.position.set(n.pos[0], n.pos[1], n.pos[2]);
     g.rotation.set(n.rot[0] * DEG, n.rot[1] * DEG, n.rot[2] * DEG, "XYZ");
