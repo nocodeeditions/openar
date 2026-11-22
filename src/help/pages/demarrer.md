@@ -23,7 +23,7 @@ Le projet est enregistré dans ce dossier : un fichier `Nom du projet.ar` et un 
 
 ## L'écran de l'éditeur
 
-- **En haut** : retour à vos projets, nom du projet, **Modifier / Aperçu**, état de l'enregistrement, Annuler et Rétablir, l'aide, puis **Tester**, **Exporter** et **Publier**.
+- **En haut** : retour à vos projets, nom du projet, **Modifier / Aperçu**, état de l'enregistrement, Annuler et Rétablir, l'aide, l'[assistant IA](#assistant) (✨), puis **Tester**, **Exporter** et **Publier**.
 - **À gauche** : **Contenu** (importer, formes de départ, fichiers du projet) et **Calques** (la liste des objets de la scène).
 - **Au centre** : la vue 3D, avec les onglets des scènes au-dessus et les outils **Sélectionner**, **Déplacer**, **Faire pivoter**, **Redimensionner** et **Cadrer**.
 - **À droite** : **Propriétés** de l'objet sélectionné, ou de la scène si rien n'est sélectionné.

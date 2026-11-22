@@ -3,6 +3,7 @@
 // Pour ajouter une page : créer le fichier .md, puis l'ajouter ici.
 
 import actions from "./pages/actions.md?raw";
+import assistant from "./pages/assistant.md?raw";
 import contenu from "./pages/contenu.md?raw";
 import demarrer from "./pages/demarrer.md?raw";
 import fichiers from "./pages/fichiers.md?raw";
@@ -29,6 +30,7 @@ export type HelpPageId =
   | "publier"
   | "fichiers"
   | "templates"
+  | "assistant"
   | "raccourcis"
   | "problemes";
 
@@ -50,6 +52,7 @@ const SOURCES: readonly [HelpPageId, string][] = [
   ["publier", publier],
   ["fichiers", fichiers],
   ["templates", templates],
+  ["assistant", assistant],
   ["raccourcis", raccourcis],
   ["problemes", problemes],
 ];

@@ -48,7 +48,7 @@ describe("aide intégrée", () => {
   });
 
   it("chaque page a un titre et ses liens mènent à des pages existantes", () => {
-    expect(new Set(HELP_PAGES.map((p) => p.id)).size).toBe(13);
+    expect(new Set(HELP_PAGES.map((p) => p.id)).size).toBe(14);
     for (const page of HELP_PAGES) {
       expect(page.title, page.id).not.toBe("");
       for (const target of linkedPages(page.md)) expect(HELP_PAGES.some((p) => p.id === target), `${page.id} → ${target}`).toBe(true);
