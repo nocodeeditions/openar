@@ -9,6 +9,7 @@ import { HelpLink } from "../../help/HelpDialog.tsx";
 import { SCALE_LOCK, usePref } from "../prefs.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Confirm, Field, NumberInput, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
+import { WallSection } from "./WallSection.tsx";
 
 const hex = (c: readonly [number, number, number]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 const fromHex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -187,10 +188,11 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
           </button>
         </div>
       </Field>
-      <Field label={"Shape" in n.kind || "Text" in n.kind ? "Couleur" : "Teinte"}>
+      <Field label={"Shape" in n.kind || "Text" in n.kind || "Wall" in n.kind ? "Couleur" : "Teinte"} hint={"Wall" in n.kind ? "Bandes de cette couleur avec le texte en noir, une sur deux à l'inverse." : undefined}>
         <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
       </Field>
       {showMedia ? <MediaSection ed={ed} n={n} clips={info?.clips ?? 0} edit={edit} /> : null}
+      {"Wall" in n.kind ? <WallSection ed={ed} n={n} wall={n.kind.Wall} /> : null}
       <div className="stack">
         <Toggle label="Visible au départ" checked={n.visible} onChange={(v) => edit((x) => (x.visible = v))} />
         <Toggle label="Projette une ombre" checked={n.cast_shadows} onChange={(v) => edit((x) => (x.cast_shadows = v))} />
