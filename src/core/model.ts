@@ -52,8 +52,8 @@ export const SHAPE_COLOR: Record<Shape, Rgb> = {
   Disc: [200, 200, 205],
 };
 
-export type AssetKind = "Model" | "Image" | "Audio" | "Video" | "Sequence";
-export const ASSET_KINDS: readonly AssetKind[] = ["Model", "Image", "Audio", "Video", "Sequence"];
+export type AssetKind = "Model" | "Image" | "Audio" | "Video" | "Sequence" | "Font";
+export const ASSET_KINDS: readonly AssetKind[] = ["Model", "Image", "Audio", "Video", "Sequence", "Font"];
 
 /** Planche d'images d'une animation (GIF/WebP convertis à l'import) : images rangées en grille, de gauche à droite puis de haut en bas. */
 export interface SpriteSheet {
@@ -81,13 +81,72 @@ export interface Asset {
   target?: string;
 }
 
+/** Dispositions d'un mur de phrases (le globe et l'arbre viendront s'ajouter ici). */
+export type WallLayout = "Towers";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours" };
+
+/**
+ * Mur de phrases : des bandes de texte qui défilent, placées automatiquement selon une disposition. Les phrases sont
+ * saisies à la main ou lues dans une source de données (liste JSON), relue en direct quand elle change.
+ */
+export interface WallSettings {
+  layout: WallLayout;
+  /** Phrases saisies : affichées sans source, ou tant que la source ne répond pas. */
+  texts: string[];
+  /** Adresse d'une liste JSON (textes, ou objets qui contiennent le texte) ; "" : pas de source. */
+  source: string;
+  /** Champ du texte dans chaque objet de la liste (ex. « inputText ») ; "" : le premier texte trouvé. */
+  field: string;
+  /** Adresse d'un flux d'événements (SSE) : chaque événement nommé dans `events` fait relire la liste ; "" : aucun. */
+  live: string;
+  /** Événements qui font relire la liste (vide : les messages sans nom). */
+  events: string[];
+  /** Relecture régulière de la source, en secondes (0 : jamais). */
+  refresh: number;
+  /** Police : id d'un fichier police du projet (0 : celle de l'appli). */
+  font: number;
+  /** Capitales du texte d'origine en couleurs inversées, dans un rectangle plein. */
+  knockout: boolean;
+  /** Défilement, en cm par seconde (0 : texte fixe). */
+  speed: number;
+  /** Tours : nombre de tours. */
+  towers: number;
+  /** Tours : distance entre le centre et chaque tour, en mètres. */
+  spacing: number;
+  /** Tours : largeur d'une tour (côté du prisme), en mètres. */
+  width: number;
+  /** Nombre maximal de phrases affichées. */
+  max: number;
+}
+
+export const WALL_LIMITS = { towers: [1, 8], spacing: [0, 20], width: [0.1, 10], speed: [0, 500], max: [1, 300], refresh: [0, 3600] } as const;
+
+export const defaultWall = (): WallSettings => ({
+  layout: "Towers",
+  texts: ["Votre phrase ici", "Une AUTRE phrase", "Encore une phrase", "La DERNIÈRE phrase"],
+  source: "",
+  field: "",
+  live: "",
+  events: [],
+  refresh: 0,
+  font: 0,
+  knockout: true,
+  speed: 15,
+  towers: 4,
+  spacing: 1,
+  width: 1,
+  max: 80,
+});
+
 export type NodeKind =
   | { Shape: Shape }
   | { Model: { asset: number } }
   | { Image: { asset: number } }
   | { Video: { asset: number } }
   | { Sequence: { asset: number } }
-  | { Text: { text: string } };
+  | { Text: { text: string } }
+  | { Wall: WallSettings };
 
 /** Lecture des médias animés (vidéo, suite d'images, animation d'un modèle). */
 export interface MediaSettings {
@@ -417,6 +476,11 @@ export function nodeAssetId(k: NodeKind): number | null {
   return null;
 }
 
+/** Police utilisée par un objet (mur de phrases) ; null s'il n'en a pas. */
+export function nodeFontId(k: NodeKind): number | null {
+  return "Wall" in k && k.Wall.font ? k.Wall.font : null;
+}
+
 /** Objet dont le contenu peut s'animer (vidéo, suite d'images, modèle avec animations). */
 export function isAnimatable(k: NodeKind): boolean {
   return "Video" in k || "Sequence" in k || "Model" in k;
@@ -435,8 +499,31 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all
 const vec3 = (v: unknown, d: Vec3): Vec3 => (Array.isArray(v) && v.length === 3 ? [num(v[0], d[0]), num(v[1], d[1]), num(v[2], d[2])] : [...d]);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
 
+function parseWall(v: Json): WallSettings {
+  const d = defaultWall();
+  const lim = (x: number, [min, max]: readonly [number, number]) => Math.min(max, Math.max(min, x));
+  const strings = (x: unknown, max: number, len: number) => arr(x).filter((t): t is string => typeof t === "string").map((t) => t.slice(0, len)).slice(0, max);
+  return {
+    layout: oneOf(v.layout, WALL_LAYOUTS, d.layout),
+    texts: Array.isArray(v.texts) ? strings(v.texts, 300, 300) : d.texts,
+    source: str(v.source, d.source).slice(0, 500),
+    field: str(v.field, d.field).slice(0, 80),
+    live: str(v.live, d.live).slice(0, 500),
+    events: strings(v.events, 10, 60),
+    refresh: lim(num(v.refresh, d.refresh), WALL_LIMITS.refresh),
+    font: num(v.font, d.font),
+    knockout: bool(v.knockout, d.knockout),
+    speed: lim(num(v.speed, d.speed), WALL_LIMITS.speed),
+    towers: Math.round(lim(num(v.towers, d.towers), WALL_LIMITS.towers)),
+    spacing: lim(num(v.spacing, d.spacing), WALL_LIMITS.spacing),
+    width: lim(num(v.width, d.width), WALL_LIMITS.width),
+    max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
+  };
+}
+
 function parseKind(v: unknown): NodeKind {
   if (isObj(v)) {
+    if (isObj(v.Wall)) return { Wall: parseWall(v.Wall) };
     if (typeof v.Shape === "string") return { Shape: oneOf(v.Shape, SHAPES, "Cube") };
     if (isObj(v.Model)) return { Model: { asset: num(v.Model.asset, 0) } };
     if (isObj(v.Image)) return { Image: { asset: num(v.Image.asset, 0) } };
