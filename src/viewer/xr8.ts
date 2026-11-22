@@ -9,7 +9,11 @@ import * as THREE from "three";
 export const XR8_VERSION = "1.0.0";
 const XR8_URL = `https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@${XR8_VERSION}/dist/xr.js`;
 export const XR8_LICENSE = "https://github.com/8thwall/engine/blob/main/LICENSE";
-export const XR8_CREDIT = "Suivi du sol : 8th Wall Engine © 2026 Niantic Spatial, Inc. Tous droits réservés. Licence XR Engine, fourni « en l'état », sans garantie.";
+/**
+ * Mention exigée (§ 1.3.1.2), réduite au plus court : auteur, copyright, renvoi à la licence (lien) et absence de
+ * garantie.
+ */
+export const XR8_CREDIT = "8th Wall © 2026 Niantic Spatial, Inc. · Licence XR Engine, sans garantie";
 
 interface XrScene {
   scene: THREE.Scene;

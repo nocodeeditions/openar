@@ -19,7 +19,7 @@ Le lien est temporaire : sa date de fin s'affiche sous le QR code, puis il s'eff
    - **Image** : visez l'image repère, imprimée ou sur un autre écran ; la scène apparaît dessus et la suit.
    - **Géolocalisation** : suivez la distance et la direction jusqu'au lieu, puis touchez l'écran. Pour essayer ailleurs, utilisez **Voir ici quand même**.
 4. Touchez les objets, approchez-vous : les comportements se jouent comme en Aperçu.
-5. **↺ Recommencer**, en haut de l'écran, relance la scène depuis le début.
+5. **↺ Recommencer**, en haut de l'écran, relance la scène depuis le début ; une scène posée au sol ou au mur est retirée, et vous la reposez là où vous visez.
 
 ## Sur iPhone
 

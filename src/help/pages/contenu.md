@@ -10,17 +10,6 @@ Cliquez sur une forme : **Cube**, **Sphère**, **Cylindre**, **Cône**, **Anneau
 
 Cliquez sur **Texte**, puis écrivez dans le champ **Texte** des Propriétés (120 caractères au plus). Sa couleur se règle dans **Couleur**.
 
-## Le mur de phrases
-
-Cliquez sur **Phrases**. Chaque phrase devient une bande de texte qui défile, collée sur les quatre faces d'une tour ; les bandes s'empilent depuis le sol, sur plusieurs tours.
-
-- **Phrases** : écrivez-les dans les Propriétés, une par ligne. Les mots en CAPITALES s'affichent en couleurs inversées, dans un rectangle plein (option **Capitales en couleurs inversées**).
-- **Source de données** : le mur peut aussi lire ses phrases en ligne, dans une liste au format JSON (par exemple les phrases proposées par les visiteurs d'un site). Indiquez son **Adresse** et, si chaque élément est un objet, le **Champ du texte**. Avec une adresse de **Mises à jour en direct**, le mur change dès qu'une phrase arrive.
-- **Mise en forme** : la **Police** (importez un fichier .otf, .ttf ou .woff2), le **Défilement**, le **Nombre de tours**, leur **Écart** et leur **Largeur**. La **Couleur** de l'objet colore une bande sur deux, l'autre est en noir.
-- En **Aperçu** et chez le visiteur, les bandes montent du sol à l'ouverture de la scène, puis défilent.
-
-Dans l'éditeur, une source située sur un autre site ne répond que si ce site l'autorise ; sinon, l'éditeur montre les phrases saisies. La page publiée sur le même site que la source les lit toujours.
-
 ## Importer vos fichiers
 
 Cliquez sur **Importer des fichiers…**, ou glissez les fichiers dans la fenêtre. Vous pouvez en importer plusieurs à la fois. Le bouton **i** à côté rappelle les formats acceptés.
@@ -32,7 +21,6 @@ Cliquez sur **Importer des fichiers…**, ou glissez les fichiers dans la fenêt
 | Animation | GIF et WebP animés |
 | Vidéo | .webm, .mp4, .mov |
 | Son | .mp3, .wav, .m4a, .ogg, .aac |
-| Police (murs de phrases) | .otf, .ttf, .woff, .woff2 |
 
 Les fichiers sont copiés dans le dossier du projet. Une image, une animation, une vidéo ou un modèle apparaît aussitôt dans la scène. Les sons sont expliqués dans [Ajouter du son](#son).
 

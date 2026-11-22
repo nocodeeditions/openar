@@ -1,5 +1,6 @@
-// Panneau « Contenu » : import de fichiers, formes de départ (dont le texte et le mur de phrases) et bibliothèque des
-// fichiers du projet.
+// Panneau « Contenu » : import de fichiers, formes de départ (dont le texte) et bibliothèque des fichiers du projet.
+// Le mur de phrases (0.21) est en attente (demande de Rudy, 0.24) : sa tuile est masquée (WALL_TILE), tout le reste
+// est gardé ; un projet qui en contient un l'affiche toujours.
 
 import { Box, Circle, Columns3, Cone, Cylinder, Disc, Info, Pyramid, Torus, Type, Upload } from "lucide-react";
 import { useRef, type ReactNode } from "react";
@@ -9,6 +10,9 @@ import { Collapsible } from "../Collapsible.tsx";
 import { usePref } from "../prefs.ts";
 import { type Editor, freeSpot, IMPORT_ACCEPT } from "../state.ts";
 import { MediaLibrary } from "./MediaLibrary.tsx";
+
+/** Tuile « Phrases » (mur de phrases) : masquée pour l'instant, à remettre à true pour la rendre. */
+const WALL_TILE = false;
 
 const SHAPE_ICON: Record<Shape, ReactNode> = {
   Cube: <Box />,
@@ -76,7 +80,7 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
       />
       {info ? (
         <div className="import-info">
-          <p className="muted small">Modèles .glb ou .gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg/.aac, polices .otf/.ttf/.woff2 (pour les murs de phrases), ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.</p>
+          <p className="muted small">Modèles .glb ou .gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg/.aac, ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.</p>
           <p className="muted small">Un .gltf qui a un .bin et des textures à côté : sélectionnez-les tous ensemble.</p>
           <p className="muted small">Vidéo à fond transparent : importez ensemble la version WebM (Android, ordinateur) et la version .mov HEVC (iPhone) sous le même nom.</p>
         </div>
@@ -97,12 +101,14 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
             </span>
             <span>Texte</span>
           </button>
-          <button type="button" className="tile" onClick={addWall} title="Phrases en bandes qui défilent, disposées en tours ; saisies ou lues en direct dans une source de données">
-            <span className="tile__icon">
-              <Columns3 />
-            </span>
-            <span>Phrases</span>
-          </button>
+          {WALL_TILE ? (
+            <button type="button" className="tile" onClick={addWall} title="Phrases en bandes qui défilent, disposées en tours ; saisies ou lues en direct dans une source de données">
+              <span className="tile__icon">
+                <Columns3 />
+              </span>
+              <span>Phrases</span>
+            </button>
+          ) : null}
         </div>
       </Collapsible>
       <MediaLibrary ed={ed} />
