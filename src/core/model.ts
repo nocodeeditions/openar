@@ -212,7 +212,8 @@ export type ActionKind =
   | "PlayAudio"
   | "PlayAnimation"
   | "OpenUrl"
-  | "ChangeScene";
+  | "ChangeScene"
+  | "TakePhoto";
 export const ACTIONS: readonly ActionKind[] = [
   "Move",
   "Rotate",
@@ -230,6 +231,7 @@ export const ACTIONS: readonly ActionKind[] = [
   "PlayAnimation",
   "OpenUrl",
   "ChangeScene",
+  "TakePhoto",
 ];
 export const ACTION_LABEL: Record<ActionKind, string> = {
   Move: "Déplacer",
@@ -248,9 +250,10 @@ export const ACTION_LABEL: Record<ActionKind, string> = {
   PlayAnimation: "Lire l'animation",
   OpenUrl: "Ouvrir l'URL",
   ChangeScene: "Changer la scène",
+  TakePhoto: "Prendre une photo",
 };
 /** Actions immédiates (pas de durée). */
-export const INSTANT_ACTIONS: ReadonlySet<ActionKind> = new Set(["PlayAudio", "PlayAnimation", "OpenUrl", "ChangeScene"]);
+export const INSTANT_ACTIONS: ReadonlySet<ActionKind> = new Set(["PlayAudio", "PlayAnimation", "OpenUrl", "ChangeScene", "TakePhoto"]);
 /** Actions qui se répètent (nombre de lectures). */
 export const COUNTED_ACTIONS: ReadonlySet<ActionKind> = new Set(["Move", "Rotate", "Scale", "Spin", "Bounce", "Orbit"]);
 
