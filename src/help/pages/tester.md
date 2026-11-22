@@ -8,7 +8,7 @@ Avant de publier, essayez votre scène pour de vrai, en réalité augmentée, su
 2. Cliquez sur **Créer le lien de test**. L'appli prépare la scène (suivi des images repères, version iPhone), puis l'envoie : quelques secondes.
 3. Scannez le **QR code** avec l'appareil photo du téléphone, ou ouvrez le lien affiché.
 
-Le lien est temporaire : sa date de fin s'affiche sous le QR code, puis il s'efface tout seul. Il ne montre que l'état de la scène au moment de l'envoi : après une modification, cliquez sur **Créer un nouveau lien**.
+Le lien est temporaire : il est valable **10 minutes** (l'heure de fin s'affiche sous le QR code), puis il s'efface tout seul. Il ne montre que l'état de la scène au moment de l'envoi : après une modification, cliquez sur **Créer un nouveau lien**.
 
 ## Sur le téléphone
 
