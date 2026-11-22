@@ -106,7 +106,6 @@ export class Viewport {
         if (this.ed.get().project.scenes.some((s) => s.id === sceneId)) this.ed.setScene(sceneId);
       },
       playMedia: (nodeId, clip) => this.slots.get(nodeId)?.view?.media?.play(clip),
-      takePhoto: () => this.onNotice("Photo prise (dans la page publiée, le visiteur la voit et peut l'enregistrer ou la partager)"),
     });
 
     const c = this.renderer.domElement;

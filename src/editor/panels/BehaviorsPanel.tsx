@@ -268,7 +268,7 @@ function ActionForm({ ed, b, a, index, edit, onMove, onDelete }: { ed: Editor; b
         </button>
       </div>
       <div className="form-grid">
-        {k !== "Wait" && k !== "PlayAudio" && k !== "OpenUrl" && k !== "ChangeScene" && k !== "TakePhoto" ? (
+        {k !== "Wait" && k !== "PlayAudio" && k !== "OpenUrl" && k !== "ChangeScene" ? (
           <Field label="Objet animé">
             <Select value={a.subject} options={[{ value: 0, label: "Cet objet" }, ...others]} onChange={(v) => edit((x) => (x.subject = v))} />
           </Field>
@@ -354,11 +354,6 @@ function ActionForm({ ed, b, a, index, edit, onMove, onDelete }: { ed: Editor; b
           <Field label="Scène">
             <Select value={a.scene} options={[{ value: 0, label: "Choisir une scène…" }, ...st.project.scenes.filter((s) => s.id !== scene.id).map((s) => ({ value: s.id, label: s.name }))]} onChange={(v) => edit((x) => (x.scene = v))} />
           </Field>
-        ) : null}
-        {k === "TakePhoto" ? (
-          <p className="muted small">
-            Photo de l'écran du visiteur : l'image de la caméra et les objets. Il la voit aussitôt et peut l'enregistrer ou la partager ; rien n'est envoyé. Dans l'Aperçu, un message la remplace.
-          </p>
         ) : null}
         {!instant ? (
           <>

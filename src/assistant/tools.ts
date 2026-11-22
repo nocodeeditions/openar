@@ -137,7 +137,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     description: [
       "Ajoute un comportement à un objet : un déclencheur puis une suite d'actions, jouées l'une après l'autre (with_previous : en même temps que la précédente).",
       "Déclencheurs (trigger.kind) : Start (ouverture de la scène), Tap (appui sur trigger.target, 0 = l'objet du comportement), ProximityEnter / ProximityExit (le visiteur entre ou sort à trigger.distance mètres).",
-      "Actions (kind) : Move (vec = décalage en cm), Rotate (vec = degrés), Scale (amount = multiplicateur), Spin (axis, reverse), Bounce (amount = hauteur en cm, rebounds), Orbit (autour de target, 0 = l'ancrage), Show, Hide (effect), Wait, MoveTo / Follow (vers target, 0 = la caméra ; amount = distance gardée en cm), Aim (viser target, billboard), PlayAudio (asset = id d'un son, amount = volume 0 à 1), PlayAnimation (clip), OpenUrl (url), ChangeScene (scene), TakePhoto (photo de l'écran du visiteur, qu'il peut enregistrer ou partager).",
+      "Actions (kind) : Move (vec = décalage en cm), Rotate (vec = degrés), Scale (amount = multiplicateur), Spin (axis, reverse), Bounce (amount = hauteur en cm, rebounds), Orbit (autour de target, 0 = l'ancrage), Show, Hide (effect), Wait, MoveTo / Follow (vers target, 0 = la caméra ; amount = distance gardée en cm), Aim (viser target, billboard), PlayAudio (asset = id d'un son, amount = volume 0 à 1), PlayAnimation (clip), OpenUrl (url), ChangeScene (scene).",
       "Champs communs : subject (objet animé, 0 = l'objet du comportement), duration et delay en secondes, easing, count (lectures, 0 = sans fin), back_and_forth.",
       "repeat : lectures de toute la suite (0 = sans fin).",
     ].join(" "),
