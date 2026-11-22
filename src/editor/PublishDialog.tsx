@@ -3,11 +3,12 @@
 // (scène posée au sol ou au mur). Republier met à jour le même projet ; dépublier le retire de la cible. La page de
 // scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
 
-import { CloudUpload, Copy, EyeOff, Link2, QrCode, ScanLine } from "lucide-react";
+import { CloudUpload, Copy, Download, EyeOff, Link2, QrCode, ScanLine } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
+import { download } from "../export/webar.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
@@ -20,8 +21,14 @@ interface Result {
   warnings: string[];
 }
 
-/** Lien à ouvrir, copier, ou montrer en QR code. */
-export function LinkTools({ url, label }: { url: string; label: string }) {
+/** Télécharge le QR code d'une adresse en SVG (vectoriel : net à toutes les tailles, pour l'impression). */
+export async function downloadQrSvg(url: string, file: string): Promise<void> {
+  const svg = await QRCode.toString(url, { type: "svg", margin: 1 });
+  download(new Blob([svg], { type: "image/svg+xml" }), file);
+}
+
+/** Lien à ouvrir, copier, montrer en QR code ou télécharger en QR code SVG (`file` : nom du fichier). */
+export function LinkTools({ url, label, file = "qrcode.svg" }: { url: string; label: string; file?: string }) {
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -51,6 +58,9 @@ export function LinkTools({ url, label }: { url: string; label: string }) {
         </button>
         <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label={`QR code ${label}`} title="QR code" onClick={() => void toggleQr()}>
           <QrCode size={16} />
+        </button>
+        <button type="button" className="icon-btn" aria-label={`Télécharger le QR code ${label} (SVG)`} title="Télécharger le QR code (SVG)" onClick={() => void downloadQrSvg(url, file)}>
+          <Download size={16} />
         </button>
       </div>
       {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${url}`} width={180} height={180} /> : null}
@@ -160,7 +170,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           <p className="small">
             <ScanLine size={14} /> Page de scan : un seul lien et un seul QR code pour tous les projets publiés.
           </p>
-          <LinkTools url={base} label="de la page de scan" />
+          <LinkTools url={base} label="de la page de scan" file="qrcode-page-de-scan.svg" />
         </div>
       ) : null}
       {link ? (
@@ -171,7 +181,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           {showLink ? (
             <div className="stack">
               <p className="muted small">Pour partager ce projet seul, sans passer par la page de scan.</p>
-              <LinkTools url={link} label="de ce projet" />
+              <LinkTools url={link} label="de ce projet" file={`qrcode-${id ?? "projet"}.svg`} />
             </div>
           ) : null}
         </div>

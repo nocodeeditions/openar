@@ -41,7 +41,7 @@ const OLD_KEY = "ar:test-key";
 
 export const DEFAULT_TARGET: TargetSettings = {
   kind: "s3",
-  s3: { endpoint: "", region: "garage", bucket: "", accessKey: "", secretKey: "", prefix: "" },
+  s3: { endpoint: "", region: "", bucket: "", accessKey: "", secretKey: "", prefix: "" },
   ftp: { host: "", port: 21, user: "", password: "", secure: true, dir: "" },
   publicUrl: "",
   key: "",
@@ -69,7 +69,7 @@ export function loadTarget(): TargetSettings {
   return {
     // « server » (bucket réglé sur le serveur, 0.9.1) n'existe plus : on revient au S3 réglé ici.
     kind: s(o, "kind") === "ftp" ? "ftp" : "s3",
-    s3: { endpoint: s(s3, "endpoint"), region: s(s3, "region", "garage"), bucket: s(s3, "bucket"), accessKey: s(s3, "accessKey"), secretKey: s(s3, "secretKey"), prefix: s(s3, "prefix") },
+    s3: { endpoint: s(s3, "endpoint"), region: s(s3, "region"), bucket: s(s3, "bucket"), accessKey: s(s3, "accessKey"), secretKey: s(s3, "secretKey"), prefix: s(s3, "prefix") },
     ftp: { host: s(ftp, "host"), port: typeof port === "number" ? port : 21, user: s(ftp, "user"), password: s(ftp, "password"), secure: Reflect.get(ftp, "secure") !== false, dir: s(ftp, "dir") },
     publicUrl: s(o, "publicUrl"),
     // Les versions précédentes gardaient la clé à part (fenêtres Tester et Publier).
