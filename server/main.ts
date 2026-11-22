@@ -60,6 +60,9 @@ const TARGET_TYPES: Record<string, string> = {
   webm: "video/webm",
   mp4: "video/mp4",
   mov: "video/quicktime",
+  otf: "font/otf",
+  ttf: "font/ttf",
+  woff: "font/woff",
 };
 
 const ext = (p: string): string => path.extname(p).slice(1).toLowerCase();
