@@ -212,8 +212,7 @@ export type ActionKind =
   | "PlayAudio"
   | "PlayAnimation"
   | "OpenUrl"
-  | "ChangeScene"
-  | "TakePhoto";
+  | "ChangeScene";
 export const ACTIONS: readonly ActionKind[] = [
   "Move",
   "Rotate",
@@ -231,7 +230,6 @@ export const ACTIONS: readonly ActionKind[] = [
   "PlayAnimation",
   "OpenUrl",
   "ChangeScene",
-  "TakePhoto",
 ];
 export const ACTION_LABEL: Record<ActionKind, string> = {
   Move: "Déplacer",
@@ -250,10 +248,9 @@ export const ACTION_LABEL: Record<ActionKind, string> = {
   PlayAnimation: "Lire l'animation",
   OpenUrl: "Ouvrir l'URL",
   ChangeScene: "Changer la scène",
-  TakePhoto: "Prendre une photo",
 };
 /** Actions immédiates (pas de durée). */
-export const INSTANT_ACTIONS: ReadonlySet<ActionKind> = new Set(["PlayAudio", "PlayAnimation", "OpenUrl", "ChangeScene", "TakePhoto"]);
+export const INSTANT_ACTIONS: ReadonlySet<ActionKind> = new Set(["PlayAudio", "PlayAnimation", "OpenUrl", "ChangeScene"]);
 /** Actions qui se répètent (nombre de lectures). */
 export const COUNTED_ACTIONS: ReadonlySet<ActionKind> = new Set(["Move", "Rotate", "Scale", "Spin", "Bounce", "Orbit"]);
 
@@ -571,10 +568,12 @@ function parseSheet(v: unknown): SpriteSheet | undefined {
 function parseAction(v: unknown): Action | null {
   if (!isObj(v)) return null;
   const d = newAction(oneOf(v.kind, ACTIONS, "Wait"));
+  // « Prendre une photo » (0.22, retirée en 0.23.1 : le lecteur a son déclencheur photo / vidéo) : une attente nulle.
+  const removed = v.kind === "TakePhoto";
   return {
     kind: d.kind,
     subject: num(v.subject, d.subject),
-    duration: num(v.duration, d.duration),
+    duration: removed ? 0 : num(v.duration, d.duration),
     delay: num(v.delay, d.delay),
     easing: oneOf(v.easing, EASINGS, d.easing),
     count: num(v.count, d.count),
