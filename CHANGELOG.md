@@ -2,6 +2,18 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.25.1 — 2026-11-22
+
+- **Lien de test valable 10 minutes** (au lieu de 24 h ; demande de Rudy) : le serveur efface les tests expirés toutes
+  les 5 minutes, et refuse un lien dès son expiration. Fenêtre Tester (« Valable 10 minutes, jusqu'à 17:42 ») et aide
+  mises à jour.
+- **Logos complets dans le lecteur** : en haut de la page d'accueil, en petit (30 px de haut), le logo Sonar
+  (« no code • just flow ») ou AiR au lieu de leur icône ; le template standard garde son icône.
+- **Région S3** : la valeur « garage » écrite d'office par les versions d'avant n'est plus affichée (vide revient au
+  même : le serveur prend « garage »). Elle n'est pas obligatoire.
+- **Vérifié** (lecteur construit en local) : logos Sonar et AiR en haut de la page d'accueil ; en ligne, 0.25.0 :
+  vérifications au vert (eslint, tsc, 39 tests). **Non vérifié** : un vrai lien de test de 10 minutes (il faut la clé).
+
 ## 0.25.0 — 2026-11-22
 
 Retours de Rudy (photo, éditeur, publication).
