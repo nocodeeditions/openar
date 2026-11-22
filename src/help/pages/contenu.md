@@ -12,7 +12,7 @@ Cliquez sur **Texte**, puis écrivez dans le champ **Texte** des Propriétés (1
 
 ## Importer vos fichiers
 
-Cliquez sur **Importer des fichiers…**, ou glissez les fichiers dans la fenêtre. Vous pouvez en importer plusieurs à la fois. Le bouton **i** à côté rappelle les formats acceptés.
+Cliquez sur **Importer des fichiers…**, ou glissez les fichiers dans la fenêtre. Vous pouvez en importer plusieurs à la fois. Les formats acceptés :
 
 | Type | Formats |
 | --- | --- |

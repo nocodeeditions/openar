@@ -3,7 +3,7 @@
 ## Dans l'éditeur
 
 - **Un objet apparaît en cube rouge en fil de fer** : le fichier ne s'affiche pas ; la raison est donnée dans Propriétés. Réexportez le fichier ou changez de format.
-- **« Format non pris en charge »** : vérifiez la liste des formats avec le bouton **i**, à côté d'**Importer des fichiers…**
+- **« Format non pris en charge »** : vérifiez la liste des formats dans [Ajouter du contenu](#contenu).
 - **Un .gltf est refusé** : importez-le avec son .bin et ses textures, sélectionnés ensemble, ou exportez-le en .glb.
 - **Rien ne se passe en Aperçu** : vérifiez que le comportement est **Actif**, qu'il a au moins une action, et que vous touchez le bon objet (**Objet à toucher**).
 - **Les actions suivantes ne démarrent jamais** : une action est réglée sur **Infini** avant elles ([Ajouter des interactions](#interactions)).

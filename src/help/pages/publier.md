@@ -21,7 +21,7 @@ Le bouton du haut devient **Publié**. Après une modification, rouvrez la fenê
 
 ## La page de scan
 
-C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos projets publiés. Copiez-le ou affichez son QR code depuis la fenêtre Publier, puis imprimez-le, collez-le sur vos affiches ou partagez-le. Le visiteur y trouve deux boutons :
+C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos projets publiés. Copiez-le ou affichez son QR code depuis la fenêtre Publier, ou depuis l'accueil (section **Page de scan**, une fois la publication réglée). Le bouton de téléchargement donne le QR code en **SVG** : net à toutes les tailles, pour l'imprimer sur vos affiches. Le visiteur y trouve deux boutons :
 
 - **Image** : il vise n'importe laquelle de vos images repères, et la bonne scène apparaît.
 - **World** : la liste de vos projets posés au sol, au mur ou géolocalisés. Il en touche un pour l'ouvrir.
@@ -40,6 +40,6 @@ Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien dire
 
 ## Exporter : envoyer ou garder une copie
 
-**Exporter**, en haut de l'éditeur, fait une copie du projet : le fichier `.ar` et ses médias, dans un dossier au nom du projet. Choisissez **Télécharger en .zip** (pratique à envoyer par mail ou à déposer sur un Drive) ou **Copier dans un dossier…**.
+**Exporter**, en haut de l'éditeur, fait une copie du projet : le fichier `.ar` et ses médias, dans un dossier au nom du projet. Choisissez **Télécharger en .zip** (pratique à envoyer par mail ou à déposer sur un Drive) ou **Enregistrer dans un dossier…**.
 
 Pour rouvrir la copie : décompressez le .zip, puis **Ouvrir un dossier** sur l'accueil et choisissez son dossier. La copie n'est pas publiée : si vous la publiez, elle devient un nouveau projet en ligne, sans toucher à l'original.

@@ -1,5 +1,5 @@
 // Fenêtre « Exporter » : une copie du projet (fichier .ar et médias) à envoyer ou à garder, téléchargée en .zip ou
-// copiée dans un dossier choisi. Elle s'ouvre ensuite avec « Ouvrir un dossier ». Pour mettre en ligne : Publier.
+// enregistrée dans un dossier choisi. Elle s'ouvre ensuite avec « Ouvrir un dossier ». Pour mettre en ligne : Publier.
 
 import { Download, FolderDown } from "lucide-react";
 import { useState } from "react";
@@ -42,7 +42,7 @@ export function ShareDialog({ ed, open, onClose }: { ed: Editor; open: boolean; 
         if (exists) throw new Error(`Le dossier « ${parent.name} » contient déjà un dossier « ${name} » : choisissez un autre endroit, ou renommez ou déplacez ce dossier.`);
         setStatus({ kind: "busy", msg: `Copie de ${files.length} fichiers…` });
         await writeExportToDir(await parent.getDirectoryHandle(name, { create: true }), files);
-        setStatus({ kind: "done", msg: `Projet copié dans « ${parent.name}/${name} ».${warn}` });
+        setStatus({ kind: "done", msg: `Projet enregistré dans « ${parent.name}/${name} ».${warn}` });
         return;
       }
       setStatus({ kind: "busy", msg: "Compression…" });
@@ -65,7 +65,7 @@ export function ShareDialog({ ed, open, onClose }: { ed: Editor; open: boolean; 
         </button>
         {canUseFolders ? (
           <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void run("pick")}>
-            <FolderDown size={18} /> Copier dans un dossier…
+            <FolderDown size={18} /> Enregistrer dans un dossier…
           </button>
         ) : null}
       </div>
