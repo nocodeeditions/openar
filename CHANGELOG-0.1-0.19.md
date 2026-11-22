@@ -73,9 +73,8 @@ Aide intégrée à l'appli (demande de Rudy), relue et validée page par page.
 
 - **13 pages** (`src/help/pages/*.md`) : Démarrer, Scènes et ancrages, Ajouter du contenu, Ajouter du son, Placer les
   objets, Ajouter des interactions, Les 16 actions, Tester sur son téléphone, Publier, Préparer ses fichiers,
-  Templates et plugins, Raccourcis clavier, Problèmes fréquents. Les noms de boutons sont ceux de l'appli ; l'ordre des
-  sujets s'inspire du dossier sur Adobe Aero fourni par Rudy, le texte est original. L'aide décrit déjà le logiciel
-  Mac/PC à venir (fichier `.ar`, Exporter sans adresse web).
+  Templates et plugins, Raccourcis clavier, Problèmes fréquents. Les noms de boutons sont ceux de l'appli. L'aide décrit déjà le logiciel Mac/PC à venir
+  (fichier `.ar`, Exporter sans adresse web).
 - **Fenêtre d'aide** (`src/help/HelpDialog.tsx`) : sommaire à gauche (menu déroulant sur téléphone), page à droite,
   Précédent / Suivant, liens d'une page à l'autre. Elle rouvre la dernière page lue. Hors ligne comme le reste de
   l'appli.
