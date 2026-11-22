@@ -5,14 +5,14 @@
 //   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
 //   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
-// Modes d'affichage : WebXR avec détection des surfaces (Android Chrome), suivi du sol 8th Wall (iPhone, Android sans
-// WebXR ; voir xr8.ts), caméra + gyroscope (si 8th Wall échoue), vue 3D (ordinateur, ou ?vue3d), image repère (MindAR,
-// tous les téléphones).
+// Modes d'affichage : suivi du sol 8th Wall (téléphones ; voir xr8.ts), WebXR avec détection des surfaces (Android
+// Chrome, si 8th Wall échoue), caméra + gyroscope (en dernier recours), vue 3D (ordinateur, ou ?vue3d), image repère
+// (MindAR, tous les téléphones).
 // Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
 // avec la boussole du téléphone.
 // Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
 // ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager (rien n'est
-// envoyé). L'action « Prendre une photo » d'un comportement fait la même photo.
+// envoyé).
 
 import * as THREE from "three";
 import { BehaviorEngine } from "../core/engine.ts";
@@ -167,9 +167,6 @@ const engine = new BehaviorEngine({
   },
   playMedia(nodeId, clip) {
     views.get(nodeId)?.media?.play(clip);
-  },
-  takePhoto() {
-    void takePhoto();
   },
 });
 
@@ -453,7 +450,7 @@ async function startCamera(): Promise<void> {
     devOri.ok = true;
   });
   try {
-    // Assez de pixels pour une photo nette (action « Prendre une photo ») si le capteur ne donne pas mieux.
+    // Assez de pixels pour une photo nette si le capteur ne donne pas mieux.
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     ui.cam.srcObject = stream;
     ui.cam.style.display = "block";
@@ -1003,7 +1000,7 @@ ui.restart.addEventListener("click", (e) => {
   void loadScene(entryIndex);
 });
 
-// ---------- photo (action « Prendre une photo ») ----------
+// ---------- photo ----------
 // Photo en haute définition, comme dans Punchlines : l'image du capteur en pleine résolution (ImageCapture, sinon
 // l'image de la vidéo), recadrée comme à l'écran, puis les objets rendus à nouveau à cette taille (jusqu'à
 // PHOTO_3D_MAX) par notre rendu three.js, sur fond transparent. Le canevas WebGL n'est lisible que juste après son
@@ -1722,6 +1719,7 @@ async function mainScan(): Promise<void> {
   // Changer entre Image et World : on repart de la page (la caméra et le suivi ne se partagent pas).
   ui.home.addEventListener("click", (e) => {
     e.stopPropagation();
+    const _ = e;
     location.assign(SCAN_HOME);
   });
 }
