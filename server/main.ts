@@ -4,7 +4,7 @@
 // - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
-// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 24 h sur le disque,
+// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 10 minutes sur le disque,
 //   servie sous /test/<code>/, puis l'efface.
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
@@ -23,10 +23,10 @@ const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
 const RUNTIME = path.join(ROOT, "runtime");
-// Tests (seule donnée gardée, 24 h) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
+// Tests (seule donnée gardée, 10 minutes) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
 const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
 const TESTS = path.join(DATA, "ar-tests");
-const TEST_TTL = 24 * 3600;
+const TEST_TTL = 10 * 60;
 
 const STATIC_TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -255,7 +255,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
   }
 }
 
-// ---------- tests (seule exception : gardés 24 h) ----------
+// ---------- tests (seule exception : gardés 10 minutes) ----------
 
 /** Fichiers acceptés pour un test : la scène, sa version Quick Look et les médias (jamais de HTML ni de script). */
 function testEntry(name: string): boolean {
@@ -443,5 +443,6 @@ const server = http.createServer((req, res) => {
 
 await fs.mkdir(TESTS, { recursive: true }).catch((e: unknown) => console.error("dossier", TESTS, e));
 void cleanup();
-setInterval(() => void cleanup(), 3600 * 1000).unref();
+// Nettoyage toutes les 5 minutes (un lien expiré est refusé dès son expiration, même avant).
+setInterval(() => void cleanup(), 5 * 60 * 1000).unref();
 server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais et tests ${KEY ? "activés" : "désactivés"})`));
