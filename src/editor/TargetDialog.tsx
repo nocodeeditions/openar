@@ -152,7 +152,7 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
           {t.kind === "s3" ? (
             <div className="target-grid">
               <Text label="Adresse S3" hint="Garage : l'adresse de l'API S3, par exemple https://s3.garage.exemple.fr" value={t.s3.endpoint} placeholder="https://" onChange={(endpoint) => s3({ endpoint: endpoint.trim() })} />
-              <Text label="Région" hint="« garage » pour Garage." value={t.s3.region} onChange={(region) => s3({ region: region.trim() })} />
+              <Text label="Région" hint="Celle du bucket : « garage » pour Garage, par exemple eu-west-3 chez AWS. Vide : « garage »." value={t.s3.region} onChange={(region) => s3({ region: region.trim() })} />
               <Text label="Bucket" value={t.s3.bucket} onChange={(bucket) => s3({ bucket: bucket.trim() })} />
               <Text label="Dossier dans le bucket" hint="Facultatif, par exemple ar" value={t.s3.prefix} onChange={(prefix) => s3({ prefix: prefix.trim() })} />
               <Text label="Identifiant de clé (Access key ID)" value={t.s3.accessKey} onChange={(accessKey) => s3({ accessKey: accessKey.trim() })} />

@@ -1,13 +1,14 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
 // dupliquer, supprimer),
 // nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages (publication, templates, plugins), aide ;
-// en pied de page, la version de l'appli et ses nouveautés.
+// lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée ; en pied de page, la
+// version de l'appli et ses nouveautés.
 
 import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
-import { targetLabel, targetProblem } from "../export/target.ts";
+import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
 import {
   canUseFolders,
   createInFolder,
@@ -26,6 +27,7 @@ import { projectFileName } from "../storage/project-file.ts";
 import { TEMPLATE, templateFile } from "../theme.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
+import { LinkTools } from "./PublishDialog.tsx";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
 import { Confirm, Field, Modal } from "./ui.tsx";
@@ -152,7 +154,11 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     setError("");
     try {
       const r = await fn();
-      if (r) onOpen(r.store, r.project);
+      if (!r) return;
+      // Le projet garde le template de l'éditeur qui l'a créé (ou, pour un ancien projet, qui l'ouvre le premier) :
+      // ses pages publiées et ses liens de test seront à ces couleurs.
+      r.project.template ??= TEMPLATE.id;
+      onOpen(r.store, r.project);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       refresh();
@@ -274,7 +280,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <button type="button" className="card-btn" onClick={() => void attempt(openFolder)}>
             <FolderOpen size={28} />
             <strong>Ouvrir un dossier</strong>
-            <span>Un projet AR ou Studio AR existant</span>
+            <span>Un projet AR existant</span>
           </button>
         ) : null}
         <button type="button" className="card-btn" onClick={() => setSettings(true)}>
@@ -288,6 +294,14 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <span>Comment créer, animer et publier</span>
         </button>
       </div>
+
+      {targetReady ? (
+        <section className="home-scan">
+          <h2 className="section-title">Page de scan</h2>
+          <p className="muted small">Le lien et le QR code du lecteur, pour tous les projets publiés. Le bouton de téléchargement donne le QR code en SVG, net à toutes les tailles pour l'impression.</p>
+          <LinkTools url={publicBase(target)} label="de la page de scan" file="qrcode-page-de-scan.svg" />
+        </section>
+      ) : null}
 
       <h2 className="section-title">Projets récents</h2>
       {recents === null ? <p className="muted">Chargement…</p> : null}

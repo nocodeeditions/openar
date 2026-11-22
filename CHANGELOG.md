@@ -2,6 +2,30 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.25.0 — 2026-11-22
+
+Retours de Rudy (photo, éditeur, publication).
+
+- **Photo à la taille maximale**, comme Punchlines : côté long de 4032 px (16 millions de pixels au plus), quel que
+  soit l'appareil. Sur iPhone, où le navigateur ne donne pas le capteur photo, l'image de la caméra est agrandie et
+  les objets rendus à cette taille restent nets (avant : la taille de l'écran, 1170 × 2097).
+- **QR code en SVG** : bouton de téléchargement à côté de chaque lien de la fenêtre Publier (page de scan, lien direct
+  du projet), et nouvelle section **Page de scan** sur l'accueil (lien, QR code, téléchargement) une fois la
+  publication réglée. Vectoriel : net à toutes les tailles pour l'impression.
+- **Template du lecteur = template de l'éditeur qui a créé le projet** : le projet le garde (`template` dans le
+  fichier `.ar` ; un ancien projet prend celui de l'éditeur qui l'ouvre le premier). Sa page publiée et ses liens de
+  test sont à ces couleurs, même publiés depuis un autre template ; la page de scan garde celui de l'éditeur qui
+  publie. 1 nouveau test.
+- **Bouton « i » retiré** à côté d'Importer : les formats sont dans l'aide (bouton ? juste à côté), page Ajouter du
+  contenu et Problèmes fréquents mises à jour.
+- **Textes** : « Enregistrer dans un dossier… » au lieu de « Copier dans un dossier… » (Exporter) ; « Un projet AR
+  existant » sous Ouvrir un dossier.
+- **Région S3 vide par défaut** (Réglages › Publication) au lieu de « garage » ; vide, le serveur utilise toujours
+  « garage ». Des réglages déjà enregistrés gardent leur valeur.
+- **Vérifié** (lecteur construit en local) : photo de 4032 × 3024 en vue 3D ; projet en Sonar → page en Sonar (fond
+  noir, polices) ; en ligne, 0.24.0 : vérifications au vert (eslint, tsc, 38 tests). **Non vérifié** : photo sur un
+  vrai iPhone ; fenêtres de l'éditeur à l'écran (pas de copie complète de l'éditeur ici).
+
 ## 0.24.0 — 2026-11-22
 
 Retours de Rudy après l'essai sur iPhone (photo, vidéo, page d'accueil du lecteur).
