@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.1 — 2026-11-22
+
+- **Action « Prendre une photo » retirée** (demande de Rudy) : elle faisait doublon avec le déclencheur Photo / Vidéo
+  du lecteur, et Aero n'en a pas. On revient aux 16 actions d'Aero (comportements, aide « Les 16 actions », assistant
+  IA). Un projet qui l'utilisait s'ouvre toujours : elle devient une action « Attendre » de durée nulle
+  (`parseAction`, 1 test remplacé). Le déclencheur Photo / Vidéo du lecteur ne change pas ;
+  les commentaires du lecteur (ordre des modes : 8th Wall d'abord) sont remis à jour.
+- **Vérifié** (en ligne, 0.23.0) : vérifications au vert (eslint, tsc, 38 tests), lecteur en ligne avec le déclencheur.
+
 ## 0.23.0 — 2026-11-22
 
 **Photo et vidéo dans le lecteur WebAR** (demande de Rudy) : le visiteur photographie ou filme ce qu'il voit, la scène
