@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.25.2 — 2026-11-22
+
+- **Ménage des textes** (demande d'Oktopod, pour raison juridique) : plus aucune mention d'un logiciel tiers dans les
+  notes de version (CHANGELOG, fenêtre Nouveautés) ni dans les commentaires du code.
+- **README** : liens de test valables 10 minutes (et non 24 h), nettoyage toutes les 5 minutes.
+
 ## 0.25.1 — 2026-11-22
 
 - **Lien de test valable 10 minutes** (au lieu de 24 h ; demande de Rudy) : le serveur efface les tests expirés toutes
@@ -74,8 +80,7 @@ Retours de Rudy après l'essai sur iPhone (photo, vidéo, page d'accueil du lect
 ## 0.23.1 — 2026-11-22
 
 - **Action « Prendre une photo » retirée** (demande de Rudy) : elle faisait doublon avec le déclencheur Photo / Vidéo
-  du lecteur, et Aero n'en a pas. On revient aux 16 actions d'Aero (comportements, aide « Les 16 actions », assistant
-  IA). Un projet qui l'utilisait s'ouvre toujours : elle devient une action « Attendre » de durée nulle
+  du lecteur. On revient aux 16 actions (comportements, aide « Les 16 actions », assistant IA). Un projet qui l'utilisait s'ouvre toujours : elle devient une action « Attendre » de durée nulle
   (`parseAction`, 1 test remplacé). Le déclencheur Photo / Vidéo du lecteur ne change pas ;
   les commentaires du lecteur (ordre des modes : 8th Wall d'abord) sont remis à jour.
 - **Vérifié** (en ligne, 0.23.0) : vérifications au vert (eslint, tsc, 38 tests), lecteur en ligne avec le déclencheur.
