@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.20.0 — 2026-11-22
+
+**Assistant IA** dans l'éditeur (demande de Rudy) : une conversation avec Claude, l'IA d'Anthropic, qui agit sur le
+projet ouvert.
+
+- **Panneau Assistant** (`src/assistant/AssistantPanel.tsx`) : bouton ✨ dans la barre du haut, panneau à droite des
+  Propriétés (ordinateur seulement, masqué sous 860 px). Exemples de demandes, Envoyer (Entrée), Arrêter, Nouvelle
+  conversation, lien vers l'aide. Chaque modification faite par l'IA s'affiche avec un ✓.
+- **Clé API de l'utilisateur** (`src/assistant/settings.ts`) : Anthropic ne permet pas à une appli tierce de se
+  connecter avec un abonnement Claude ; l'utilisateur colle sa clé API (console d'Anthropic) et choisit le modèle :
+  Claude Opus 5.5 (par défaut), Sonnet 5.5 ou Haiku 5.5. La clé reste dans ce navigateur ; « Oublier la clé » l'efface.
+- **Appel de l'API** (`src/assistant/claude.ts`) : directement depuis le navigateur, sans passer par le serveur de
+  l'appli, sans nouvelle dépendance (le SDK d'Anthropic aurait demandé de refaire `package-lock.json`). Invite et
+  outils mis en cache par l'API, effort « medium », repli automatique sur un autre modèle en cas de refus (Opus et
+  Sonnet). Erreurs expliquées en français (clé refusée, trop de demandes, service surchargé) ; un tour qui échoue ne
+  laisse rien de cassé dans la conversation.
+- **Outils de l'IA** (`src/assistant/tools.ts`) : lire le projet ; ajouter, modifier, supprimer des objets (formes,
+  textes, fichiers importés), des scènes (ancrage, image repère, lieu GPS) et des comportements (déclencheur et
+  16 actions) ; afficher une scène. Tout passe par l'historique : **Annuler** défait ce que l'IA a fait. Chaque entrée
+  est vérifiée ; une entrée invalide est refusée avec une explication, sans rien modifier. L'IA ne crée pas de
+  fichiers et ne publie pas. 6 nouveaux tests (outils, conversation avec un faux serveur).
+- **Aide** : nouvelle page « Assistant IA » (clé, modèles, ce qu'il sait faire, données envoyées) ; la page Démarrer le
+  mentionne. Info-bulle du bouton Exporter mise à jour (copie du projet, plus de « dossier WebAR »).
+- **Vérifié** (en ligne, 0.19.1) : vérifications au vert (eslint, tsc, 27 tests), accueil sans débordement.
+  **Non vérifié** : une vraie demande à Claude (il faut la clé de Rudy).
+
 ## 0.19.1 — 2026-11-21
 
 - **Ménage** (demande de Rudy), rien ne change à l'écran : styles de l'ancien QR code de la fenêtre Exporter retirés
