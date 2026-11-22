@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.21.0 — 2026-11-22
+
+**Mur de phrases** (demande de Rudy, première étape pour faire entrer l'AR de Punchlines dans l'éditeur) : un nouvel
+objet qui affiche des phrases en bandes de texte qui défilent, disposées automatiquement en tours, et qui peut les lire
+en direct dans une source de données.
+
+- **Objet « Phrases »** (panneau Contenu, formes de départ ; `{ Wall: … }` dans le fichier `.ar`, `src/core/model.ts`) :
+  chaque phrase est une bande collée sur les quatre faces d'un prisme ; les bandes s'empilent depuis le sol, réparties
+  une à une sur les tours (quatre tours en carré par défaut, comme Punchlines). Couleurs alternées : la couleur de
+  l'objet avec le texte en noir, puis l'inverse ; sens du défilement alterné aussi. Ombre douce au pied de chaque tour.
+  En Aperçu et chez le visiteur, les bandes montent du sol à l'ouverture de la scène, puis défilent
+  (`src/core/wall.ts`, partagé par l'éditeur et le lecteur).
+- **Capitales en couleurs inversées** : les mots en CAPITALES du texte d'origine s'affichent dans un rectangle plein,
+  couleurs inversées, comme dans Punchlines.
+- **Source de données** : adresse d'une liste JSON (textes, ou objets dont on prend un champ, par exemple
+  `inputText`), relue en direct à chaque événement d'un flux SSE (noms d'événements au choix, par exemple
+  `new-punchline`) ou à intervalle régulier. Sans source, ou tant qu'elle ne répond pas : les phrases saisies dans les
+  Propriétés (une par ligne). Une adresse en `/chemin` vise le site qui publie l'expérience.
+- **Polices** : import de fichiers .otf, .ttf, .woff et .woff2 (nouveau type de fichier « police », jamais ajouté à la
+  scène) ; choisie dans les réglages du mur, publiée avec l'expérience. Retirer la police rend au mur celle de l'appli.
+- **Propriétés du mur** : disposition (Tours ; le globe et l'arbre viendront ici), phrases, source et mises à jour en
+  direct, police, capitales inversées, défilement (cm/s), nombre de tours, écart, largeur, nombre maximal de phrases.
+  Calques : « mur de phrases ». L'assistant IA voit les murs dans le projet.
+- **Aide** : page « Ajouter du contenu », nouvelle section « Le mur de phrases » et ligne Police dans le tableau des
+  formats. 4 nouveaux tests (lecture de la source, capitales, disposition des tours, relecture du fichier).
+- **Non fait** : globe, arbre et choix de la scène par le visiteur (plus tard) ; action « Prendre une photo » et
+  publication dans Punchlines (étapes suivantes).
+- **Vérifié** (en ligne, 0.20.0) : vérifications au vert (eslint, tsc, 33 tests) ; panneau Assistant avec un faux
+  serveur (cube et comportement créés, Annuler les défait) ; bouton masqué sur téléphone.
+
 ## 0.20.0 — 2026-11-22
 
 **Assistant IA** dans l'éditeur (demande de Rudy) : une conversation avec Claude, l'IA d'Anthropic, qui agit sur le
