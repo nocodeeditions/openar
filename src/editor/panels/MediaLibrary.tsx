@@ -1,7 +1,7 @@
 // Bibliothèque : les fichiers du projet. Ajouter à la scène (bouton ou glisser dans la vue 3D), renommer, retirer.
 // Un fichier retiré reste récupérable avec « Annuler » ; il n'est effacé du disque qu'à la fermeture du projet.
 
-import { Box, Film, Image, Images, Pencil, Plus, Trash, Volume2 } from "lucide-react";
+import { Box, Film, Image, Images, Pencil, Plus, Trash, Type, Volume2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { assetDetail, assetUses, describeUses, isUnused } from "../../core/asset-label.ts";
 import type { Asset, AssetKind } from "../../core/model.ts";
@@ -19,6 +19,7 @@ const ICON: Record<AssetKind, ReactNode> = {
   Audio: <Volume2 size={16} />,
   Video: <Film size={16} />,
   Sequence: <Images size={16} />,
+  Font: <Type size={16} />,
 };
 
 const LATER = "Vous pourrez annuler tant que le projet est ouvert ; le fichier est effacé à la fermeture du projet.";
@@ -43,7 +44,8 @@ export function MediaLibrary({ ed }: { ed: Editor }) {
         )}
         <ul className="list">
           {rows.map(({ a, uses }) => {
-            const placeable = a.kind !== "Audio";
+            // Sons et polices ne deviennent pas des objets (action « Lire le son », réglage d'un mur de phrases).
+            const placeable = a.kind !== "Audio" && a.kind !== "Font";
             return (
               <li
                 key={a.id}

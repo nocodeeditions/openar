@@ -1,8 +1,9 @@
-// Panneau « Contenu » : import de fichiers, formes de départ et bibliothèque des fichiers du projet.
+// Panneau « Contenu » : import de fichiers, formes de départ (dont le texte et le mur de phrases) et bibliothèque des
+// fichiers du projet.
 
-import { Box, Circle, Cone, Cylinder, Disc, Info, Pyramid, Torus, Type, Upload } from "lucide-react";
+import { Box, Circle, Columns3, Cone, Cylinder, Disc, Info, Pyramid, Torus, Type, Upload } from "lucide-react";
 import { useRef, type ReactNode } from "react";
-import { makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } from "../../core/model.ts";
+import { defaultWall, makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } from "../../core/model.ts";
 import { HelpLink } from "../../help/HelpDialog.tsx";
 import { Collapsible } from "../Collapsible.tsx";
 import { usePref } from "../prefs.ts";
@@ -41,6 +42,15 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
     });
     ed.select(id);
   };
+  const addWall = () => {
+    let id = 0;
+    ed.update((p, scene) => {
+      const n = makeNode(p, { Wall: defaultWall() }, "Mur de phrases", freeSpot(scene), [255, 255, 255]);
+      scene.nodes.push(n);
+      id = n.id;
+    });
+    ed.select(id);
+  };
   return (
     <div className="panel-scroll">
       <div className="import-row">
@@ -66,7 +76,7 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
       />
       {info ? (
         <div className="import-info">
-          <p className="muted small">Modèles .glb ou .gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg/.aac, ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.</p>
+          <p className="muted small">Modèles .glb ou .gltf, images .png/.jpg, GIF et WebP animés, vidéos .webm/.mp4/.mov, sons .mp3/.wav/.m4a/.ogg/.aac, polices .otf/.ttf/.woff2 (pour les murs de phrases), ou glissez-les dans la fenêtre. Les fichiers sont copiés dans le projet.</p>
           <p className="muted small">Un .gltf qui a un .bin et des textures à côté : sélectionnez-les tous ensemble.</p>
           <p className="muted small">Vidéo à fond transparent : importez ensemble la version WebM (Android, ordinateur) et la version .mov HEVC (iPhone) sous le même nom.</p>
         </div>
@@ -86,6 +96,12 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
               <Type />
             </span>
             <span>Texte</span>
+          </button>
+          <button type="button" className="tile" onClick={addWall} title="Phrases en bandes qui défilent, disposées en tours ; saisies ou lues en direct dans une source de données">
+            <span className="tile__icon">
+              <Columns3 />
+            </span>
+            <span>Phrases</span>
           </button>
         </div>
       </Collapsible>

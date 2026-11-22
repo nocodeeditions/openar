@@ -59,6 +59,10 @@ export const IMPORT_KINDS: Record<string, AssetKind> = {
   mp4: "Video",
   mov: "Video",
   gif: "Sequence",
+  otf: "Font",
+  ttf: "Font",
+  woff: "Font",
+  woff2: "Font",
 };
 // .bin : seulement avec le .gltf qui l'utilise (intégré à l'import).
 export const IMPORT_ACCEPT = [...Object.keys(IMPORT_KINDS), "bin"].map((e) => `.${e}`).join(",");
@@ -286,6 +290,8 @@ export class Editor {
             .map((n) => n.id),
         );
         s.nodes = s.nodes.filter((n) => !gone.has(n.id));
+        // Police retirée : les murs de phrases reprennent celle de l'appli.
+        for (const n of s.nodes) if ("Wall" in n.kind && drop.has(n.kind.Wall.font)) n.kind.Wall.font = 0;
         s.behaviors = s.behaviors.filter((b) => !gone.has(b.owner));
         if (drop.has(s.anchor_image)) s.anchor_image = 0;
         for (const b of s.behaviors) {
@@ -513,6 +519,7 @@ function nodeKindFor(kind: AssetKind, asset: number): NodeKind | null {
     case "Sequence":
       return { Sequence: { asset } };
     case "Audio":
+    case "Font":
       return null;
   }
 }

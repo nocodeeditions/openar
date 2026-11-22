@@ -86,7 +86,7 @@ async function modelShot(ed: Editor, a: Asset): Promise<string | null> {
 }
 
 async function make(ed: Editor, a: Asset): Promise<string | null> {
-  if (a.kind === "Audio") return null;
+  if (a.kind === "Audio" || a.kind === "Font") return null;
   if (a.kind === "Model") {
     const run = queue.then(() => modelShot(ed, a));
     queue = run.catch(() => null);
