@@ -107,7 +107,8 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
         draft.publish.okto = r.okto;
       });
       await ed.saveNow();
-      setDone({ msg: `${r.created ? "Appli créée et en ligne" : "Nouvelle version en ligne"} : ${r.files} fichiers, ${megabytes(r.bytes)}.`, warnings: r.warnings });
+      const what = !r.active ? "Version enregistrée, mais pas mise en ligne : une version plus récente l'est déjà" : r.created ? "Appli créée et en ligne" : "Nouvelle version en ligne";
+      setDone({ msg: `${what} (${r.files} fichiers, ${megabytes(r.bytes)}).`, warnings: r.warnings });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

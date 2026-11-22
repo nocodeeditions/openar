@@ -6,7 +6,8 @@
 // - API d'app.okto.it (0.31.0, docs/applis.md § 7 ter) : GET /api/v1/upload-apps (clé et espace),
 //   POST /api/v1/upload-apps (nouvelle appli), POST /api/v1/upload-apps/<id>/releases (nouvelle version).
 // - L'appli du projet est notée dans le projet (publish.okto) : republier met à jour la même appli, depuis n'importe quel
-//   poste qui a une clé du même espace. Appli supprimée entre-temps : une nouvelle est créée.
+//   poste qui a la même clé (une appli n'accepte de versions que de la clé qui l'a créée). Appli supprimée entre-temps,
+//   ou créée avec une autre clé : une nouvelle est créée, et c'est signalé.
 
 import type { OktoPublish, Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
@@ -109,9 +110,11 @@ const text = (o: unknown, k: string): string => {
 
 class OktoError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code: string;
+  constructor(status: number, message: string, code = "") {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -123,7 +126,7 @@ async function call(key: string, method: "GET" | "POST", path: string, body?: Bo
     throw new OktoError(0, "app.okto.it ne répond pas : vérifiez la connexion à Internet.");
   }
   const out: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new OktoError(res.status, text(out, "message") || `app.okto.it a refusé l'envoi (${res.status}).`);
+  if (!res.ok) throw new OktoError(res.status, text(out, "message") || `app.okto.it a refusé l'envoi (${res.status}).`, text(out, "error"));
   return out;
 }
 
@@ -150,6 +153,8 @@ export interface OktoPublishOptions {
 export interface OktoPublishResult {
   okto: OktoPublish;
   created: boolean;
+  /** Faux : version gardée mais pas mise en ligne (une version plus récente l'était déjà). */
+  active: boolean;
   files: number;
   bytes: number;
   warnings: string[];
@@ -191,14 +196,21 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
       return {
         okto: { app: app.id, url, published_at: new Date().toISOString() },
         created,
+        active: field(out, "active") !== false,
         files: files.length,
         bytes: archive.size,
         warnings,
       };
     } catch (e) {
-      // Appli supprimée, ou clé d'un autre espace : une nouvelle appli, une seule fois.
-      if (e instanceof OktoError && e.status === 404 && !created) {
-        warnings.push("L'appli précédente de ce projet n'existe plus dans cet espace : une nouvelle a été créée.");
+      // Appli supprimée, clé d'un autre espace, ou appli créée avec une autre clé : une nouvelle appli, une seule fois.
+      const gone = e instanceof OktoError && e.status === 404;
+      const otherKey = e instanceof OktoError && e.status === 403 && e.code === "autre_cle";
+      if ((gone || otherKey) && !created) {
+        warnings.push(
+          gone
+            ? "L'appli précédente de ce projet n'existe plus dans cet espace : une nouvelle a été créée."
+            : "L'appli précédente de ce projet a été créée avec une autre clé d'API : une nouvelle a été créée avec la vôtre.",
+        );
         app = null;
         continue;
       }

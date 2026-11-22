@@ -11,7 +11,8 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 - **Publier › Dans votre espace okto.it** : « Publier sur okto.it », puis « Mettre à jour sur okto.it ». Mêmes fichiers
   que le lien de test, en archive .tar.gz faite dans le navigateur (`src/export/okto.ts`), 50 Mo au plus ; lien et
   QR code de l'appli. L'appli est notée dans le projet (`publish.okto`) : republier met à jour la même appli ; si elle a
-  été supprimée, une nouvelle est créée.
+  été supprimée, ou créée avec une autre clé (seule la clé créatrice peut la mettre à jour), une nouvelle est créée et
+  c'est signalé. Version gardée sans être mise en ligne (une plus récente l'était déjà) : dit tel quel.
 - Demande app.okto.it 0.31.0 (`/api/v1/upload-apps`) et okto.it 0.44.1 (service « app » des clés).
 - `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
   okto.it ». 3 nouveaux tests (archive, clé, `publish.okto`) ; archive vérifiée par le contrôle d'app.okto.it et
