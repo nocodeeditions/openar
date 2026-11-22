@@ -10,6 +10,8 @@
 // tous les téléphones).
 // Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
 // avec la boussole du téléphone.
+// Action « Prendre une photo » : image de la caméra et des objets, montrée au visiteur qui peut l'enregistrer ou la
+// partager (rien n'est envoyé).
 
 import * as THREE from "three";
 import { BehaviorEngine } from "../core/engine.ts";
@@ -59,6 +61,13 @@ const ui = {
   geoHere: el("geo-here", HTMLButtonElement),
   xr8: el("xr8", HTMLCanvasElement),
   credit: el("credit", HTMLAnchorElement),
+  flash: el("flash", HTMLDivElement),
+  photo: el("photo", HTMLDivElement),
+  photoImg: el("photo-img", HTMLImageElement),
+  photoTip: el("photo-tip", HTMLParagraphElement),
+  photoShare: el("photo-share", HTMLButtonElement),
+  photoSave: el("photo-save", HTMLButtonElement),
+  photoClose: el("photo-close", HTMLButtonElement),
 };
 ui.credit.textContent = XR8_CREDIT;
 ui.credit.href = XR8_LICENSE;
@@ -151,6 +160,9 @@ const engine = new BehaviorEngine({
   },
   playMedia(nodeId, clip) {
     views.get(nodeId)?.media?.play(clip);
+  },
+  takePhoto() {
+    void takePhoto();
   },
 });
 
@@ -547,6 +559,13 @@ async function start8w(): Promise<void> {
           if (status === "denied" || status === "failed") fail(new Error(`8th Wall : caméra ${status}`));
         },
         onException: fail,
+        // Juste après le dessin de l'image (caméra puis scène) : le canevas est lisible, c'est le moment de la photo.
+        onRender: () => {
+          const take = pendingShot;
+          if (!take) return;
+          pendingShot = null;
+          take(copyCanvas(ui.xr8));
+        },
       };
       x.XrController.configure({ scale: "responsive", disableWorldTracking: false });
       x.addCameraPipelineModules([x.GlTextureRenderer.pipelineModule(), x.Threejs.pipelineModule(), x.XrController.pipelineModule(), scene]);
@@ -615,7 +634,8 @@ ui.xr8.addEventListener("pointerup", (e) => {
  * 8th Wall échoue (réseau, caméra, appareil), caméra + gyroscope. Sur ordinateur : vue 3D.
  */
 function startWorld(dev: Device): Promise<void> {
-  if (dev.xrOk) return startXR();
+  // WebXR ne laisse pas lire l'image de la caméra : un projet qui prend des photos passe par 8th Wall.
+  if (dev.xrOk && !takesPhotos(project)) return startXR();
   if (!dev.mobile) return Promise.resolve(start3d());
   return start8w().catch((e: unknown) => {
     console.warn(e);
@@ -963,6 +983,133 @@ ui.restart.addEventListener("click", (e) => {
   void loadScene(entryIndex);
 });
 
+// ---------- photo (action « Prendre une photo ») ----------
+// La photo assemble ce que voit le visiteur, sans les boutons : la caméra (vidéo, ou canevas de 8th Wall qui contient
+// déjà la scène) puis les objets. Le canevas WebGL n'est lisible que juste après son dessin : on le recopie dans la
+// même tâche (8th Wall : dans son rappel onRender). WebXR ne donne pas l'image de la caméra.
+
+let pendingShot: ((c: HTMLCanvasElement) => void) | null = null;
+let photoBlob: Blob | null = null;
+let photoUrl = "";
+let photoBusy = false;
+
+/** Le projet contient-il une action « Prendre une photo » ? */
+function takesPhotos(p: Project | null): boolean {
+  return !!p?.scenes.some((s) => s.behaviors.some((b) => b.enabled && b.actions.some((a) => a.kind === "TakePhoto")));
+}
+
+function copyCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = src.width;
+  c.height = src.height;
+  c.getContext("2d")?.drawImage(src, 0, 0);
+  return c;
+}
+
+/** La vidéo de la caméra telle qu'à l'écran (object-fit: cover). */
+function drawCover(g: CanvasRenderingContext2D, v: HTMLVideoElement, w: number, h: number): void {
+  const vw = v.videoWidth;
+  const vh = v.videoHeight;
+  if (!vw || !vh) return;
+  const k = Math.max(w / vw, h / vh);
+  g.drawImage(v, (w - vw * k) / 2, (h - vh * k) / 2, vw * k, vh * k);
+}
+
+/** Image de l'écran ; null si ce mode ne le permet pas (WebXR). */
+function capture(): Promise<HTMLCanvasElement | null> {
+  if (mode === "xr") return Promise.resolve(null);
+  if (mode === "8w") {
+    return new Promise((resolve) => {
+      pendingShot = resolve;
+      // Moteur arrêté entre-temps : on rend ce que le canevas a gardé.
+      window.setTimeout(() => {
+        if (pendingShot !== resolve) return;
+        pendingShot = null;
+        resolve(copyCanvas(ui.xr8));
+      }, 1000);
+    });
+  }
+  const src = renderer.domElement;
+  const c = document.createElement("canvas");
+  c.width = src.width;
+  c.height = src.height;
+  const g = c.getContext("2d");
+  if (!g) return Promise.resolve(null);
+  if (ui.cam.style.display === "block") drawCover(g, ui.cam, c.width, c.height);
+  else {
+    g.fillStyle = "#2b2d31";
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  renderer.render(world, camera);
+  g.drawImage(src, 0, 0);
+  return Promise.resolve(c);
+}
+
+function photoName(): string {
+  const name = (project?.name ?? "photo").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "photo";
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${name}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+}
+
+function photoFile(): File | null {
+  return photoBlob ? new File([photoBlob], photoName(), { type: "image/jpeg" }) : null;
+}
+
+async function takePhoto(): Promise<void> {
+  if (photoBusy || !ui.photo.hidden) return;
+  photoBusy = true;
+  try {
+    const c = await capture();
+    if (!c) {
+      toast("Photo impossible dans ce mode : faites une capture d'écran du téléphone");
+      return;
+    }
+    ui.flash.classList.add("is-on");
+    window.setTimeout(() => ui.flash.classList.remove("is-on"), 60);
+    const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob) throw new Error("photo vide");
+    photoBlob = blob;
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(blob);
+    ui.photoImg.src = photoUrl;
+    const file = photoFile();
+    const share = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+    ui.photoShare.hidden = !share;
+    ui.photoSave.classList.toggle("is-main", !share);
+    ui.photoTip.textContent = share ? "" : "Vous pouvez aussi garder l'image appuyée pour l'enregistrer.";
+    ui.photo.hidden = false;
+  } catch (e) {
+    console.warn("photo", e);
+    toast("La photo n'a pas pu être prise");
+  } finally {
+    photoBusy = false;
+  }
+}
+
+function closePhoto(): void {
+  ui.photo.hidden = true;
+}
+
+ui.photo.addEventListener("pointerup", (e) => e.stopPropagation());
+ui.photoClose.addEventListener("click", closePhoto);
+ui.photoSave.addEventListener("click", () => {
+  if (!photoUrl) return;
+  const a = document.createElement("a");
+  a.href = photoUrl;
+  a.download = photoName();
+  a.click();
+});
+ui.photoShare.addEventListener("click", () => {
+  const file = photoFile();
+  if (!file) return;
+  navigator.share({ files: [file], title: project?.name ?? "Photo" }).catch((e: unknown) => {
+    // Partage annulé par le visiteur : rien à dire.
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    toast("Partage impossible : utilisez « Enregistrer »");
+  });
+});
+
 // ---------- détection du téléphone ----------
 interface Device {
   xrOk: boolean;
@@ -1037,6 +1184,7 @@ async function mainProject(): Promise<void> {
   const geo = geoOfScene(p.scenes[0], p.name);
   // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
   const canQuickLook = quicklook !== null && !geo && document.createElement("a").relList.supports("ar");
+  const photos = takesPhotos(p);
   const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
   const { xrOk, mobile } = await detect();
   ui.mode.textContent = geo
@@ -1051,7 +1199,7 @@ async function mainProject(): Promise<void> {
         ? "Réalité augmentée : visez le sol, la scène s'y pose."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
-  if (!imageFirst) preload8w({ xrOk, mobile });
+  if (!imageFirst) preload8w({ xrOk: xrOk && !photos, mobile });
   if (canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : le suivi du sol (8th Wall) joue les comportements ; Quick Look (AR d'Apple, scène fixe) reste proposé.
     ui.quicklook.textContent = "Version simple (Quick Look)";
@@ -1248,7 +1396,7 @@ async function mainScan(): Promise<void> {
   device = await detect();
   const images: ImageTarget[] = entries.flatMap((e) => e.images.map((i) => ({ dir: e.dir, sceneId: i.scene, url: i.target })));
   worldEntries = entries.filter((e) => e.world !== null);
-  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
+  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
   ui.goImage.textContent = `Image${images.length ? ` · ${images.length}` : ""}`;
   ui.goWorld.textContent = `World${worldEntries.length ? ` · ${worldEntries.length}` : ""}`;
   ui.goImage.disabled = images.length === 0;
