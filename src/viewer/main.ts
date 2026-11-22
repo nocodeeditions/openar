@@ -146,6 +146,25 @@ function setProject(dir: string, doc: Doc): void {
   project = doc.project;
   document.title = doc.project.name;
   ui.title.textContent = doc.project.name;
+  // Page d'un projet (ou lien de test) : aux couleurs du template de l'éditeur qui l'a créé. La page de scan garde le
+  // sien (celui de l'éditeur qui publie).
+  if (!SCAN && doc.project.template) applyTemplate(doc.project.template);
+}
+
+/** Habille la page avec un template : attribut data-template, polices de Sonar et AiR (sonar.css), couleur du navigateur. */
+function applyTemplate(t: string): void {
+  const html = document.documentElement;
+  if ((html.getAttribute("data-template") ?? "ar") === t) return;
+  if (t === "ar") html.removeAttribute("data-template");
+  else html.setAttribute("data-template", t);
+  const dark = t === "sonar" || t === "air";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#17181b");
+  if (!dark || document.querySelector('link[data-fonts]')) return;
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = `${meta("ar-root") || "./"}sonar.css`;
+  css.dataset.fonts = "";
+  document.head.appendChild(css);
 }
 
 const indexOfScene = (p: Project, sceneId: number): number => Math.max(0, p.scenes.findIndex((s) => s.id === sceneId));
@@ -1007,8 +1026,8 @@ ui.restart.addEventListener("click", (e) => {
 });
 
 // ---------- photo ----------
-// Photo en haute définition, comme dans Punchlines : l'image du capteur en pleine résolution (ImageCapture, sinon
-// l'image de la vidéo), recadrée comme à l'écran, puis les objets rendus à nouveau à cette taille (jusqu'à
+// Photo à la taille maximale, comme dans Punchlines : l'image du capteur en pleine résolution (ImageCapture, sinon
+// l'image de la vidéo, agrandie), recadrée comme à l'écran, puis les objets rendus à nouveau à cette taille (jusqu'à
 // PHOTO_3D_MAX) par notre rendu three.js, sur fond transparent. Le canevas WebGL n'est lisible que juste après son
 // dessin : on le recopie dans la même tâche. Sans vidéo de caméra en mode 8th Wall : copie de son canevas (taille de
 // l'écran). WebXR ne donne pas l'image de la caméra.
@@ -1127,20 +1146,34 @@ function screen8w(): Promise<HTMLCanvasElement> {
   });
 }
 
+/** Copie agrandie à la taille maximale de la photo (canevas de 8th Wall sans vidéo de caméra lisible). */
+function enlarge(src: HTMLCanvasElement): HTMLCanvasElement {
+  const k = Math.min(PHOTO_MAX / Math.max(src.width, src.height, 1), Math.sqrt(PHOTO_PIXELS / Math.max(src.width * src.height, 1)));
+  if (k <= 1) return src;
+  const c = document.createElement("canvas");
+  c.width = Math.round(src.width * k);
+  c.height = Math.round(src.height * k);
+  const g = c.getContext("2d");
+  if (!g) return src;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+
 /** La photo : caméra et objets, cadrés comme à l'écran ; null si ce mode ne le permet pas (WebXR). */
 async function capture(): Promise<HTMLCanvasElement | null> {
   if (mode === "xr") return null;
   const video = mode === "3d" ? null : cameraVideo();
-  if (mode === "8w" && !video) return screen8w();
+  if (mode === "8w" && !video) return enlarge(await screen8w());
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
   const shot = video ? await cameraShot(video) : null;
   // Partie de l'image de la caméra visible à l'écran ; sans caméra (vue 3D), 3 fois la taille de l'écran.
   const view = shot ? coverRect(shot.part.w, shot.part.h, aspect) : null;
   let w = view ? view.w : window.innerWidth * 3;
   let h = view ? view.h : window.innerHeight * 3;
-  // Jamais moins que l'écran en pixels réels (caméra sans photo du capteur) : les objets restent nets.
-  const screenLong = Math.max(window.innerWidth, window.innerHeight) * Math.min(window.devicePixelRatio || 1, 3);
-  const k = Math.min(Math.max(1, screenLong / Math.max(w, h)), PHOTO_MAX / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
+  // Toujours à la taille maximale (comme Punchlines) : côté long de PHOTO_MAX, 16 millions de pixels au plus. Sans
+  // photo du capteur (iPhone), l'image de la caméra est agrandie ; les objets, rendus à cette taille, restent nets.
+  const k = Math.min(PHOTO_MAX / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
   w = Math.max(1, Math.round(w * k));
   h = Math.max(1, Math.round(h * k));
   const c = document.createElement("canvas");
