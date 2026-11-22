@@ -26,12 +26,11 @@ export function AssistantPanel({ ed, onClose }: { ed: Editor; onClose: () => voi
   const abort = useRef<AbortController | null>(null);
   const list = useRef<HTMLDivElement>(null);
 
-  // Nouveau projet ouvert : nouvelle conversation.
+  // Panneau fermé (ou projet fermé : l'éditeur entier est démonté) : la demande en cours s'arrête.
   useEffect(() => {
-    history.current = [];
-    setEntries([]);
-    return () => abort.current?.abort();
-  }, [ed]);
+    const pending = abort;
+    return () => pending.current?.abort();
+  }, []);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
