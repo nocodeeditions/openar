@@ -1,4 +1,4 @@
-# Les 17 actions
+# Les 16 actions
 
 ## Réglages communs
 
@@ -40,8 +40,6 @@
 - **Ouvrir l'URL** : ouvre une page web. L'**Adresse** doit commencer par https://. Utile pour un bouton « En savoir plus ».
 - **Changer la scène** : passe à une autre **Scène** du projet.
 
-## Photo
+## Photo et vidéo
 
-Sur son téléphone, le visiteur a toujours un déclencheur en bas de l'écran, une fois la scène posée, comme dans l'appareil photo : **Photo** ou **Vidéo**, puis le bouton rond. Il photographie ou filme ce qu'il voit, l'image de la caméra et les objets de la scène, en haute définition (la photo avec le capteur du téléphone en pleine résolution, la vidéo en 1080p, une minute au plus). Il peut ensuite l'**Enregistrer** ou la **Partager**. Rien n'est envoyé ailleurs, et il n'y a rien à régler dans l'éditeur.
-
-- **Prendre une photo** : la même photo, mais déclenchée par un comportement, par exemple après une animation. Dans l'**Aperçu** de l'éditeur, un message remplace la photo.
+Ce n'est pas une action : sur son téléphone, le visiteur a toujours un déclencheur en bas de l'écran, une fois la scène posée, comme dans l'appareil photo : **Photo** ou **Vidéo**, puis le bouton rond. Il photographie ou filme ce qu'il voit, l'image de la caméra et les objets de la scène, en haute définition (la photo avec le capteur du téléphone en pleine résolution, la vidéo en 1080p, une minute au plus). Il peut ensuite l'**Enregistrer** ou la **Partager**. Rien n'est envoyé ailleurs, et il n'y a rien à régler dans l'éditeur.

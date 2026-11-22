@@ -27,8 +27,7 @@ function demo(): { p: Project; cube: number; sphere: number; torus: number } {
 }
 
 const played: [number, number][] = [];
-let photos = 0;
-const host = { playAudio: () => undefined, openUrl: () => undefined, changeScene: () => undefined, playMedia: (id: number, clip: number) => void played.push([id, clip]), takePhoto: () => void photos++ };
+const host = { playAudio: () => undefined, openUrl: () => undefined, changeScene: () => undefined, playMedia: (id: number, clip: number) => void played.push([id, clip]) };
 const FAR: Vec3 = [0, 1, 5];
 
 function engineFor(p: Project): BehaviorEngine {
@@ -89,22 +88,6 @@ describe("moteur de comportements", () => {
     expect(played).toEqual([[sphere, 2]]);
   });
 
-  it("« Prendre une photo » prend une seule photo par appui, puis la suite continue", () => {
-    const { p, cube } = demo();
-    const s = p.scenes[0];
-    if (!s) throw new Error("scène");
-    const hide = newAction("Hide");
-    hide.subject = cube;
-    s.behaviors.push({ id: newId(p), name: "B5", owner: cube, enabled: true, trigger: newTrigger("Tap"), actions: [newAction("TakePhoto"), hide], repeat: 1 });
-    const e = engineFor(p);
-    photos = 0;
-    e.update(0, FAR);
-    e.tap(cube);
-    for (let i = 0; i < 10; i++) e.update(0.1, FAR);
-    expect(photos).toBe(1);
-    expect(e.live.get(cube)?.node.visible).toBe(false);
-  });
-
   it("l'aperçu ne modifie pas le projet", () => {
     const { p, torus } = demo();
     const e = engineFor(p);
@@ -156,6 +139,18 @@ describe("lecture de project.json", () => {
     expect(p.assets[1]?.sheet?.delays).toEqual([50, 60, 100, 100, 100, 100, 100]);
     expect(p.scenes[0]?.nodes[0]?.kind).toEqual({ Video: { asset: 2 } });
     expect(p.scenes[0]?.nodes[0]?.media.sound).toBe(true);
+  });
+
+  it("remplace l'ancienne action « Prendre une photo » par une attente nulle", () => {
+    const p = parseProject({
+      format: "ar/1",
+      name: "Photo",
+      scenes: [{ id: 1, nodes: [], behaviors: [{ id: 2, owner: 3, trigger: { kind: "Tap" }, actions: [{ kind: "TakePhoto", duration: 1 }, { kind: "Hide" }] }] }],
+    });
+    expect(p.scenes[0]?.behaviors[0]?.actions.map((a) => [a.kind, a.duration])).toEqual([
+      ["Wait", 0],
+      ["Hide", 0.5],
+    ]);
   });
 
   it("refuse un fichier qui n'est pas un projet", () => {

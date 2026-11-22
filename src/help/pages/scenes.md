@@ -37,4 +37,4 @@ Sur place, le visiteur voit la distance et la direction du lieu. Une fois dans l
 - **+ Scène**, au-dessus de la vue, ajoute une scène. Elle reprend l'ancrage de la scène en cours, que vous pouvez changer ensuite.
 - Pour renommer une scène, utilisez le champ **Nom** dans Propriétés. La corbeille la supprime, et vous pouvez annuler.
 - Chaque scène a son propre ancrage : par exemple, une scène sur une affiche et une autre au sol.
-- Pour passer d'une scène à l'autre pendant l'expérience, utilisez l'action **Changer la scène** ([Les 17 actions](#actions)).
+- Pour passer d'une scène à l'autre pendant l'expérience, utilisez l'action **Changer la scène** ([Les 16 actions](#actions)).
