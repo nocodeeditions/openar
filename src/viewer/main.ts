@@ -441,7 +441,8 @@ async function startCamera(): Promise<void> {
     devOri.ok = true;
   });
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    // Assez de pixels pour une photo nette (action « Prendre une photo ») si le capteur ne donne pas mieux.
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     ui.cam.srcObject = stream;
     ui.cam.style.display = "block";
     await ui.cam.play();
@@ -492,6 +493,8 @@ const PHONE_HEIGHT = 1.4;
 const PLACE_HINT = "Visez le sol puis touchez l'écran pour placer la scène";
 let xr8: XR8Api | null = null;
 let xrCam: THREE.PerspectiveCamera | null = null;
+/** Scène three.js du moteur (photo : rendue une seconde fois en haute définition). */
+let xrWorld: THREE.Scene | null = null;
 
 /**
  * Taille du canevas de 8th Wall en pixels de l'écran (le moteur ne la règle pas lui-même). Le moteur recopie cette
@@ -552,6 +555,7 @@ async function start8w(): Promise<void> {
           s.camera.position.set(0, PHONE_HEIGHT, 0);
           x.XrController.updateCameraProjectionMatrix({ origin: s.camera.position, facing: s.camera.quaternion });
           xrCam = s.camera;
+          xrWorld = s.scene;
           window.clearTimeout(timer);
           resolve();
         },
@@ -590,6 +594,7 @@ function stop8w(): void {
   }
   xr8 = null;
   xrCam = null;
+  xrWorld = null;
   ui.xr8.hidden = true;
   ui.credit.hidden = true;
   renderer.domElement.style.display = "";
@@ -984,9 +989,17 @@ ui.restart.addEventListener("click", (e) => {
 });
 
 // ---------- photo (action « Prendre une photo ») ----------
-// La photo assemble ce que voit le visiteur, sans les boutons : la caméra (vidéo, ou canevas de 8th Wall qui contient
-// déjà la scène) puis les objets. Le canevas WebGL n'est lisible que juste après son dessin : on le recopie dans la
-// même tâche (8th Wall : dans son rappel onRender). WebXR ne donne pas l'image de la caméra.
+// Photo en haute définition, comme dans Punchlines : l'image du capteur en pleine résolution (ImageCapture, sinon
+// l'image de la vidéo), recadrée comme à l'écran, puis les objets rendus à nouveau à cette taille (jusqu'à
+// PHOTO_3D_MAX) par notre rendu three.js, sur fond transparent. Le canevas WebGL n'est lisible que juste après son
+// dessin : on le recopie dans la même tâche. Sans vidéo de caméra en mode 8th Wall : copie de son canevas (taille de
+// l'écran). WebXR ne donne pas l'image de la caméra.
+
+/** Côté long maximal de la photo, et nombre de pixels au plus (limite des canevas sur iPhone). */
+const PHOTO_MAX = 4032;
+const PHOTO_PIXELS = 16_000_000;
+/** Côté long maximal du rendu des objets (cartes graphiques des téléphones). */
+const PHOTO_3D_MAX = 3072;
 
 let pendingShot: ((c: HTMLCanvasElement) => void) | null = null;
 let photoBlob: Blob | null = null;
@@ -1006,43 +1019,136 @@ function copyCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-/** La vidéo de la caméra telle qu'à l'écran (object-fit: cover). */
-function drawCover(g: CanvasRenderingContext2D, v: HTMLVideoElement, w: number, h: number): void {
-  const vw = v.videoWidth;
-  const vh = v.videoHeight;
-  if (!vw || !vh) return;
-  const k = Math.max(w / vw, h / vh);
-  g.drawImage(v, (w - vw * k) / 2, (h - vh * k) / 2, vw * k, vh * k);
+/** Partie d'une image. */
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-/** Image de l'écran ; null si ce mode ne le permet pas (WebXR). */
-function capture(): Promise<HTMLCanvasElement | null> {
-  if (mode === "xr") return Promise.resolve(null);
-  if (mode === "8w") {
-    return new Promise((resolve) => {
-      pendingShot = resolve;
-      // Moteur arrêté entre-temps : on rend ce que le canevas a gardé.
-      window.setTimeout(() => {
-        if (pendingShot !== resolve) return;
-        pendingShot = null;
-        resolve(copyCanvas(ui.xr8));
-      }, 1000);
-    });
+/** Recadrage centré d'une image w × h au rapport largeur/hauteur `aspect` (comme object-fit: cover). */
+function coverRect(w: number, h: number, aspect: number): Rect {
+  if (w / h > aspect) {
+    const cw = h * aspect;
+    return { x: (w - cw) / 2, y: 0, w: cw, h };
   }
-  const src = renderer.domElement;
+  const ch = w / aspect;
+  return { x: 0, y: (h - ch) / 2, w, h: ch };
+}
+
+/** Vidéo de la caméra : la nôtre (caméra + gyroscope, image repère) ou celle que 8th Wall a créée. */
+function cameraVideo(): HTMLVideoElement | null {
+  if (ui.cam.style.display === "block" && ui.cam.videoWidth > 0) return ui.cam;
+  for (const v of document.querySelectorAll("video")) if (v.srcObject && v.videoWidth > 0) return v;
+  return null;
+}
+
+/** Image de la caméra et la partie qui correspond à la vidéo. */
+interface CameraShot {
+  src: CanvasImageSource;
+  part: Rect;
+  close: () => void;
+}
+
+/**
+ * Photo du capteur en pleine résolution (ImageCapture : Chrome sur Android, iPhone récents) ; sinon l'image en cours
+ * de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que les objets tombent au
+ * bon endroit.
+ */
+async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
+  const fromVideo: CameraShot = { src: video, part: { x: 0, y: 0, w: video.videoWidth, h: video.videoHeight }, close: () => undefined };
+  const stream = video.srcObject;
+  const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
+  const IC: unknown = Reflect.get(window, "ImageCapture");
+  if (!track || typeof IC !== "function") return fromVideo;
+  try {
+    const capture: unknown = Reflect.construct(IC, [track]);
+    const take: unknown = typeof capture === "object" && capture !== null ? Reflect.get(capture, "takePhoto") : null;
+    if (typeof take !== "function") return fromVideo;
+    const blob: unknown = await Reflect.apply(take, capture, []);
+    if (!(blob instanceof Blob)) return fromVideo;
+    const bmp = await createImageBitmap(blob);
+    // Photo tournée autrement que la vidéo (portrait / paysage) : les objets ne tomberaient pas au bon endroit.
+    if (bmp.width > bmp.height !== video.videoWidth > video.videoHeight) {
+      bmp.close();
+      return fromVideo;
+    }
+    return { src: bmp, part: coverRect(bmp.width, bmp.height, video.videoWidth / video.videoHeight), close: () => bmp.close() };
+  } catch (e) {
+    console.warn("photo du capteur impossible, image de la vidéo", e);
+    return fromVideo;
+  }
+}
+
+/** Les objets, rendus à nouveau à la taille de la photo (fond transparent), dessinés sur `g`. */
+function drawObjects(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const scene = mode === "8w" && xrWorld ? xrWorld : world;
+  const cam = viewCamera();
+  const k = Math.min(1, Math.min(PHOTO_3D_MAX, renderer.capabilities.maxTextureSize) / Math.max(w, h));
+  const color = renderer.getClearColor(new THREE.Color());
+  const alpha = renderer.getClearAlpha();
+  const display = renderer.domElement.style.display;
+  renderer.setPixelRatio(1);
+  renderer.setSize(Math.round(w * k), Math.round(h * k), false);
+  renderer.setClearColor(0x000000, 0);
+  try {
+    renderer.render(scene, cam);
+    g.drawImage(renderer.domElement, 0, 0, w, h);
+  } finally {
+    renderer.setClearColor(color, alpha);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.domElement.style.display = display;
+  }
+}
+
+/** Copie du canevas de 8th Wall (caméra et objets, à la taille de l'écran), juste après son dessin. */
+function screen8w(): Promise<HTMLCanvasElement> {
+  return new Promise((resolve) => {
+    pendingShot = resolve;
+    // Moteur arrêté entre-temps : on rend ce que le canevas a gardé.
+    window.setTimeout(() => {
+      if (pendingShot !== resolve) return;
+      pendingShot = null;
+      resolve(copyCanvas(ui.xr8));
+    }, 1000);
+  });
+}
+
+/** La photo : caméra et objets, cadrés comme à l'écran ; null si ce mode ne le permet pas (WebXR). */
+async function capture(): Promise<HTMLCanvasElement | null> {
+  if (mode === "xr") return null;
+  const video = mode === "3d" ? null : cameraVideo();
+  if (mode === "8w" && !video) return screen8w();
+  const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  const shot = video ? await cameraShot(video) : null;
+  // Partie de l'image de la caméra visible à l'écran ; sans caméra (vue 3D), 3 fois la taille de l'écran.
+  const view = shot ? coverRect(shot.part.w, shot.part.h, aspect) : null;
+  let w = view ? view.w : window.innerWidth * 3;
+  let h = view ? view.h : window.innerHeight * 3;
+  // Jamais moins que l'écran en pixels réels (caméra sans photo du capteur) : les objets restent nets.
+  const screenLong = Math.max(window.innerWidth, window.innerHeight) * Math.min(window.devicePixelRatio || 1, 3);
+  const k = Math.min(Math.max(1, screenLong / Math.max(w, h)), PHOTO_MAX / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
+  w = Math.max(1, Math.round(w * k));
+  h = Math.max(1, Math.round(h * k));
   const c = document.createElement("canvas");
-  c.width = src.width;
-  c.height = src.height;
+  c.width = w;
+  c.height = h;
   const g = c.getContext("2d");
-  if (!g) return Promise.resolve(null);
-  if (ui.cam.style.display === "block") drawCover(g, ui.cam, c.width, c.height);
-  else {
-    g.fillStyle = "#2b2d31";
-    g.fillRect(0, 0, c.width, c.height);
+  if (!g) {
+    shot?.close();
+    return null;
   }
-  renderer.render(world, camera);
-  g.drawImage(src, 0, 0);
-  return Promise.resolve(c);
+  if (shot && view) {
+    g.drawImage(shot.src, shot.part.x + view.x, shot.part.y + view.y, view.w, view.h, 0, 0, w, h);
+    shot.close();
+  } else {
+    g.fillStyle = "#2b2d31";
+    g.fillRect(0, 0, w, h);
+  }
+  drawObjects(g, w, h);
+  return c;
 }
 
 function photoName(): string {
@@ -1060,14 +1166,16 @@ async function takePhoto(): Promise<void> {
   if (photoBusy || !ui.photo.hidden) return;
   photoBusy = true;
   try {
-    const c = await capture();
-    if (!c) {
+    if (mode === "xr") {
       toast("Photo impossible dans ce mode : faites une capture d'écran du téléphone");
       return;
     }
+    // L'éclair d'abord : la photo du capteur peut prendre une seconde.
     ui.flash.classList.add("is-on");
     window.setTimeout(() => ui.flash.classList.remove("is-on"), 60);
-    const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
+    const c = await capture();
+    if (!c) throw new Error("photo impossible");
+    const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.95));
     if (!blob) throw new Error("photo vide");
     photoBlob = blob;
     if (photoUrl) URL.revokeObjectURL(photoUrl);
