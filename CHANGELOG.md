@@ -216,5 +216,5 @@ projet ouvert.
   fichiers et ne publie pas. 6 nouveaux tests (outils, conversation avec un faux serveur).
 - **Aide** : nouvelle page « Assistant IA » (clé, modèles, ce qu'il sait faire, données envoyées) ; la page Démarrer le
   mentionne. Info-bulle du bouton Exporter mise à jour (copie du projet, plus de « dossier WebAR »).
-- **Vérifié** (en ligne, 0.20.0) : vérifications au vert (eslint, tsc, 33 tests) ; panneau Assistant avec un faux
-  serveur (cube et comportement créés, Annuler les défait) ; bouton masqué sur téléphone.
+- **Vérifié** (en ligne, 0.19.1) : vérifications au vert (eslint, tsc, 27 tests), accueil sans débordement.
+  **Non vérifié** : une vraie demande à Claude (il faut la clé de Rudy).
