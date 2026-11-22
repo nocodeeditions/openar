@@ -21,8 +21,8 @@ export const MODELS = [
 ] as const;
 export type ModelId = (typeof MODELS)[number]["id"];
 export const DEFAULT_MODEL: ModelId = "claude-opus-5-5";
-/** Haiku n'a pas de repli côté serveur. */
-const WITH_FALLBACK: ReadonlySet<ModelId> = new Set(["claude-opus-5-5", "claude-sonnet-5-5"]);
+/** Haiku n'a pas de repli côté serveur ; un autre nom de modèle (saisi à la main) non plus. */
+const WITH_FALLBACK: ReadonlySet<string> = new Set(["claude-opus-5-5", "claude-sonnet-5-5"]);
 
 export const SYSTEM_PROMPT = [
   "Tu es l'assistant intégré à un éditeur de réalité augmentée (AR) qui fonctionne dans le navigateur.",
@@ -63,7 +63,7 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Corps de la requête : invite et outils d'abord, identiques d'un appel à l'autre (mis en cache par l'API). */
-export function requestBody(model: ModelId, history: readonly ChatMessage[]): Obj {
+export function requestBody(model: string, history: readonly ChatMessage[]): Obj {
   return {
     model,
     max_tokens: 16000,
@@ -76,7 +76,7 @@ export function requestBody(model: ModelId, history: readonly ChatMessage[]): Ob
   };
 }
 
-export function requestHeaders(apiKey: string, model: ModelId): Record<string, string> {
+export function requestHeaders(apiKey: string, model: string): Record<string, string> {
   return {
     "content-type": "application/json",
     "x-api-key": apiKey,
@@ -96,7 +96,7 @@ function httpError(status: number, body: unknown): AssistantError {
   return new AssistantError(detail ? `Demande refusée par l'API : ${detail}` : `Demande refusée par l'API (erreur ${status}).`);
 }
 
-async function callApi(apiKey: string, model: ModelId, history: readonly ChatMessage[], hooks: TurnHooks): Promise<Obj> {
+async function callApi(apiKey: string, model: string, history: readonly ChatMessage[], hooks: TurnHooks): Promise<Obj> {
   const doFetch = hooks.fetchImpl ?? fetch;
   let res: Response;
   try {
@@ -120,7 +120,7 @@ async function callApi(apiKey: string, model: ModelId, history: readonly ChatMes
  * Joue un tour de conversation. `history` est complété sur place (message de l'utilisateur, réponses de Claude,
  * résultats des outils) ; en cas d'erreur ou d'arrêt, il revient à son état d'avant le tour.
  */
-export async function runTurn(apiKey: string, model: ModelId, history: ChatMessage[], userText: string, hooks: TurnHooks): Promise<void> {
+export async function runTurn(apiKey: string, model: string, history: ChatMessage[], userText: string, hooks: TurnHooks): Promise<void> {
   const start = history.length;
   history.push({ role: "user", content: [{ type: "text", text: userText }] });
   try {
