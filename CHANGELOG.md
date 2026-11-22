@@ -2,6 +2,27 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.26.0 — 2026-11-22
+
+**Assistant IA : Gemini et Mistral** en plus de Claude (demande de Rudy).
+
+- **Choix de l'IA** dans les réglages de l'assistant : Claude (Anthropic), Gemini (Google) ou Mistral (Mistral AI).
+  Chacune avec la clé API de l'utilisateur, appelée directement depuis le navigateur (les deux API l'acceptent,
+  vérifié) ; une clé par IA, gardée dans ce navigateur. Lien vers le site où créer la clé, coût et usage des données
+  rappelés pour chacune (offres gratuites de Google et Mistral). Changer d'IA ou de modèle commence une nouvelle
+  conversation. Les réglages d'avant (clé Claude) sont repris.
+- **Modèles** : Gemini Flash (dernière version, par défaut), Gemini 4 Hydrogen, Gemini 3.5 Flash-Lite ; Mistral Large 4
+  (par défaut), Mistral Small 4. **Autre modèle (nom exact)…** pour un modèle plus récent, sans attendre une mise à jour.
+- **Même assistant** : mêmes outils, même invite, même historique (Annuler). Gemini et Mistral passent par leur API
+  « compatible OpenAI » (`src/assistant/compat.ts`) ; les signatures de réflexion de Gemini sont renvoyées telles quelles.
+  Erreurs expliquées en français (clé refusée, modèle introuvable, limite de l'offre gratuite). 4 nouveaux tests
+  (Gemini, Mistral, clé refusée par Google, reprise des réglages).
+- **Aide** : page « Assistant IA » réécrite (choisir son IA, modèles, données).
+- **Vérifié** : réponses réelles des deux API à une fausse clé (Google 400, Mistral 401) bien reconnues ; accès depuis
+  le navigateur accepté par les deux ; en ligne, 0.25.2 : vérifications au vert (eslint, tsc, 39 tests).
+  **Non vérifié** : une vraie conversation avec Gemini et Mistral (il faut des clés) ; noms des modèles à confirmer à
+  l'usage (ils changent souvent).
+
 ## 0.25.2 — 2026-11-22
 
 - **Ménage des textes** (demande d'Oktopod, pour raison juridique) : plus aucune mention d'un logiciel tiers dans les
@@ -195,5 +216,5 @@ projet ouvert.
   fichiers et ne publie pas. 6 nouveaux tests (outils, conversation avec un faux serveur).
 - **Aide** : nouvelle page « Assistant IA » (clé, modèles, ce qu'il sait faire, données envoyées) ; la page Démarrer le
   mentionne. Info-bulle du bouton Exporter mise à jour (copie du projet, plus de « dossier WebAR »).
-- **Vérifié** (en ligne, 0.19.1) : vérifications au vert (eslint, tsc, 27 tests), accueil sans débordement.
-  **Non vérifié** : une vraie demande à Claude (il faut la clé de Rudy).
+- **Vérifié** (en ligne, 0.20.0) : vérifications au vert (eslint, tsc, 33 tests) ; panneau Assistant avec un faux
+  serveur (cube et comportement créés, Annuler les défait) ; bouton masqué sur téléphone.
