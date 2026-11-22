@@ -1,9 +1,9 @@
 // Fichiers du projet : libellés (deux fichiers de même nom, son.mp3 et son.wav, restent reconnaissables)
 // et utilisations (objets, sons des comportements, images repères).
 
-import { type Asset, type AssetKind, nodeAssetId, type Project } from "./model.ts";
+import { type Asset, type AssetKind, nodeAssetId, nodeFontId, type Project } from "./model.ts";
 
-const KIND: Record<AssetKind, string> = { Model: "modèle", Image: "image", Audio: "son", Video: "vidéo", Sequence: "animation" };
+const KIND: Record<AssetKind, string> = { Model: "modèle", Image: "image", Audio: "son", Video: "vidéo", Sequence: "animation", Font: "police" };
 
 const ext = (file: string): string => {
   const dot = file.lastIndexOf(".");
@@ -35,19 +35,22 @@ export interface AssetUses {
   sounds: number;
   /** Scènes qui l'ont pour image repère. */
   anchors: number;
+  /** Murs de phrases écrits dans cette police. */
+  fonts: number;
 }
 
 export function assetUses(p: Project, id: number): AssetUses {
-  const u: AssetUses = { objects: 0, sounds: 0, anchors: 0 };
+  const u: AssetUses = { objects: 0, sounds: 0, anchors: 0, fonts: 0 };
   for (const s of p.scenes) {
     u.objects += s.nodes.filter((n) => nodeAssetId(n.kind) === id).length;
+    u.fonts += s.nodes.filter((n) => nodeFontId(n.kind) === id).length;
     if (s.anchor_image === id) u.anchors++;
     for (const b of s.behaviors) u.sounds += b.actions.filter((a) => a.kind === "PlayAudio" && a.asset === id).length;
   }
   return u;
 }
 
-export const isUnused = (u: AssetUses): boolean => u.objects + u.sounds + u.anchors === 0;
+export const isUnused = (u: AssetUses): boolean => u.objects + u.sounds + u.anchors + u.fonts === 0;
 
 /** « 2 objets · image repère », « joué 1 fois » ou « inutilisé ». */
 export function describeUses(u: AssetUses): string {
@@ -55,5 +58,6 @@ export function describeUses(u: AssetUses): string {
   if (u.objects) parts.push(u.objects > 1 ? `${u.objects} objets` : "1 objet");
   if (u.sounds) parts.push(u.sounds > 1 ? `joué ${u.sounds} fois` : "joué 1 fois");
   if (u.anchors) parts.push("image repère");
+  if (u.fonts) parts.push(u.fonts > 1 ? `police de ${u.fonts} murs` : "police d'un mur");
   return parts.length ? parts.join(" · ") : "inutilisé";
 }
