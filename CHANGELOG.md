@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0 — 2026-11-22
+
+**Action « Prendre une photo »** (demande de Rudy, deuxième étape pour l'AR de Punchlines) : une photo de ce que voit
+le visiteur, à garder ou à partager.
+
+- **Nouvelle action** (`TakePhoto`, comportements ; 17 actions en tout) : la photo assemble l'image de la caméra et les
+  objets de la scène, sans les boutons. Un éclair blanc, puis la photo s'affiche avec **Partager** (partage du
+  téléphone, quand il le permet), **Enregistrer** et **Fermer**. Rien n'est envoyé ailleurs. Dans l'Aperçu de
+  l'éditeur, un message remplace la photo.
+- **Lecteur** (`src/viewer/main.ts`) : suivi du sol 8th Wall (le canevas du moteur est recopié juste après son dessin,
+  rappel `onRender`), caméra + gyroscope, image repère et vue 3D. WebXR ne donne pas l'image de la caméra : la page
+  d'un projet qui contient une photo passe par 8th Wall, même sur un Android compatible WebXR ; sur la page de scan
+  (World), une scène ouverte en WebXR affiche « Photo impossible dans ce mode : faites une capture d'écran ».
+- **Aide** : page « Les 17 actions », section Photo. L'assistant IA connaît l'action. 1 nouveau test (une photo par
+  appui, la suite continue).
+- **Vérifié** (en ligne, 0.21.0) : vérifications au vert (eslint, tsc, 37 tests) ; tuile « Phrases », mur de 4 tours,
+  montée et défilement en Aperçu, Propriétés du mur à 440 et 1440 px sans débordement.
+
 ## 0.21.0 — 2026-11-22
 
 **Mur de phrases** (demande de Rudy, première étape pour faire entrer l'AR de Punchlines dans l'éditeur) : un nouvel
