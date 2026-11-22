@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.1 — 2026-11-22
+
+- **Photos en haute définition** (demande de Rudy, comme dans Punchlines) : l'action « Prendre une photo » prend
+  l'image du capteur en pleine résolution (ImageCapture, Chrome sur Android et téléphones qui le permettent), la recadre
+  comme à l'écran, puis rend les objets à nouveau à la taille de la photo (jusqu'à 3072 px, couleurs identiques à
+  l'écran). Photo jusqu'à 4032 px de côté (16 millions de pixels au plus, limite des iPhone), JPEG qualité 95. Sans
+  photo du capteur : l'image de la vidéo, et jamais moins que l'écran en pixels réels, objets nets. En mode caméra +
+  gyroscope, la vidéo est demandée en 1920 × 1080. Photo du capteur tournée autrement que la vidéo : image de la vidéo.
+  L'éclair part tout de suite (la photo du capteur peut prendre une seconde).
+- **Vérifié** (lecteur construit en local, scène d'essai) : vue 3D → photo de 3072 × 2304 (3 fois l'écran), mêmes
+  couleurs et même cadrage qu'à l'écran, rendu de l'écran rétabli ; téléphone simulé (Pixel 8, fausse caméra
+  1280 × 720) → repli caméra + gyroscope, vidéo demandée en 1920 × 1080, photo recadrée comme l'écran avec le cube
+  par-dessus, 750 × 1624 (taille de l'écran) ; en ligne, 0.22.0 : vérifications au vert (eslint, tsc, 38 tests).
+  **Non vérifié** : vrai téléphone (photo du capteur, 8th Wall).
+
 ## 0.22.0 — 2026-11-22
 
 **Action « Prendre une photo »** (demande de Rudy, deuxième étape pour l'AR de Punchlines) : une photo de ce que voit
