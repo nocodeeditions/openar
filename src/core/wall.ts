@@ -21,7 +21,7 @@ const fonts = new Map<string, Promise<string>>();
 /** Famille CSS d'une police du projet, chargée une fois par adresse ; la police de l'appli si elle est illisible. */
 async function fontFamily(p: Project, id: number, url: AssetUrl): Promise<string> {
   const a = id ? findAsset(p, id) : undefined;
-  if (!a || a.kind !== "Font" || typeof FontFace === "undefined") return DEFAULT_FAMILY;
+  if (a?.kind !== "Font" || typeof FontFace === "undefined") return DEFAULT_FAMILY;
   const u = await url(a.file);
   if (!u) return DEFAULT_FAMILY;
   let pending = fonts.get(u);

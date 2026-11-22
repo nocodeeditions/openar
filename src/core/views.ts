@@ -401,9 +401,8 @@ export class NodeView {
     this.group.traverse((o) => {
       if (o.userData.billboard === true) this.billboards.push(o);
       if (!(o instanceof THREE.Mesh)) return;
-      const mat: unknown = o.material;
-      const list: unknown[] = Array.isArray(mat) ? mat : [mat];
-      for (const m of list) if (m instanceof THREE.Material) this.materials.push({ m, base: m.opacity });
+      const ms: THREE.Material[] = Array.isArray(o.material) ? (o.material as THREE.Material[]) : [o.material as THREE.Material];
+      for (const m of ms) this.materials.push({ m, base: m.opacity });
     });
   }
 
