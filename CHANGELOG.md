@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.26.1 — 2026-11-22
+
+- **Logos du lecteur à 50 px de haut** (demande de Rudy), pour les trois templates : icône cube (standard), logo AiR, et
+  pour Sonar le mot « SONAR » seul, sans « no code • just flow » (248 px de large).
+- **Vérifié** (lecteur construit en local, téléphone simulé à 375 px) : les trois logos à 50 px, centrés en haut, sans
+  chevauchement avec le titre ; en ligne, 0.26.0 : vérifications au vert (eslint, tsc, 43 tests).
+
 ## 0.26.0 — 2026-11-22
 
 **Assistant IA : Gemini et Mistral** en plus de Claude (demande de Rudy).
