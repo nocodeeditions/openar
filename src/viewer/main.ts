@@ -151,18 +151,19 @@ function setProject(dir: string, doc: Doc): void {
   if (!SCAN && doc.project.template) applyTemplate(doc.project.template);
 }
 
-/** Habille la page avec un template : attribut data-template, polices de Sonar et AiR (sonar.css), couleur du navigateur. */
+/** Habille la page avec un template : attribut data-template, polices (sonar.css pour Sonar et AiR, okto.css pour Okto.it), couleur du navigateur. */
 function applyTemplate(t: string): void {
   const html = document.documentElement;
   if ((html.getAttribute("data-template") ?? "ar") === t) return;
   if (t === "ar") html.removeAttribute("data-template");
   else html.setAttribute("data-template", t);
+  const okto = t === "okto";
   const dark = t === "sonar" || t === "air";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#17181b");
-  if (!dark || document.querySelector('link[data-fonts]')) return;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", okto ? "#062630" : dark ? "#000000" : "#17181b");
+  if ((!dark && !okto) || document.querySelector('link[data-fonts]')) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = `${meta("ar-root") || "./"}sonar.css`;
+  css.href = `${meta("ar-root") || "./"}${okto ? "okto.css" : "sonar.css"}`;
   css.dataset.fonts = "";
   document.head.appendChild(css);
 }

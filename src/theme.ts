@@ -1,12 +1,13 @@
 // Templates : un seul éditeur et un seul lecteur, plusieurs habillages (nom, logo, couleurs, polices, pied de page).
-// Trois templates : AR (standard), Sonar (No Code éditions), AiR (étudiants MMI : Sonar avec ses logos).
+// Quatre templates : AR (standard), Sonar (No Code éditions), AiR (étudiants MMI : Sonar avec ses logos), Okto.it
+// (charte okto.it : fonds Abysse et Pétrole, Comfortaa et Open Sans, emblème O + point).
 // Le template vient de l'adresse : sonar.nocode-editions.com (tout nom commençant par « sonar. ») donne Sonar. Sur une
 // autre adresse, « ?template=sonar » (ou « ?template=air », « ?template=ar ») le choisit et ce navigateur s'en
 // souvient : de quoi essayer un template avant que son adresse existe. Le serveur fait le même choix pour le manifeste
 // et les icônes (server/main.ts). Les pages publiées gardent le template de l'éditeur qui les a créées (`templateHtml`).
 // Couleurs et formes : src/themes/<id>/editor.css ; fichiers (logo, icônes, polices) : public/<id>/.
 
-export type TemplateId = "ar" | "sonar" | "air";
+export type TemplateId = "ar" | "sonar" | "air" | "okto";
 
 export interface Template {
   id: TemplateId;
@@ -64,10 +65,23 @@ export const TEMPLATES: Record<TemplateId, Template> = {
     footer: { href: "https://www.interface-media.com", logo: "mmi.svg", alt: "MMI — Interface", text: "Made by" },
     viewport: { clear: 0x000000, cells: [0x262626, 0x1f1f1f], meters: [0x555555, 0x3d3d3d] },
   },
+  // Okto.it : charte okto.it (Abysse #062630, Pétrole #0D4654, Lagune #17707F, Brume #EAF2F3 ; Comfortaa, Open Sans).
+  // Point produit Soleil (#FFD25E), la couleur d'app.okto.it, en attendant une couleur propre à AR.
+  okto: {
+    id: "okto",
+    name: "ar.okto.it",
+    tagline: "Créez des expériences de réalité augmentée\net publiez-les dans votre espace okto.it.",
+    themeColor: "#062630",
+    dir: "okto/",
+    logo: { file: "logo.svg", alt: "ar.okto.it" },
+    fonts: "okto/fonts.css",
+    footer: { href: "https://okto.it", logo: "okto.svg", alt: "okto.it", text: "Un service okto.it, par Oktocloud" },
+    viewport: { clear: 0x062630, cells: [0x0f3a46, 0x0b313c], meters: [0x2c6b78, 0x1d5562] },
+  },
 };
 
 const STORE = "ar:template";
-const isId = (v: unknown): v is TemplateId => v === "ar" || v === "sonar" || v === "air";
+const isId = (v: unknown): v is TemplateId => v === "ar" || v === "sonar" || v === "air" || v === "okto";
 
 /** Template imposé par une adresse (« sonar.… » : Sonar) ; null si l'adresse laisse le choix. */
 export function templateOfHost(host: string): TemplateId | null {

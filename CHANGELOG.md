@@ -2,6 +2,21 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.26.0 — 2026-11-22
+
+Nouveau template **Okto.it**, aux couleurs de la charte okto.it.
+
+- **Réglages › Templates › Okto.it** (ou `?template=okto`) : fonds Abysse et Pétrole, texte Brume, titres en
+  Comfortaa, texte en Open Sans, actions principales en jaune Soleil, boutons en pilule. Logo « ar.okto.it » (emblème
+  O + point) sur l'accueil, icône dans la barre de l'éditeur, pied de page « Un service okto.it, par Oktocloud ».
+- **Vue 3D** aux mêmes couleurs (fond et quadrillage bleu pétrole).
+- **Pages publiées et page de scan** : même habillage (logo, polices, boutons Soleil) pour les projets créés avec ce
+  template.
+- **Fichiers fabriqués à la construction** (vite.okto.ts), le dépôt ne garde aucun binaire : polices Comfortaa et
+  Open Sans (SIL OFL 1.1, version et empreinte figées, licences jointes), icônes PNG 192 et 512. Sans réseau, polices
+  de repli du système.
+- Aide (page Templates) et 1 test mis à jour.
+
 ## 0.25.0 — 2026-11-22
 
 Retours de Rudy (photo, éditeur, publication).

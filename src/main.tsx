@@ -7,6 +7,7 @@ import "./editor/thumbs.css";
 import "./editor/panels.css";
 import "./editor/publish.css";
 import "./themes/sonar/editor.css";
+import "./themes/okto/editor.css";
 
 applyTemplate();
 const root = document.getElementById("root");

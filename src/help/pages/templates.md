@@ -7,6 +7,7 @@ Un template change l'habillage de l'appli : couleurs, polices, logo de l'accueil
 - **Standard** : le thème sombre d'origine.
 - **Sonar** : No Code éditions, noir et blanc, angles droits, police Jost.
 - **AiR** : pour tous les étudiants MMI.
+- **Okto.it** : la charte okto.it, bleu Abysse, polices Comfortaa et Open Sans, emblème O + point, boutons jaune Soleil.
 
 Pour changer : **Réglages › Templates** sur l'accueil, puis **Utiliser**. L'appli se recharge ; faites-le depuis l'accueil, projet fermé. Chaque projet garde le template de l'éditeur qui l'a créé : sa page publiée et ses liens de test sont à ces couleurs, même publiés depuis un autre template. La page de scan, commune à tous les projets, prend le template de l'éditeur qui publie. Si l'onglet indique que le template est imposé, il ne peut pas être changé.
 

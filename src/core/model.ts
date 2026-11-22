@@ -16,7 +16,7 @@ export const FIT_SIZE = 0.3;
 /** Longueur maximale du nom de l'auteur. */
 export const AUTHOR_MAX = 80;
 /** Templates de l'appli (voir theme.ts) : celui de l'éditeur qui a créé le projet habille ses pages publiées. */
-export const PROJECT_TEMPLATES = ["ar", "sonar", "air"] as const;
+export const PROJECT_TEMPLATES = ["ar", "sonar", "air", "okto"] as const;
 export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
 
 /** Rayon d'apparition par défaut d'une scène géolocalisée, en mètres. */

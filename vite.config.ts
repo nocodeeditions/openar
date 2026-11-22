@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { oktoFiles } from "./vite.okto.ts";
 import { sonarFiles } from "./vite.sonar.ts";
 
 // ---------- icônes PNG (192 et 512) dessinées à la construction, d'après public/icon.svg ----------
@@ -133,6 +134,8 @@ export default defineConfig({
     iconPngs(),
     // Template Sonar : polices et icônes PNG dans dist/sonar/ (le reste de public/sonar/ est copié tel quel).
     sonarFiles({ dir: "sonar/", css: "fonts.css", font: "jost.woff2", icons: true }),
+    // Template Okto.it : polices Comfortaa et Open Sans, icônes PNG dans dist/okto/ (public/okto/ est copié tel quel).
+    oktoFiles({ dir: "okto/", css: "fonts.css", prefix: "", icons: true }),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["icon.svg", "runtime/**/*"],

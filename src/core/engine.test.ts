@@ -126,6 +126,7 @@ describe("lecture de project.json", () => {
   it("garde le template de l'éditeur qui a créé le projet", () => {
     const scenes = [{ id: 1, name: "S", nodes: [], behaviors: [] }];
     expect(parseProject({ format: "ar/1", name: "Sonar", template: "sonar", scenes }).template).toBe("sonar");
+    expect(parseProject({ format: "ar/1", name: "Okto", template: "okto", scenes }).template).toBe("okto");
     expect(parseProject({ format: "ar/1", name: "Inconnu", template: "autre", scenes }).template).toBeUndefined();
     expect(parseProject({ format: "ar/1", name: "Ancien", scenes }).template).toBeUndefined();
   });
