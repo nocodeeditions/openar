@@ -114,6 +114,22 @@
   .photo__bar button{min-height:48px;padding:0 22px;border-radius:24px;font-size:16px;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}
   .photo__bar button.is-main{background:#fff;color:#17181b;border-color:#fff;font-weight:600}
   #geo-here{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
+  /* Cartel du projet : bouton « i » (page d'accueil, barre du haut) et sa fenêtre. */
+  #info-open{position:absolute;top:calc(24px + env(safe-area-inset-top));right:16px;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:italic 600 19px/1 Georgia,"Times New Roman",serif;cursor:pointer}
+  #info-open[hidden],#info-card[hidden]{display:none}
+  #bar #info{min-width:44px;padding:0;font:italic 600 19px/1 Georgia,"Times New Roman",serif}
+  .card__by{font-size:13px;line-height:1.3;opacity:.75;overflow-wrap:anywhere}
+  #info-card{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.7);box-sizing:border-box;touch-action:auto}
+  .info__box{width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px;border-radius:18px;background:#1f2024;color:#eee;text-align:left;-webkit-user-select:text;user-select:text}
+  .info__box h2{margin:0;font-size:22px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+  .info__box a{color:#fff;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+  #info-authors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.35}
+  #info-authors a{margin-left:6px;font-size:14px;opacity:.85}
+  #info-meta,#info-site{margin:0;font-size:14px;color:#c8c8cc}
+  #info-desc{margin:0;font-size:14px;line-height:1.5;color:#d8d8dc;white-space:pre-line}
+  #info-credits{margin:0;font-size:12px;line-height:1.45;color:#a0a0a6;white-space:pre-line}
+  #info-meta:empty,#info-site:empty,#info-desc:empty,#info-credits:empty{display:none}
+  #info-close{align-self:flex-end;min-height:44px;margin-top:6px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer}
   /* ---------- templates Sonar (No Code éditions) et AiR (MMI) : noir et blanc, angles droits, Jost ---------- */
   #brand,#brand-air{display:none}
   html[data-template=sonar],html[data-template=sonar] body,html[data-template=air],html[data-template=air] body{background:#000;color:#fff;font-family:"Jost",Futura,"Century Gothic","Trebuchet MS",sans-serif;letter-spacing:.02em}
@@ -136,6 +152,9 @@
   html[data-template=sonar] .shoot__modes button[aria-pressed=true],html[data-template=air] .shoot__modes button[aria-pressed=true],html[data-template=sonar] .photo__bar button.is-main,html[data-template=air] .photo__bar button.is-main{color:#000}
   html[data-template=sonar] #shoot-btn,html[data-template=air] #shoot-btn{border-radius:50% !important}
   html[data-template=sonar] #shoot-btn.is-rec span,html[data-template=air] #shoot-btn.is-rec span{border-radius:0}
+  html[data-template=sonar] .info__box,html[data-template=air] .info__box{background:#000;border:1px solid #fff;border-radius:0;letter-spacing:.02em}
+  html[data-template=sonar] .info__box h2,html[data-template=air] .info__box h2{align-self:flex-start;max-width:100%;box-sizing:border-box;padding:6px 12px 3px;background:#fff;color:#000;font-weight:500}
+  html[data-template=sonar] #info-close,html[data-template=air] #info-close{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -145,6 +164,7 @@
   <svg class="logo logo--ar" viewBox="92 76 328 360" aria-hidden="true"><path d="M256 92 404 178v156L256 420 108 334V178z" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round"/><path d="M108 178 256 264l148-86M256 264v156" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round" opacity=".55"/><circle cx="256" cy="264" r="34" fill="#ffb547"/></svg>
   <svg class="logo logo--sonar" viewBox="141.73 233.89 283.47 57.08" role="img" aria-label="Sonar"><g fill="currentColor"><path d="M217.91,290.94q.33,0,.66-.03c.08,0,.16,0,.24-.02.29-.02.58-.04.87-.07h.02c.28-.03.57-.07.85-.1.07-.01.15-.02.22-.03q.34-.05.68-.11c.07,0,.13-.02.2-.03q.87-.15,1.72-.35c.05-.02.1-.03.16-.04q.37-.1.74-.2c.37-.1.07-.02.11-.03q.87-.24,1.72-.53c.85-.29.04-.02.06-.03,11.04-3.87,18.96-14.38,18.96-26.75,0-6.47-2.18-12.43-5.830-17.21h0q-.26-.33-.52-.66c-.26-.33-.05-.05-.07-.08q-.23-.28-.47-.56c-.05-.05-.09-.1-.14-.15-.13-.16-.28-.32-.42-.47-.07-.08-.14-.15-.21-.23-.12-.13-.24-.25-.36-.38-.1-.1-.19-.2-.29-.29l-.3-.3c-.12-.12-.25-.24-.38-.36-.07-.07-.15-.14-.23-.21-.15-.14-.3-.28-.46-.42-.05-.05-.11-.09-.16-.14q-.28-.23-.56-.47c-.28-.24-.05-.04-.08-.06q-.32-.27-.65-.52c-.33-.25,0,0,0,0-4.78-3.66-10.75-5.83-17.22-5.83-12.36,0-22.87,7.91-26.75,18.95,0,.02,0,.05-.02.07q-.3.84-.54,1.71c-.24.87-.02.08-.03.12q-.1.36-.19.73c0,.06-.03.11-.04.17q-.2.85-.35,1.71c-.02.07-.03.14-.04.21q-.05.33-.1.67c0,.07-.02.15-.03.23-.04.28-.07.55-.1.83v.03c-.04.29-.06.58-.08.87,0,.08,0,.17-.02.25q-.02.33-.03.65v.26c-.02.29-.02.58-.02.87h0c0,7.37,2.8,14.07,7.39,19.11,5.19,5.68,12.65,9.25,20.95,9.25h0c.3,0,.59,0,.88-.02C217.74,290.95,217.82,290.95,217.91,290.94ZM224.45,249.33H224.45c.99.58,1.92,1.27,2.76,2.05h.02c.09.09.17.18.26.26l.13.13.13.13c.09.09.17.18.25.27h0c.79.85,1.48,1.78,2.06,2.78h0c1.32,2.25,2.07,4.87,2.07,7.67s-.75,5.42-2.06,7.68h0c-1.73,2.98-4.43,5.33-7.67,6.61-.05.02-.09.04-.14.06q-.19.07-.38.14c-.08.03-.17.05-.25.08q-.26.09-.52.16c-.11.04-.23.07-.35.1q-.14.04-.28.08t-.51.12c-.08.01-.15.02-.22.04q-.26.05-.53.09-.1.02-.21.04c-.22.03-.44.06-.66.08h-.04c-.22.02-.44.04-.66.05h-.18c-.23.02-.46.03-.7.03-8.48,0-15.36-6.88-15.36-15.36h0c0-.23,0-.47.02-.7q0-.09.01-.18c0-.22.03-.43.05-.65v-.05c.03-.22.06-.44.09-.65q.01-.11.03-.22.04-.26.09-.52c.02-.08.03-.15.05-.23q.05-.25.12-.51.07-.26.07-.28c.03-.11.07-.23.1-.35q.08-.26.16-.52c.03-.08.06-.16.09-.25q.07-.19.14-.38c.07-.19.03-.09.05-.13,1.28-3.24,3.63-5.94,6.62-7.67h0c2.25-1.31,4.87-2.07,7.67-2.07S222.19,248.02,224.45,249.33ZM213.49,253.73c2.93-.78,6.18-.03,8.48,2.27,3.43,3.43,3.43,8.98,0,12.41s-8.99,3.43-12.41,0c-2.3-2.3-3.05-5.55-2.27-8.48l1.13.31c3.26.87,6.25-2.11,5.38-5.38L213.49,253.73Z"/><path d="M180.43,270.04c0,5.17-1.23,10.5-5.4,14.06-4.1,3.47-9.58,4.94-14.91,4.94-6.57,0-13.06-2.24-18.39-5.95l5.8-10.97c3.47,2.94,7.49,5.41,12.12,5.41,3.25,0,6.65-1.62,6.65-5.33s-5.41-5.1-8.35-5.95c-8.49-2.47-14.13-4.63-14.13-14.83s7.57-17.53,18.07-17.53c5.26,0,11.75,1.62,16.38,4.32l-5.41,10.51c-2.47-2.090-5.71-3.48-9.03-3.48-2.48,0-5.88,1.47-5.88,4.41,0,3.09,3.71,4.24,6.11,5.02l3.47,1C174.79,257.83,180.43,261.54,180.43,270.04Z"/><path d="M306.64,236.05v53.61h-13.91l-25.56-32.83h-.16v32.83h-13.9v-53.61h13.9l25.57,32.75h.15v-32.75h13.91Z"/><path d="M374.07,289.89h-16.15l-3.78-9.35h-20.86l-4.01,9.35h-16.07l22.4-53.61h16.53L374.07,289.89Z"/><path d="M425.2,289.81h-17.38l-13.14-20.62h-.15v20.62h-13.9v-53.6h20.85c10.58,0,18.62,5.09,18.62,16.53,0,7.41-4.17,13.74-11.74,15.13L425.2,289.81Z"/></g></svg>
   <svg class="logo logo--air" viewBox="174.9 231.1 217.6 104.5" role="img" aria-label="AiR"><path fill="currentColor" d="M308.15,261.75q-69.14,45.35-58.43,57c5.18,5.62,18.82-.42,57.31-26.45.2-.13.47.03.43.27-.58,3.83-1.15,22.34-1.73,27.46-.08.76-.63,1.38-1.37,1.56-22.83,5.72-46.46,7.03-56.07-.28-12.61-9.59-3.5-35.82,34.01-59.53Q295.22,261.77,308.15,261.75ZM323.97,241.23c-6.54,3.48-18.33.34-18.33.34-22.04-4.87-23.710,10.02-23.710,10.02,1-.89,3.04-2.16,6.59-2.1,2.28.04,17.9,2.8,17.9,2.8l17.56-11.05S323.98,241.24,323.97,241.23ZM274.47,290.4c-17.89,14.17-21.87,21.04-22.26,24.21-.11.88.13,1.22.38,1.5.2.21.62.67,2.05.67,4.84,0,14.5-4.95,25.78-11.83L274.47,290.4ZM270.21,330.24q-6.09,0-11-.8l2.43,6h31.25l-2.83-6.93C282.97,329.64,276.25,330.24,270.21,330.24ZM239.08,308.82c.53-12.35,10.23-26.65,26.59-39.92l-15.25-37.26h-32.01l-43.37,103.8h31.11l7.78-18.1h26.57C239.44,314.79,238.94,311.92,239.08,308.82ZM359.29,292.81c14.65-2.69,22.73-14.95,22.73-29.31,0-22.13-15.56-32.01-36.05-32.01h-40.38v6.09c.3.06.59.11.89.18.21.05,4.65,1.21,9.28,1.21,2.72,0,4.93-.41,6.38-1.18.57-.3,1.2-.46,1.83-.46.4,0,.8.06,1.19.19,1,.32,1.83,1.03,2.3,1.97.9,1.79.29,3.98-1.41,5.05l-17.55,11.05c-.63.39-1.35.6-2.08.6-.22,0-.45-.02-.68-.06-.05-.01-.1-.02-.15-.03v1.76c1.58,0,2.56,0,2.56,0,1.72,0,3.24,1.12,3.73,2.78.5,1.65-.15,3.43-1.59,4.37q-2.42,1.59-4.7,3.1v20.59c.52-.21,1.08-.34,1.6-.34,1.220,0,2.37.53,3.16,1.45.8.92,1.15,2.14.97,3.34-.28,1.82-.59,8.11-.87,13.67-.29,5.7-.55,11.08-.84,13.64-.26,2.26-1.86,4.15-4.02,4.82v10.01h26.92v-39.93h.3l25.43,39.93h33.65L359.29,292.81Z"/></svg>
+  <button id="info-open" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
   <h1 id="title">Expérience AR</h1>
   <p id="mode">Chargement…</p>
   <button id="start" disabled>Démarrer l'expérience</button>
@@ -193,7 +213,19 @@
 <div id="bar">
   <button id="home" type="button" hidden>‹ Accueil</button>
   <button id="projects" type="button" hidden>☰ Projets</button>
+  <button id="info" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
   <button id="restart" type="button">↺ Recommencer</button>
+</div>
+<div id="info-card" hidden role="dialog" aria-modal="true" aria-labelledby="info-title">
+  <div class="info__box">
+    <h2 id="info-title"></h2>
+    <ul id="info-authors"></ul>
+    <p id="info-meta"></p>
+    <p id="info-site"></p>
+    <p id="info-desc"></p>
+    <p id="info-credits"></p>
+    <button id="info-close" type="button">Fermer</button>
+  </div>
 </div>
 <script type="module" src="./main.ts"></script>
 </body>
