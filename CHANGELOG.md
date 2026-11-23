@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.27.1 — 2026-11-23
+
+- **Page d'accueil du lecteur** (demande de Rudy, d'après sa maquette) : le titre du projet monte juste sous le logo,
+  et le bouton **i** passe juste en dessous du titre ; la phrase, le bouton de départ et l'indication d'autorisation
+  restent au centre de la place qui reste.
+- **Barre du haut pendant l'expérience** : le bouton **i** passe à droite de « Recommencer ».
+- **Vérifié** (lecteur construit en local) : téléphone simulé à 375 px en Sonar, titre et bouton « i » sous le logo ;
+  ordinateur, bouton « i » à droite de « Recommencer » ; en ligne, 0.27.0 : vérifications au vert (eslint, tsc,
+  47 tests).
+
 ## 0.27.0 — 2026-11-23
 
 **Cartel du projet** (demande de Rudy) : les infos du projet, saisies à sa création, deviennent un cartel que le
