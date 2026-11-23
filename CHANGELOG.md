@@ -2,6 +2,29 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.28.0 — 2026-11-23
+
+**Miniature du projet** (demande de Rudy) : une image qui présente chaque projet, pour la reconnaître dans
+l'annuaire AiR, la liste « World », le cartel et l'aperçu des liens partagés.
+
+- **Choix dans les infos du projet** (Nouveau projet, Modifier le projet, fenêtre Publier ; `src/editor/cover.ts`) :
+  **Vue 3D** (capture de la vue 3D prise à la publication, comme avant), **Image cible** (choisie d'office pour un
+  projet en suivi d'image : l'affiche à viser) ou **Image importée** (rangée en `miniature.jpg` à côté du fichier
+  `.ar`, copiée avec Exporter). Format **4:3** ou **Carrée** ; recadrée au centre, 800 px de large, JPEG. Aperçu dans
+  le formulaire. L'accord de publication couvre aussi la miniature.
+- **Publication** : la miniature remplace l'ancienne capture dans `thumb.jpg` (liste « World », annuaire) et part avec
+  la scène (`cover` dans `scene.json`) ; liens de test compris (sauf la capture de la vue 3D, faite à la publication).
+  La page du projet donne aussi l'aperçu du lien partagé (titre et miniature, balises `og:`).
+- **Lecteur** : la miniature en haut du cartel (bouton « i »). Page de scan, mode **Image** : bouton **Images** dans
+  la barre du haut, qui montre les images repères à chercher avec le nom de leur projet (projets publiés à partir de
+  cette version : `catalog.json` donne l'image).
+- **Aide** : page Publier, section « La miniature » et bouton Images. 4 nouveaux tests (lecture du réglage, choix par
+  défaut, copie de la miniature avec Exporter).
+- **Vérifié** (en local) : tests (36 sur les fichiers testés ici) ; lecteur construit, téléphone simulé à 375 px en
+  Sonar : miniature en haut du cartel ; page de scan d'essai : bouton Images, liste des images à chercher, auteurs dans
+  la liste « World » ; en ligne, 0.27.1 : vérifications au vert (eslint, tsc, 47 tests). **Non vérifié** : choix de la
+  miniature à l'écran (après la mise en ligne) ; vraie publication et aperçu d'un lien partagé.
+
 ## 0.27.1 — 2026-11-23
 
 - **Page d'accueil du lecteur** (demande de Rudy, d'après sa maquette) : le titre du projet monte juste sous le logo,
