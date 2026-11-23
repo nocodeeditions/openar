@@ -13,8 +13,9 @@
 // Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
 // ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager (rien n'est
 // envoyé).
-// Cartel : le bouton « i » (page d'accueil, barre du haut) montre le titre, les auteurs, l'année, la promo, les liens,
-// la description et les crédits du projet (card.ts).
+// Cartel : le bouton « i » (page d'accueil, barre du haut) montre la miniature, le titre, les auteurs, l'année, la
+// promo, les liens, la description et les crédits du projet (card.ts). Page de scan, mode Image : le bouton « Images »
+// montre les images repères à chercher.
 
 import * as THREE from "three";
 import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
@@ -88,6 +89,11 @@ const ui = {
   infoDesc: el("info-desc", HTMLParagraphElement),
   infoCredits: el("info-credits", HTMLParagraphElement),
   infoClose: el("info-close", HTMLButtonElement),
+  infoCover: el("info-cover", HTMLImageElement),
+  targets: el("targets", HTMLButtonElement),
+  targetsList: el("targets-list", HTMLDivElement),
+  targetCards: el("target-cards", HTMLDivElement),
+  targetsBack: el("targets-back", HTMLButtonElement),
 };
 ui.credit.textContent = XR8_CREDIT;
 ui.credit.href = XR8_LICENSE;
@@ -124,6 +130,8 @@ root.add(shadowFloor());
 interface Doc {
   project: Project;
   quicklook: string | null;
+  /** Miniature du cartel (assets/…), relative au dossier du projet ; null s'il n'y en a pas. */
+  cover: string | null;
 }
 let base = "";
 let project: Project | null = null;
@@ -146,7 +154,8 @@ function loadDoc(dir: string): Promise<Doc> {
       const fit: unknown = Reflect.get(doc, "fit_size");
       if (typeof fit === "number" && fit !== FIT_SIZE) console.warn("taille d'ajustement différente", fit);
       const ql: unknown = Reflect.get(doc, "quicklook");
-      return { project: parseProject(Reflect.get(doc, "project")), quicklook: typeof ql === "string" ? ql : null };
+      const cover: unknown = Reflect.get(doc, "cover");
+      return { project: parseProject(Reflect.get(doc, "project")), quicklook: typeof ql === "string" ? ql : null, cover: typeof cover === "string" && /^assets\/[^/]+$/.test(cover) ? cover : null };
     })();
     void d.catch(() => docs.delete(dir));
     docs.set(dir, d);
@@ -162,7 +171,7 @@ function setProject(dir: string, doc: Doc): void {
   // Page d'un projet (ou lien de test) : aux couleurs du template de l'éditeur qui l'a créé. La page de scan garde le
   // sien (celui de l'éditeur qui publie).
   if (!SCAN && doc.project.template) applyTemplate(doc.project.template);
-  renderCard(doc.project);
+  renderCard(doc.project, doc.cover ? `${dir}${doc.cover}` : "");
 }
 
 // ---------- cartel (bouton « i ») ----------
@@ -176,8 +185,8 @@ function link(href: string, label: string): HTMLAnchorElement {
   return a;
 }
 
-/** Remplit la fenêtre du cartel ; sans auteur (projet d'avant la 0.27), pas de bouton « i ». */
-function renderCard(p: Project): void {
+/** Remplit la fenêtre du cartel ; sans auteur (projet d'avant la 0.27), pas de bouton « i ». `cover` : miniature. */
+function renderCard(p: Project, cover: string): void {
   const c = p.card;
   const has = !!c && c.authors.length > 0;
   ui.infoOpen.hidden = !has;
@@ -186,6 +195,9 @@ function renderCard(p: Project): void {
     ui.infoCard.hidden = true;
     return;
   }
+  ui.infoCover.hidden = !cover;
+  if (cover) ui.infoCover.src = cover;
+  else ui.infoCover.removeAttribute("src");
   ui.infoTitle.textContent = p.name;
   ui.infoAuthors.setAttribute("aria-label", c.authors.length > 1 ? "Auteurs" : "Auteur");
   ui.infoAuthors.replaceChildren(
@@ -217,6 +229,7 @@ ui.infoCard.addEventListener("click", (e) => {
   if (e.target === ui.infoCard) showCard(false);
 });
 ui.infoCard.addEventListener("pointerup", (e) => e.stopPropagation());
+ui.infoCover.addEventListener("error", () => (ui.infoCover.hidden = true));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !ui.infoCard.hidden) showCard(false);
 });
@@ -1650,7 +1663,8 @@ interface Entry {
   world: number | null;
   /** Version Quick Look (scene.usdz) de la scène « World ». */
   quicklook: boolean;
-  images: { scene: number; target: string }[];
+  /** Images repères : scène, fichier de suivi (.mind) et image elle-même (absente des projets publiés avant la 0.28). */
+  images: { scene: number; target: string; image: string | null }[];
   /** Scène « World » géolocalisée : son lieu, son rayon et son orientation. */
   geo: { at: [number, number]; radius: number; heading: number } | null;
   /** Auteurs, année et promo du cartel (« Léa et Tom · 2026 · MMI2 ») ; "" sans cartel. */
@@ -1677,7 +1691,7 @@ function parseCatalog(raw: unknown): Entry[] {
       if (typeof i !== "object" || i === null) return [];
       const scene: unknown = Reflect.get(i, "scene");
       const target = str(i, "target");
-      return typeof scene === "number" && target ? [{ scene, target }] : [];
+      return typeof scene === "number" && target ? [{ scene, target, image: str(i, "image") }] : [];
     });
     // Projet désactivé dans le tableau de bord de l'éditeur : ni reconnu, ni listé.
     if (Reflect.get(o, "published") === false) return [];
@@ -1836,11 +1850,37 @@ async function mainScan(): Promise<void> {
   ui.projects.hidden = false;
   ui.home.hidden = false;
 
+  // Les images à chercher (projets publiés depuis la 0.28 : le catalogue donne l'image elle-même).
+  const gallery = entries.flatMap((e) => e.images.flatMap((i) => (i.image ? [{ src: i.image, name: e.name }] : [])));
   ui.goImage.addEventListener("click", () => {
     ui.overlay.style.display = "none";
     ui.projects.hidden = true;
+    if (gallery.length) {
+      ui.targets.hidden = false;
+      ui.bar.style.display = "flex";
+    }
     run(startImage(images));
   });
+  ui.targets.addEventListener("click", (e) => {
+    e.stopPropagation();
+    ui.targetCards.replaceChildren(
+      ...gallery.map((g) => {
+        const fig = document.createElement("figure");
+        fig.className = "target";
+        const img = document.createElement("img");
+        img.src = g.src;
+        img.alt = `Image repère de « ${g.name} »`;
+        img.loading = "lazy";
+        const cap = document.createElement("figcaption");
+        cap.textContent = g.name;
+        fig.append(img, cap);
+        return fig;
+      }),
+    );
+    ui.targetsList.hidden = false;
+  });
+  ui.targetsBack.addEventListener("click", () => (ui.targetsList.hidden = true));
+  ui.targetsList.addEventListener("pointerup", (e) => e.stopPropagation());
   ui.goWorld.addEventListener("click", showList);
   // « Retour » ramène au choix Image / World (en repartant de la page si une expérience a démarré).
   ui.listBack.addEventListener("click", () => {
