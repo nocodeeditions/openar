@@ -1,5 +1,5 @@
-// « Tester sur mon téléphone » : envoie la scène au serveur de l'appli et donne un QR code valable 24 heures.
-// Seule exception à l'appli sans état : le test est gardé 24 h sur le serveur, puis effacé tout seul. Seuls
+// « Tester sur mon téléphone » : envoie la scène au serveur de l'appli et donne un QR code valable 10 minutes.
+// Seule exception à l'appli sans état : le test est gardé 10 minutes sur le serveur, puis effacé tout seul. Seuls
 // scene.json, scene.usdz et assets/ partent : le lecteur est celui du serveur.
 
 import { Smartphone } from "lucide-react";
@@ -57,7 +57,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
   const busy = state.kind === "busy";
   return (
     <Modal open={open} onClose={onClose} title="Tester sur mon téléphone">
-      <p className="muted">La scène est envoyée sur le serveur de l'appli. Scannez le QR code avec le téléphone pour l'essayer en réalité augmentée ; le lien est valable 24 heures, puis il s'efface tout seul.</p>
+      <p className="muted">La scène est envoyée sur le serveur de l'appli. Scannez le QR code avec le téléphone pour l'essayer en réalité augmentée ; le lien est valable 10 minutes, puis il s'efface tout seul.</p>
       <Field label="Clé de test" hint="Donnée par Okto ; gardée sur cet ordinateur (la même que pour la diffusion).">
         <input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
       </Field>
@@ -77,7 +77,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
               {state.url}
             </a>
             <p className="muted small">
-              Valable jusqu'au {new Date(state.expiresAt).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} · {mb(state.size)} envoyés.
+              Valable 10 minutes, jusqu'à {new Date(state.expiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {mb(state.size)} envoyés.
             </p>
             <p className="muted small">Une modification de la scène demande un nouveau lien.</p>
           </div>
