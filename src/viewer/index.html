@@ -39,7 +39,6 @@
         var wanted = okto ? [document.fonts.load('700 16px "Comfortaa"'), document.fonts.load('400 16px "Open Sans"')] : [document.fonts.load('500 16px "Jost"')];
         Promise.all(wanted).then(show, show);
       } else show();
-      else show();
     };
     css.onerror = show;
     document.head.appendChild(css);
