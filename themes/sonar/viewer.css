@@ -1,0 +1,19 @@
+/* Lecteur, thème Sonar (repris par AiR) : noir et blanc, angles droits, Jost. */
+html[data-theme~=sonar] .logo{height:40px}
+html[data-theme~=sonar],html[data-theme~=sonar] body{background:#000;color:#fff;font-family:"Jost",Futura,"Century Gothic","Trebuchet MS",sans-serif;letter-spacing:.02em}
+html[data-theme~=sonar] button,html[data-theme~=sonar] #scan div,html[data-theme~=sonar] .card__pic,html[data-theme~=sonar] #geo,html[data-theme~=sonar] #hint,html[data-theme~=sonar] #toast{border-radius:0 !important}
+html[data-theme~=sonar] #overlay{background:#000;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+html[data-theme~=sonar] #overlay h1{max-width:100%;padding:6px 14px 3px;background:#fff;color:#000;font-weight:500;font-size:26px;line-height:1.2;letter-spacing:.02em;overflow-wrap:anywhere}
+html[data-theme~=sonar] #overlay p{color:#bdbdbd}
+html[data-theme~=sonar] #start,html[data-theme~=sonar] #choose button{background:#fff;color:#000;min-height:52px;font-size:14px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+html[data-theme~=sonar] #quicklook,html[data-theme~=sonar] .card__alt,html[data-theme~=sonar] #geo-here,html[data-theme~=sonar] #list-back,html[data-theme~=sonar] #bar button{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+html[data-theme~=sonar] #list{background:#000}
+html[data-theme~=sonar] #list h2{font-weight:500;font-size:20px}
+html[data-theme~=sonar] .card__pic{background:#1a1a1a}
+html[data-theme~=sonar] .brand{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+html[data-theme~=sonar] .brand svg{display:block;height:18px;width:auto}
+html[data-theme~=sonar] .shoot__modes,html[data-theme~=sonar] #shoot-time,html[data-theme~=sonar] #photo-img,html[data-theme~=sonar] #photo-video{border-radius:0}
+html[data-theme~=sonar] .shoot__modes button,html[data-theme~=sonar] .photo__bar button{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+html[data-theme~=sonar] .shoot__modes button[aria-pressed=true],html[data-theme~=sonar] .photo__bar button.is-main{color:#000}
+html[data-theme~=sonar] #shoot-btn{border-radius:50% !important}
+html[data-theme~=sonar] #shoot-btn.is-rec span{border-radius:0}

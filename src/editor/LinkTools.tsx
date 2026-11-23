@@ -1,4 +1,4 @@
-// Lien publié : ouvrir, copier, QR code à l'écran ou à télécharger en SVG (Publier, accueil, okto.it).
+// Lien publié : ouvrir, copier, QR code à l'écran ou à télécharger en SVG (Publier, accueil, plugins de publication).
 
 import { Copy, Download, QrCode } from "lucide-react";
 import QRCode from "qrcode";

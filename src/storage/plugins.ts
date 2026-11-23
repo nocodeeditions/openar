@@ -4,7 +4,7 @@
 // La fiche est relue avec parsePluginManifest à chaque lecture : une entrée abîmée est ignorée.
 
 import { get, set } from "idb-keyval";
-import { parsePluginManifest, type PluginManifest } from "../plugins/plugin.ts";
+import { parsePluginManifest, type PluginManifest } from "../sdk/arplugin.ts";
 
 export interface InstalledPlugin {
   manifest: PluginManifest;

@@ -1,0 +1,21 @@
+/* Thème AiR : les styles de Sonar (extends), avec ses logos : réglages propres ci-dessous. */
+/* AiR : l'icône d'Interface, dessinée comme celle de Sonar (le dessin occupe 75 % de la hauteur du fichier). */
+:root[data-theme~="air"] .brand {
+  background-image: url("/air/icon.svg");
+}
+/* AiR : logo presque carré, un peu moins large que celui de Sonar. */
+:root[data-theme~="air"] .home__brand h1 img {
+  width: min(200px, 70vw);
+}
+/* AiR : « MADE BY » (capitales espacées, comme Sonar) à gauche du logo MMI, un peu plus haut ; l'ensemble centré sur
+   une ligne. */
+:root[data-theme~="air"] .brand-footer {
+  flex-direction: row;
+  justify-content: center;
+}
+:root[data-theme~="air"] .brand-footer span {
+  order: -1;
+}
+:root[data-theme~="air"] .brand-footer img {
+  height: 28px;
+}

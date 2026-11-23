@@ -24,7 +24,7 @@ import {
 } from "../storage/store.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
-import { TEMPLATE, templateFile } from "../theme.ts";
+import { THEME, themeFile } from "../sdk/themes.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { LinkTools } from "./LinkTools.tsx";
@@ -157,7 +157,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       if (!r) return;
       // Le projet garde le template de l'éditeur qui l'a créé (ou, pour un ancien projet, qui l'ouvre le premier) :
       // ses pages publiées et ses liens de test seront à ces couleurs.
-      r.project.template ??= TEMPLATE.id;
+      r.project.template ??= THEME.id;
       onOpen(r.store, r.project);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -235,21 +235,21 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   return (
     <div className="home">
       <header className="home__head">
-        {TEMPLATE.logo ? (
+        {THEME.logo ? (
           <div className="home__brand">
             <h1>
-              <img src={templateFile(TEMPLATE.logo.file)} alt={TEMPLATE.logo.alt} />
+              <img src={themeFile(THEME.logo.file)} alt={THEME.logo.alt} />
             </h1>
-            <p className="muted">{TEMPLATE.tagline}</p>
+            <p className="muted">{THEME.tagline}</p>
           </div>
         ) : (
           <>
             <span className="home__logo" aria-hidden>
-              <img src={templateFile("icon.svg")} alt="" width={44} height={44} />
+              <img src={themeFile("icon.svg")} alt="" width={44} height={44} />
             </span>
             <div>
-              <h1>{TEMPLATE.name}</h1>
-              <p className="muted">{TEMPLATE.tagline}</p>
+              <h1>{THEME.name}</h1>
+              <p className="muted">{THEME.tagline}</p>
             </div>
           </>
         )}
@@ -361,10 +361,10 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       </ul>
 
       <VersionFooter />
-      {TEMPLATE.footer ? (
-        <a className="brand-footer" href={TEMPLATE.footer.href} target="_blank" rel="noopener">
-          <img src={templateFile(TEMPLATE.footer.logo)} alt={TEMPLATE.footer.alt} />
-          <span>{TEMPLATE.footer.text}</span>
+      {THEME.footer ? (
+        <a className="brand-footer" href={THEME.footer.href} target="_blank" rel="noopener">
+          <img src={themeFile(THEME.footer.logo)} alt={THEME.footer.alt} />
+          <span>{THEME.footer.text}</span>
         </a>
       ) : null}
 

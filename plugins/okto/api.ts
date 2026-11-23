@@ -1,80 +1,22 @@
 // Publication dans un espace okto.it : chaque projet devient une appli de l'espace, à son adresse
 // https://<id>.app.okto.page, avec ses versions (retour à une version précédente depuis app.okto.it).
-// Plugin intégré « okto.it » (src/plugins/builtin.ts), qu'on active ou désactive dans Réglages › Plugins.
-// - Connexion okto.it (okto-auth.ts) : la personne publie dans les espaces dont elle est membre et qu'elle a ouverts
+// Plugin intégré « okto.it » (plugins/okto/), qu'on active ou désactive dans Réglages › Plugins.
+// - Connexion okto.it (auth.ts) : la personne publie dans les espaces dont elle est membre et qu'elle a ouverts
 //   à AR ; tout membre de l'espace met à jour ses applis, comme sur app.okto.it.
-// - Fichiers : ceux du lien de test (webar.ts, buildExport), mis dans une archive .tar.gz faite ici ; 50 Mo au plus.
+// - Fichiers : ceux du lien de test (buildExport du cœur), mis dans une archive .tar.gz (tarGz du cœur) ; 50 Mo au plus.
 // - API d'app.okto.it (0.32.0, docs/applis.md § 7 ter) : GET /api/v1/upload-apps (compte, espaces et leurs applis),
 //   POST /api/v1/upload-apps { name, space } (nouvelle appli), POST /api/v1/upload-apps/<id>/releases (nouvelle version).
-// - L'appli du projet est notée dans le projet (publish.okto, avec son espace) dès sa création : republier met à jour la
+// - L'appli du projet est notée dans le projet (data.ts, avec son espace) dès sa création : republier met à jour la
 //   même appli, depuis n'importe quel poste. Appli supprimée entre-temps : une nouvelle est créée, et c'est signalé.
 // - Avant d'envoyer l'archive, AR renouvelle le jeton et relit la liste des applis : un refus rendu en cours d'envoi
 //   peut arriver au navigateur comme une simple coupure (proxy), on l'évite.
 
-import type { OktoPublish, Project } from "../core/model.ts";
-import type { AssetUrl } from "../core/views.ts";
-import type { ProjectStore } from "../storage/store.ts";
-import { buildExport, type ExportFile } from "./webar.ts";
-import { OktoAuthError, oktoAccess, oktoLogout, rememberOktoEmail } from "./okto-auth.ts";
+import { type AssetUrl, buildExport, megabytes, type Project, type ProjectStore, tarGz } from "../../src/sdk/index.ts";
+import { OktoAuthError, oktoAccess, oktoLogout, rememberOktoEmail } from "./auth.ts";
+import type { OktoPublish } from "./data.ts";
 
 export const OKTO_APP_URL = "https://app.okto.it";
 export const OKTO_MAX_BYTES = 50 * 1024 * 1024;
-
-export const megabytes = (n: number): string => `${(Math.round((n / 1024 / 1024) * 10) / 10).toLocaleString("fr-FR")} Mo`;
-
-// ---------- archive .tar.gz ----------
-
-const BLOCK = 512;
-const enc = new TextEncoder();
-
-function header(name: string, size: number, type: "0" | "x", prefix = ""): Uint8Array<ArrayBuffer> {
-  const h = new Uint8Array(BLOCK);
-  const put = (s: string, at: number, len: number) => h.set(enc.encode(s).subarray(0, len), at);
-  const oct = (n: number, len: number) => `${n.toString(8).padStart(len - 1, "0")}\0`;
-  put(name, 0, 100);
-  put(oct(0o644, 8), 100, 8);
-  put(oct(0, 8), 108, 8);
-  put(oct(0, 8), 116, 8);
-  put(oct(size, 12), 124, 12);
-  put(oct(0, 12), 136, 12);
-  h.fill(0x20, 148, 156);
-  put(type, 156, 1);
-  put("ustar\0", 257, 6);
-  put("00", 263, 2);
-  put(prefix, 345, 155);
-  let sum = 0;
-  for (const b of h) sum += b;
-  put(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8);
-  return h;
-}
-
-const padding = (n: number): Uint8Array<ArrayBuffer> => new Uint8Array((BLOCK - (n % BLOCK)) % BLOCK);
-
-/** Enregistrement pax « <longueur> path=<chemin>\n » (la longueur compte ses propres chiffres). */
-function paxPath(path: string): Uint8Array<ArrayBuffer> {
-  const body = enc.encode(` path=${path}\n`).length;
-  let len = body + String(body).length;
-  if (String(len).length !== String(body).length) len = body + String(len).length;
-  return enc.encode(`${len} path=${path}\n`);
-}
-
-/** Archive .tar (ustar, pax pour les chemins longs) des fichiers, compressée en gzip par le navigateur. */
-export async function tarGz(files: readonly ExportFile[]): Promise<Blob> {
-  const parts: BlobPart[] = [];
-  for (const f of files) {
-    const size = f.data.size;
-    const bytes = enc.encode(f.path).length;
-    if (bytes > 100) {
-      const rec = paxPath(f.path);
-      parts.push(header("PaxHeader", rec.length, "x"), rec, padding(rec.length));
-    }
-    parts.push(header(bytes > 100 ? f.path.slice(0, 99) : f.path, size, "0"), f.data, padding(size));
-  }
-  parts.push(new Uint8Array(BLOCK * 2));
-  const tar = new Blob(parts);
-  return new Response(tar.stream().pipeThrough(new CompressionStream("gzip"))).blob();
-}
-
 
 // ---------- API d'app.okto.it ----------
 
@@ -195,6 +137,8 @@ export interface OktoPublishOptions {
   project: Project;
   store: ProjectStore;
   assetUrl: AssetUrl;
+  /** Appli déjà notée dans le projet (null : première publication). */
+  known: OktoPublish | null;
   /** Espace choisi pour une première publication (id d'un des espaces du compte). */
   space?: string;
   onStep?: (msg: string) => void;
@@ -236,7 +180,7 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
   o.onStep?.("Vérification de votre compte okto.it…");
   const account = await oktoAccount();
   const warnings = missing.map((m) => `Fichier introuvable, non publié : ${m}`);
-  const known = o.project.publish.okto;
+  const known = o.known;
   let app: { id: string; url: string; space: string } | null = null;
   if (known) {
     const where = spaceOfApp(account, known.app);

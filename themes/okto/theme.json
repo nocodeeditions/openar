@@ -1,0 +1,31 @@
+{
+  "label": "Okto.it",
+  "description": "La charte okto.it : bleu Abysse, polices Comfortaa et Open Sans, emblème O + point, boutons jaune Soleil.",
+  "order": 30,
+  "name": "ar.okto.it",
+  "tagline": "Créez des expériences de réalité augmentée\net publiez-les dans votre espace okto.it.",
+  "themeColor": "#062630",
+  "files": true,
+  "logo": { "file": "logo.svg", "alt": "ar.okto.it" },
+  "footer": { "href": "https://okto.it", "logo": "okto.svg", "alt": "okto.it", "text": "Un service okto.it, par Oktocloud" },
+  "fonts": [
+    {
+      "family": "Comfortaa",
+      "weights": "300 700",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource-variable/comfortaa@5.3.0/files/comfortaa-latin-wght-normal.woff2",
+      "sha256": "408f20ae9895ceefa460a383d76497a91abc469e3d00b49f080efc7f4b12c60e",
+      "license": "https://cdn.jsdelivr.net/npm/@fontsource-variable/comfortaa@5.3.0/LICENSE",
+      "file": "comfortaa.woff2"
+    },
+    {
+      "family": "Open Sans",
+      "weights": "300 800",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource-variable/open-sans@5.3.0/files/open-sans-latin-wght-normal.woff2",
+      "sha256": "d8e4fe0452aa2076429a9bb5d8757d00a994dd95986cf950e9a1a371b9a072a0",
+      "license": "https://cdn.jsdelivr.net/npm/@fontsource-variable/open-sans@5.3.0/LICENSE",
+      "file": "open-sans.woff2"
+    }
+  ],
+  "viewport": { "clear": "#062630", "cells": ["#0f3a46", "#0b313c"], "meters": ["#2c6b78", "#1d5562"] },
+  "plugins": ["it.okto.publish"]
+}

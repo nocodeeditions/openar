@@ -1,0 +1,14 @@
+{
+  "label": "AiR",
+  "description": "Pour tous les étudiants MMI.",
+  "order": 20,
+  "extends": "sonar",
+  "name": "AiR",
+  "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
+  "themeColor": "#000000",
+  "files": true,
+  "logo": { "file": "logo.svg", "alt": "AiR" },
+  "footer": { "href": "https://www.interface-media.com", "logo": "mmi.svg", "alt": "MMI — Interface", "text": "Made by" },
+  "fonts": [],
+  "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] }
+}

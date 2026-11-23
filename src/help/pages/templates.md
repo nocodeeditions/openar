@@ -4,10 +4,7 @@
 
 Un template change l'habillage de l'appli : couleurs, polices, logo de l'accueil, et l'apparence des pages que voient vos visiteurs. Il ne change rien à vos projets.
 
-- **Standard** : le thème sombre d'origine.
-- **Sonar** : No Code éditions, noir et blanc, angles droits, police Jost.
-- **AiR** : pour tous les étudiants MMI.
-- **Okto.it** : la charte okto.it, bleu Abysse, polices Comfortaa et Open Sans, emblème O + point, boutons jaune Soleil.
+<!-- themes -->
 
 Pour changer : **Réglages › Templates** sur l'accueil, puis **Utiliser**. L'appli se recharge ; faites-le depuis l'accueil, projet fermé. Chaque projet garde le template de l'éditeur qui l'a créé : sa page publiée et ses liens de test sont à ces couleurs, même publiés depuis un autre template. La page de scan, commune à tous les projets, prend le template de l'éditeur qui publie. Si l'onglet indique que le template est imposé, il ne peut pas être changé.
 
@@ -18,6 +15,8 @@ Un plugin ajoute une fonction à l'appli : un nouveau comportement, un format d'
 1. Ouvrez **Réglages › Plugins**.
 2. Cliquez sur **Ajouter un plugin…**, ou déposez le fichier sur l'onglet.
 3. Lisez sa fiche, puis cliquez sur **Installer**.
+
+Certains plugins sont **fournis avec AR** (en tête de l'onglet) : on les active ou on les désactive, sans les retirer ; un template peut en activer d'office.
 
 Un plugin est un fichier **.arplugin**. L'interrupteur **Activé** le coupe sans le retirer ; la corbeille le retire. Une nouvelle version du même plugin remplace l'ancienne.
 

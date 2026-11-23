@@ -2,6 +2,33 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.29.0 — 2026-11-23
+
+**Cœur, thèmes et plugins séparés** : le cœur de l'appli ne nomme plus aucun thème ni aucun plugin. Chaque thème est un
+dossier `themes/<id>/`, chaque plugin intégré un dossier `plugins/<id>/` ; ajouter ou retirer un dossier suffit, rien à
+changer dans le cœur. Rien ne change à l'écran.
+
+- **Thèmes** (`themes/<id>/`, voir `themes/README.md`) : des données seulement. `theme.json` (nom, accroche, couleurs,
+  logo, pied de page, quadrillage de la vue 3D, polices, adresse qui l'impose, plugins activés d'office, thème repris
+  avec `extends`), `editor.css` et `viewer.css` (sous `[data-theme~=<id>]`), `viewer.html` (logo et mention de la page
+  d'accueil des visiteurs), `public/` (icônes, logos). Polices téléchargées et vérifiées à la construction d'après
+  `theme.json` ; icônes PNG dessinées d'après `public/icon.svg` (`build/svg-icon.ts` : rectangles, cercles et tracés) ;
+  manifeste d'appli de chaque thème fabriqué. AiR reprend Sonar par `extends` au lieu de répéter ses styles.
+- **Plugins intégrés** (`plugins/<id>/`, voir `plugins/README.md`) : `plugin.json` au format des .arplugin, code dans
+  `index.tsx` (chargé seulement si le plugin est activé), `public/` servi à la racine (jamais par le cache hors ligne),
+  `help.md` ajouté à l'aide « Publier ». Un plugin n'utilise du cœur que `src/sdk/index.ts` ; ses données dans le
+  projet vont dans `publish.plugins[<id>]`. Le plugin okto.it y passe tel quel (connexion, publication, aide).
+- **Registres** (`src/sdk/themes.ts`, `src/sdk/plugins.ts`) : thèmes et plugins trouvés à la construction ; liste de
+  Réglages › Templates et de l'aide d'après les fiches. Le serveur lit `dist/themes.json` (thème imposé par l'adresse,
+  page et icônes de l'éditeur, liens de test au thème du projet).
+- **Lecteur** : un seul chargeur de thème (`window.arTheme`, `src/viewer/index.html`) d'après
+  `runtime/themes/<id>/theme.json` ; un export ne copie que les fichiers du thème de son projet (`files.json`,
+  `themes`), la page de scan de la cible les a tous.
+- **Frontières vérifiées** : règle ESLint (le cœur n'importe rien de `themes/` ni de `plugins/`, un plugin rien d'autre
+  que `src/sdk/index.ts`) et test qui cherche les noms des thèmes et des plugins dans `src/` et `server/`.
+- Projet : `template` accepte tout nom de thème (un projet garde le sien même ouvert dans un éditeur qui ne l'a pas) ;
+  `publish.okto` (0.28.0, jamais publié dans main) devient `publish.plugins["it.okto.publish"]`.
+
 ## 0.28.0 — 2026-11-23
 
 **Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré

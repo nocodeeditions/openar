@@ -1,10 +1,10 @@
 // Lecteur WebAR autonome : construit dans public/runtime/ (index.html + viewer.js + chunks/), puis copié dans
-// chaque export à côté de scene.json et assets/. files.json liste les fichiers : `core` (toujours copiés) et
-// `tracking` (suivi d'image MindAR, 2 Mo, copiés seulement si une scène est ancrée sur une image).
+// chaque export à côté de scene.json et assets/. files.json liste les fichiers : `core` (toujours copiés), `tracking`
+// (suivi d'image MindAR, 2 Mo, copiés seulement si une scène est ancrée sur une image) et `themes` (par thème, ses
+// fichiers et ceux des thèmes qu'il reprend, copiés seulement pour un projet de ce thème ; build/modules.ts).
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
-import { oktoFiles } from "./vite.okto.ts";
-import { sonarFiles } from "./vite.sonar.ts";
+import { viewerThemeFiles, viewerThemes } from "./build/modules.ts";
 
 function runtimeManifest(): Plugin {
   return {
@@ -13,10 +13,11 @@ function runtimeManifest(): Plugin {
       const core: string[] = [];
       const tracking: string[] = [];
       for (const [file, out] of Object.entries(bundle)) {
+        if (file.startsWith("themes/")) continue;
         const isTracking = out.type === "chunk" && out.moduleIds.some((id) => id.includes("/vendor/mindar/")) && !out.isEntry;
         (isTracking ? tracking : core).push(file);
       }
-      this.emitFile({ type: "asset", fileName: "files.json", source: JSON.stringify({ core: core.sort(), tracking: tracking.sort() }, null, 2) });
+      this.emitFile({ type: "asset", fileName: "files.json", source: JSON.stringify({ core: core.sort(), tracking: tracking.sort(), themes: viewerThemeFiles(Object.keys(bundle)) }, null, 2) });
     },
   };
 }
@@ -25,8 +26,8 @@ export default defineConfig({
   root: "src/viewer",
   base: "./",
   publicDir: false,
-  // sonar.css et sa police : chargées par la page seulement si elle est en Sonar (listées dans files.json, donc exportées).
-  plugins: [runtimeManifest(), sonarFiles({ dir: "", css: "sonar.css", font: "sonar-jost.woff2", icons: false }), oktoFiles({ dir: "", css: "okto.css", prefix: "okto-", icons: false })],
+  // Thèmes : runtime/themes/<id>/, chargés par la page seulement si elle a ce thème (src/viewer/index.html).
+  plugins: [viewerThemes(), runtimeManifest()],
   // MindAR (tfjs) importe node-fetch dans une branche réservée à Node.
   resolve: { alias: { "node-fetch": fileURLToPath(new URL("./src/vendor/node-stub.ts", import.meta.url)) } },
   build: {

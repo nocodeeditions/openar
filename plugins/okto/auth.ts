@@ -3,7 +3,7 @@
 // choisit les espaces ouverts à AR, et AR reçoit un jeton d'une heure (renouvelé, 30 jours au plus sans se reconnecter),
 // utilisable seulement pour publier des applis (pas pour le reste d'okto.it).
 // - Fenêtre de connexion à part (window.open) : l'éditeur et le projet ouvert restent en place. Retour sur
-//   public/okto-login.html, qui renvoie le code par BroadcastChannel (et window.opener s'il existe encore).
+//   plugins/okto/public/okto-login.html (servie à la racine, adresse de retour enregistrée sur app.okto.it), qui renvoie le code par BroadcastChannel (et window.opener s'il existe encore).
 // - PKCE S256 obligatoire ; `state` et émetteur (`iss`) vérifiés au retour.
 // - Jetons gardés sur ce poste (localStorage), comme les réglages de publication ; renouvellement sous verrou
 //   (navigator.locks) : deux onglets ne consomment pas le même jeton de renouvellement (il est à usage unique).

@@ -8,9 +8,9 @@
 import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
-import { templateHtml } from "../theme.ts";
+import { themePage } from "../sdk/themes.ts";
 import { putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
-import { buildExport } from "./webar.ts";
+import { buildExport, runtimeList as filesOf, runtimeThemes } from "./webar.ts";
 
 export interface CatalogImage {
   scene: number;
@@ -119,7 +119,9 @@ async function runtimeFile(name: string): Promise<Blob> {
 
 async function runtimeList(): Promise<string[]> {
   const raw: unknown = JSON.parse(await (await runtimeFile("files.json")).text());
-  return ["core", "tracking"].flatMap((k) => arr(Reflect.get(o(raw), k)).filter((x): x is string => typeof x === "string" && x !== "index.html"));
+  // À la racine de la cible : le lecteur et tous les thèmes (chaque projet de la page de scan garde le sien).
+  const all = [...filesOf(raw, "core"), ...filesOf(raw, "tracking"), ...Object.values(runtimeThemes(raw)).flat()];
+  return [...new Set(all)].filter((x) => x !== "index.html");
 }
 
 async function sha256(data: Blob | string): Promise<string> {
@@ -136,11 +138,11 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.ch
  */
 export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}): Promise<Blob> {
   const html = await (await runtimeFile("index.html")).text();
-  // ar-root : chemin du lecteur, lu par la page pour charger les polices de son template (src/viewer/index.html).
+  // ar-root : chemin du lecteur, lu par la page pour charger son thème (src/viewer/index.html).
   const tags = Object.entries({ "ar-page": page, "ar-root": root, ...meta })
     .map(([k, v]) => `<meta name="${k}" content="${escapeHtml(v)}">`)
     .join("");
-  const out = templateHtml(html)
+  const out = themePage(html)
     .replaceAll("Expérience AR", escapeHtml(title))
     .replace(/src="\.\/viewer\.js"/, `src="${root}viewer.js"`)
     .replace(/<head>/, `<head>${tags}`);

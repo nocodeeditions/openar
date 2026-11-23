@@ -123,8 +123,15 @@ src/editor/    interface React de l'éditeur, vue 3D (viewport.ts), état + hist
 src/storage/   couche fichiers : ProjectStore (dossier local ou OPFS) ; une version Tauri n'aura qu'à en fournir une autre
 src/export/    export WebAR (dossier ou .zip, QR code, Quick Look .usdz), diffusion (target.ts, publish.ts)
 src/vendor/    MindAR compilé (suivi d'image, MIT) : pas installable par npm, voir CHANGELOG 0.3.0
+src/sdk/       frontière avec les modules : registres des thèmes et des plugins, fiches, API des plugins (index.ts)
+themes/<id>/   thèmes (« Templates ») : données seulement, voir themes/README.md
+plugins/<id>/  plugins intégrés, voir plugins/README.md
+build/         outillage de construction : thèmes et plugins (modules.ts), polices, icônes PNG d'après SVG
 server/        serveur : éditeur, relais de diffusion S3/FTP, tests de 10 minutes
 ```
+
+Le cœur (`src/`, `server/`) ne nomme aucun thème ni aucun plugin : ils sont trouvés à la construction. Ajouter ou
+retirer un dossier de `themes/` ou de `plugins/` suffit ; ESLint et `src/sdk/modules.test.ts` vérifient la frontière.
 
 ## Vidéos à fond transparent
 

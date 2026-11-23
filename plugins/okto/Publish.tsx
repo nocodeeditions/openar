@@ -1,16 +1,14 @@
-// Plugin intégré okto.it (src/plugins/builtin.ts), chargé seulement s'il est activé (targetPlugins.tsx) :
+// Interface du plugin intégré okto.it (plugins/okto/), chargée seulement s'il est activé :
 // - Réglages › Publication : compte okto.it connecté, espaces ouverts à AR, déconnexion ;
 // - fenêtre Publier : « Dans votre espace okto.it » (connexion, choix de l'espace à la première publication, envoi avec
 //   avancement, lien et QR code de l'appli).
 
 import { CloudUpload, LogIn, LogOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type OktoLogin, OktoAuthError, OKTO_SESSION_EVENT, oktoLogin, oktoLogout, type OktoSession, loadOktoSession } from "../export/okto-auth.ts";
-import { megabytes, type OktoAccount, oktoAccount, publishToOkto, spaceOfApp } from "../export/okto.ts";
-import { prepareTargets } from "./prepare.ts";
-import { LinkTools } from "./LinkTools.tsx";
-import { useEditor } from "./state.ts";
-import type { TargetSectionProps } from "./targetPlugins.tsx";
+import { LinkTools, megabytes, pluginData, prepareTargets, savePluginData, type TargetSectionProps, useEditor } from "../../src/sdk/index.ts";
+import { type OktoAccount, oktoAccount, publishToOkto, spaceOfApp } from "./api.ts";
+import { type OktoLogin, OktoAuthError, OKTO_SESSION_EVENT, oktoLogin, oktoLogout, type OktoSession, loadOktoSession } from "./auth.ts";
+import { parseOktoPublish, PLUGIN_ID } from "./data.ts";
 
 /** Connexion okto.it de ce poste, relue quand elle change (dans cette fenêtre ou une autre). */
 function useOktoSession(): OktoSession | null {
@@ -146,7 +144,7 @@ export function OktoPublishSection({ ed, busy, setBusy }: TargetSectionProps) {
   // ne sert ici qu'à désactiver les autres boutons pendant l'envoi).
   const [step, setStep] = useState("");
   const [sent, setSent] = useState<{ sent: number; total: number } | null>(null);
-  const okto = useEditor(ed).project.publish.okto;
+  const okto = parseOktoPublish(pluginData(useEditor(ed).project, PLUGIN_ID));
 
   const spaces = account.kind === "ok" ? account.account.spaces : [];
   const home = account.kind === "ok" && okto ? spaceOfApp(account.account, okto.app) : null;
@@ -166,20 +164,13 @@ export function OktoPublishSection({ ed, busy, setBusy }: TargetSectionProps) {
         project: ed.get().project,
         store: ed.store,
         assetUrl: ed.assetUrl,
+        known: okto,
         space: chosen || undefined,
         onStep: setStep,
         onProgress: (n, total) => setSent({ sent: n, total }),
-        onCreated: async (created) => {
-          ed.update((draft) => {
-            draft.publish.okto = created;
-          });
-          await ed.saveNow();
-        },
+        onCreated: (created) => savePluginData(ed, PLUGIN_ID, created),
       });
-      ed.update((draft) => {
-        draft.publish.okto = r.okto;
-      });
-      await ed.saveNow();
+      await savePluginData(ed, PLUGIN_ID, r.okto);
       const what = !r.active ? "Version enregistrée, mais pas mise en ligne : une version plus récente l'est déjà" : r.created ? "Appli créée et en ligne" : "Nouvelle version en ligne";
       setDone({ msg: `${what} (${r.files} fichiers, ${megabytes(r.bytes)}).`, warnings: r.warnings });
       reload();
@@ -214,10 +205,10 @@ export function OktoPublishSection({ ed, busy, setBusy }: TargetSectionProps) {
           {account.kind === "error" ? <p className="status status--error">{account.msg}</p> : null}
           {account.kind === "ok" && spaces.length === 0 ? <p className="status warn small">Aucun espace ouvert à AR : déconnectez-vous dans Réglages › Publication, puis reconnectez-vous en cochant un espace.</p> : null}
           {mustPick ? (
-            <fieldset className="okto-spaces">
+            <fieldset className="choice-chips">
               <legend className="small">Espace où publier ce projet</legend>
               {spaces.map((s) => (
-                <label key={s.id} className="okto-spaces__choice">
+                <label key={s.id} className="choice-chips__choice">
                   <input type="radio" name="okto-space" value={s.id} checked={chosen === s.id} onChange={() => setSpace(s.id)} />
                   <span>{s.name}</span>
                 </label>
@@ -232,7 +223,7 @@ export function OktoPublishSection({ ed, busy, setBusy }: TargetSectionProps) {
         </>
       )}
       {step ? (
-        <div className="okto-progress" role="status" aria-live="polite">
+        <div className="progress-bar" role="status" aria-live="polite">
           <p className="status status--info">
             {step}
             {pct !== null && pct < 100 ? ` ${pct} %` : ""}

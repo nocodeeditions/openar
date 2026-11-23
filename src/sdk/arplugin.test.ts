@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { compareVersions, kindsLabel, parsePluginManifest, readPluginArchive } from "./plugin.ts";
+import { compareVersions, kindsLabel, parsePluginManifest, readPluginArchive } from "./arplugin.ts";
 
 const FICHE = { format: "arplugin/1", id: "fr.mmi.rebond", name: "Rebond", version: "1.0.0", author: "Promo MMI", kinds: ["behavior"], minApp: "0.16.0" };
 const archive = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([n, c]) => [n, strToU8(c)])));

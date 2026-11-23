@@ -1,11 +1,15 @@
 /// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { deflateSync } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { oktoFiles } from "./vite.okto.ts";
-import { sonarFiles } from "./vite.sonar.ts";
+import { editorModules, pluginPages } from "./build/modules.ts";
+import { encodePng } from "./build/png.ts";
+
+const pkg: unknown = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+const pkgVersion: unknown = typeof pkg === "object" && pkg !== null ? Reflect.get(pkg, "version") : undefined;
+const VERSION = typeof pkgVersion === "string" ? pkgVersion : "0.0.0";
 
 // ---------- icônes PNG (192 et 512) dessinées à la construction, d'après public/icon.svg ----------
 // Pas de fichier binaire dans le dépôt : changer une couleur ici change toutes les icônes.
@@ -59,62 +63,34 @@ function iconSample(x: number, y: number): [number, number, number, number] {
   return [...ICON.bg, 1];
 }
 
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-function crc32(data: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const b of data) c = (CRC_TABLE[(c ^ b) & 0xff] ?? 0) ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type: string, data: Uint8Array): Buffer {
-  const head = Buffer.alloc(8);
-  head.writeUInt32BE(data.length, 0);
-  head.write(type, 4, "latin1");
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
-  return Buffer.concat([head, data, crc]);
-}
-
 /** Icône carrée de `size` pixels, en PNG (RVBA, anticrénelée par 4 × 4 échantillons par pixel). */
 function drawIconPng(size: number): Buffer {
   const S = 4;
   const k = 512 / size;
-  const rows = Buffer.alloc(size * (size * 4 + 1));
+  const px = new Uint8Array(size * size * 4);
   for (let py = 0; py < size; py++) {
-    const row = py * (size * 4 + 1);
-    rows[row] = 0; // pas de filtre
-    for (let px = 0; px < size; px++) {
+    for (let x = 0; x < size; x++) {
       let r = 0;
       let g = 0;
       let b = 0;
       let a = 0;
       for (let sy = 0; sy < S; sy++) {
         for (let sx = 0; sx < S; sx++) {
-          const c = iconSample((px + (sx + 0.5) / S) * k, (py + (sy + 0.5) / S) * k);
+          const c = iconSample((x + (sx + 0.5) / S) * k, (py + (sy + 0.5) / S) * k);
           r += c[0] * c[3];
           g += c[1] * c[3];
           b += c[2] * c[3];
           a += c[3];
         }
       }
-      const o = row + 1 + px * 4;
-      rows[o] = a ? Math.round(r / a) : 0;
-      rows[o + 1] = a ? Math.round(g / a) : 0;
-      rows[o + 2] = a ? Math.round(b / a) : 0;
-      rows[o + 3] = Math.round((a / (S * S)) * 255);
+      const o = (py * size + x) * 4;
+      px[o] = a ? Math.round(r / a) : 0;
+      px[o + 1] = a ? Math.round(g / a) : 0;
+      px[o + 2] = a ? Math.round(b / a) : 0;
+      px[o + 3] = Math.round((a / (S * S)) * 255);
     }
   }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // 8 bits par canal
-  ihdr[9] = 6; // RVBA
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk("IHDR", ihdr), pngChunk("IDAT", deflateSync(rows)), pngChunk("IEND", new Uint8Array(0))]);
+  return encodePng(size, px);
 }
 
 function iconPngs(): Plugin {
@@ -132,10 +108,8 @@ export default defineConfig({
   plugins: [
     react(),
     iconPngs(),
-    // Template Sonar : polices et icônes PNG dans dist/sonar/ (le reste de public/sonar/ est copié tel quel).
-    sonarFiles({ dir: "sonar/", css: "fonts.css", font: "jost.woff2", icons: true }),
-    // Template Okto.it : polices Comfortaa et Open Sans, icônes PNG dans dist/okto/ (public/okto/ est copié tel quel).
-    oktoFiles({ dir: "okto/", css: "fonts.css", prefix: "", icons: true }),
+    // Thèmes (themes/<id>/ → dist/<id>/) et plugins intégrés (plugins/<id>/public/ → dist/) : build/modules.ts.
+    editorModules(VERSION),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["icon.svg", "runtime/**/*"],
@@ -157,8 +131,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Les liens de test, les pages publiées dans le bucket NoCode et l'API sont toujours servis par le serveur, jamais
-        // par la page de l'éditeur mise en cache. okto-login.html (retour de la connexion okto.it, avec ?code=…) non plus.
-        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//, /^\/okto-login\.html/],
+        // par la page de l'éditeur mise en cache. Les pages des plugins (retour d'une connexion, avec ?code=…) non plus.
+        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//, ...pluginPages(VERSION)],
       },
     }),
   ],
@@ -167,5 +141,5 @@ export default defineConfig({
   // Worker de compilation des images repères (src/editor/target-worker.ts) : module ES, comme l'appli.
   worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: { environment: "node", include: ["src/**/*.test.ts", "themes/**/*.test.ts", "plugins/**/*.test.ts", "build/**/*.test.ts"] },
 });

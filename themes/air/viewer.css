@@ -1,0 +1,4 @@
+/* Lecteur, thème AiR : les styles de Sonar (extends), avec son logo et la mention MMI sur une ligne. */
+html[data-theme~=air] .logo{height:50px}
+html[data-theme~=air] .brand{flex-direction:row;justify-content:center;gap:10px}
+html[data-theme~=air] .brand svg{height:26px}
