@@ -124,7 +124,13 @@ async function call(key: string, method: "GET" | "POST", path: string, body?: Bo
   try {
     res = await fetch(`${OKTO_APP_URL}${path}`, { method, headers: { authorization: `Bearer ${key}`, ...headers }, body, cache: "no-store" });
   } catch {
-    throw new OktoError(0, "app.okto.it ne répond pas : vérifiez la connexion à Internet.");
+    // Réponse illisible pour le navigateur : pas de réseau, ou envoi coupé par un proxy (taille, délai) sans en-têtes CORS.
+    throw new OktoError(
+      0,
+      body instanceof Blob
+        ? `L'envoi vers app.okto.it a été coupé (${megabytes(body.size)}) : connexion interrompue, ou envoi refusé en route. Réessayez ; si cela se répète, signalez-le avec la taille indiquée.`
+        : "app.okto.it ne répond pas : vérifiez la connexion à Internet.",
+    );
   }
   const out: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new OktoError(res.status, text(out, "message") || `app.okto.it a refusé l'envoi (${res.status}).`, text(out, "error"));
