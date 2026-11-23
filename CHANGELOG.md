@@ -2,6 +2,20 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.26.2 — 2026-11-23
+
+- **Plus de template standard au chargement** (signalé par Rudy) : un lien de test d'un projet Sonar ou AiR s'affichait
+  d'abord en standard (fond gris, cube, boutons arrondis) le temps de lire la scène. Le serveur garde maintenant le
+  template du projet avec le test et sert la page directement à ses couleurs (`server/main.ts`). Les pages publiées
+  l'avaient déjà.
+- **Police sans saut** : en Sonar et AiR, la page reste noire jusqu'à l'arrivée de la police Jost (demandée dès le
+  début, 1,5 s d'attente au plus), au lieu de s'afficher d'abord dans une autre police.
+- **Logo Sonar du lecteur à 40 px de haut** (demande de Rudy) ; AiR et standard restent à 50 px.
+- **Vérifié** (en local) : serveur lancé avec une fausse clé, liens de test d'un projet Sonar et d'un projet AiR servis
+  directement à leurs couleurs ; lecteur en Sonar sur un téléphone simulé à 375 px, police chargée avant l'affichage,
+  logo de 199 × 40 px ; en ligne, 0.26.1 : vérifications au vert (eslint, tsc, 43 tests). **Non vérifié** : sur un
+  vrai téléphone.
+
 ## 0.26.1 — 2026-11-22
 
 - **Logos du lecteur à 50 px de haut** (demande de Rudy), pour les trois templates : icône cube (standard), logo AiR, et
