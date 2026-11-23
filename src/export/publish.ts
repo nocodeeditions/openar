@@ -1,10 +1,11 @@
 // Diffusion sur la cible (bucket S3 ou FTP réglés sur ce poste, voir target.ts) : publication des projets, liste
-// catalog.json lue par la page de scan, interrupteur « publié ». Les liens de test, eux, restent sur le serveur de
-// l'appli (24 h, TestDialog.tsx). Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les
-// fichiers.
+// catalog.json lue par la page de scan (et, plus tard, par l'annuaire AiR : chaque projet y a son cartel public),
+// interrupteur « publié ». Les liens de test, eux, restent sur le serveur de l'appli (10 minutes, TestDialog.tsx).
+// Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les fichiers.
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
 // les pages des projets le chargent depuis là (../../viewer.js).
 
+import { parseCard, type ProjectCard, publicCard } from "../core/card.ts";
 import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
@@ -39,6 +40,8 @@ export interface CatalogEntry {
   published: boolean;
   /** Projet de l'éditeur d'où vient la publication (clé des projets récents) : relie le tableau de bord au catalogue. */
   source: string;
+  /** Cartel public (auteurs, année, promo, liens ; sans la description ni les crédits) : liste « World », annuaire. */
+  card?: ProjectCard;
 }
 
 export interface Catalog {
@@ -74,6 +77,7 @@ function parseCatalog(raw: unknown): Catalog {
       const scene: unknown = Reflect.get(x, "scene");
       return typeof scene === "number" && str(x, "target") ? [{ scene, sceneName: str(x, "sceneName") || "Scène", target: str(x, "target"), hash: str(x, "hash") }] : [];
     });
+    const card = parseCard(Reflect.get(e, "card"));
     return [
       {
         id,
@@ -88,6 +92,7 @@ function parseCatalog(raw: unknown): Catalog {
         images,
         published: Reflect.get(e, "published") !== false,
         source: str(e, "source"),
+        ...(card ? { card } : {}),
       },
     ];
   });
@@ -258,6 +263,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     images,
     published: true,
     source: opts.source,
+    ...(p.card ? { card: publicCard(p.card) } : {}),
   };
   cat.projects = [entry, ...cat.projects.filter((e) => e.id !== id)];
   step?.("Mise à jour de la liste des projets…");
