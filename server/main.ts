@@ -4,7 +4,7 @@
 // - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
-// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 24 h sur le disque,
+// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 10 minutes sur le disque,
 //   servie sous /test/<code>/, puis l'efface.
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
@@ -23,10 +23,10 @@ const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
 const RUNTIME = path.join(ROOT, "runtime");
-// Tests (seule donnée gardée, 24 h) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
+// Tests (seule donnée gardée, 10 minutes) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
 const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
 const TESTS = path.join(DATA, "ar-tests");
-const TEST_TTL = 24 * 3600;
+const TEST_TTL = 10 * 60;
 
 const STATIC_TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -255,7 +255,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
   }
 }
 
-// ---------- tests (seule exception : gardés 24 h) ----------
+// ---------- tests (seule exception : gardés 10 minutes) ----------
 
 /** Fichiers acceptés pour un test : la scène, sa version Quick Look et les médias (jamais de HTML ni de script). */
 function testEntry(name: string): boolean {
@@ -264,9 +264,14 @@ function testEntry(name: string): boolean {
   return !!m?.[1] && !m[1].startsWith(".") && ext(m[1]) in TARGET_TYPES && !["html", "js", "css", "svg", "webmanifest"].includes(ext(m[1]));
 }
 
+/** Template du projet testé (celui de l'éditeur qui l'a créé), pour servir la page à ses couleurs dès le départ. */
+type TestTemplate = "ar" | "sonar" | "air" | "okto";
+const isTestTemplate = (v: unknown): v is TestTemplate => v === "ar" || v === "sonar" || v === "air" || v === "okto";
+
 interface TestMeta {
   name: string;
   expiresAt: string;
+  template?: TestTemplate;
 }
 
 async function readMeta(code: string): Promise<TestMeta | null> {
@@ -274,8 +279,9 @@ async function readMeta(code: string): Promise<TestMeta | null> {
     const raw: unknown = JSON.parse(await fs.readFile(path.join(TESTS, code, "meta.json"), "utf8"));
     const expiresAt = get(raw, "expiresAt");
     const name = get(raw, "name");
+    const template = get(raw, "template");
     if (typeof expiresAt !== "string") return null;
-    return { expiresAt, name: typeof name === "string" ? name : "Expérience AR" };
+    return { expiresAt, name: typeof name === "string" ? name : "Expérience AR", ...(isTestTemplate(template) ? { template } : {}) };
   } catch {
     return null;
   }
@@ -311,18 +317,26 @@ async function createTest(req: http.IncomingMessage, res: http.ServerResponse): 
     if (data && target && testEntry(n)) await fs.writeFile(target, data);
   }
   const pname = get(get(doc, "project"), "name");
-  const meta: TestMeta = { name: typeof pname === "string" && pname.trim() ? pname.trim().slice(0, 80) : "Expérience AR", expiresAt: new Date(Date.now() + TEST_TTL * 1000).toISOString() };
+  const ptemplate = get(get(doc, "project"), "template");
+  const meta: TestMeta = {
+    name: typeof pname === "string" && pname.trim() ? pname.trim().slice(0, 80) : "Expérience AR",
+    expiresAt: new Date(Date.now() + TEST_TTL * 1000).toISOString(),
+    ...(isTestTemplate(ptemplate) ? { template: ptemplate } : {}),
+  };
   await fs.writeFile(path.join(dir, "meta.json"), JSON.stringify(meta));
   console.log(`test ${code} créé (${names.length} fichiers, ${(body.length / 1024 / 1024).toFixed(1)} Mo, jusqu'au ${meta.expiresAt})`);
   json(res, 201, { code, path: `test/${code}/`, expiresAt: meta.expiresAt });
 }
 
-/** Page du lecteur (runtime/index.html) avec le titre donné, aux couleurs du template de l'adresse. */
-async function servePlayer(res: http.ServerResponse, title: string, sonar: boolean): Promise<void> {
+/**
+ * Page du lecteur (runtime/index.html) avec le titre donné, aux couleurs du template du projet (sinon de l'adresse) :
+ * posé dans la page elle-même, le visiteur ne voit pas d'abord le template standard le temps que scene.json arrive.
+ */
+async function servePlayer(res: http.ServerResponse, title: string, template: TestTemplate): Promise<void> {
   const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
   if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
   const out = html.replaceAll("Expérience AR", escHtml(title));
-  send(res, 200, sonar ? out.replace(/<html\b/, '<html data-template="sonar"') : out, "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+  send(res, 200, template === "ar" ? out : out.replace(/<html\b/, `<html data-template="${template}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -338,7 +352,7 @@ async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, co
     return;
   }
   const file = rest.replace(/^\//, "");
-  if (file === "" || file === "index.html") return servePlayer(res, meta.name, isSonar(req));
+  if (file === "" || file === "index.html") return servePlayer(res, meta.name, meta.template ?? (isSonar(req) ? "sonar" : "ar"));
   if (testEntry(file)) {
     const target = inside(path.join(TESTS, code), file);
     const type = TARGET_TYPES[ext(file)];
@@ -443,5 +457,6 @@ const server = http.createServer((req, res) => {
 
 await fs.mkdir(TESTS, { recursive: true }).catch((e: unknown) => console.error("dossier", TESTS, e));
 void cleanup();
-setInterval(() => void cleanup(), 3600 * 1000).unref();
+// Nettoyage toutes les 5 minutes (un lien expiré est refusé dès son expiration, même avant).
+setInterval(() => void cleanup(), 5 * 60 * 1000).unref();
 server.listen(PORT, () => console.log(`AR sur le port ${PORT} (relais et tests ${KEY ? "activés" : "désactivés"})`));

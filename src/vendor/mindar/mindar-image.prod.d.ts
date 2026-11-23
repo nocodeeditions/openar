@@ -1,6 +1,6 @@
 // Types de MindAR 1.2.5 (suivi d'image), fichiers compilés repris de mind-ar/dist (licence MIT, voir LICENSE).
 // La bibliothèque n'est pas installée par npm : sa dépendance native `canvas` casse l'installation.
-// Seule la partie utilisée par AeroCraft est décrite ici.
+// Seule la partie utilisée par l'appli est décrite ici.
 
 export interface MindTargets {
   /** Taille de chaque image repère, en pixels de l'image compilée. */

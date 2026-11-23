@@ -2,7 +2,7 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
-## 0.27.0 — 2026-11-23
+## 0.28.0 — 2026-11-23
 
 **Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré
 **okto.it**, avec la **connexion okto.it** (pas de clé à coller).
@@ -35,7 +35,7 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
   défaut du plugin) ; archive vérifiée par le contrôle d'app.okto.it et extraite par apps-host (noms longs et accents
   compris).
 
-## 0.26.0 — 2026-11-22
+## 0.27.0 — 2026-11-23
 
 Nouveau template **Okto.it**, aux couleurs de la charte okto.it.
 
@@ -48,7 +48,69 @@ Nouveau template **Okto.it**, aux couleurs de la charte okto.it.
 - **Fichiers fabriqués à la construction** (vite.okto.ts), le dépôt ne garde aucun binaire : polices Comfortaa et
   Open Sans (SIL OFL 1.1, version et empreinte figées, licences jointes), icônes PNG 192 et 512. Sans réseau, polices
   de repli du système.
+- **Lien de test** : le serveur sert aussi le template Okto.it directement (`server/main.ts`, comme Sonar et AiR
+  depuis la 0.26.2) ; le lecteur charge les polices Comfortaa et Open Sans avant de s'afficher.
 - Aide (page Templates) et 1 test mis à jour.
+
+## 0.26.2 — 2026-11-23
+
+- **Plus de template standard au chargement** (signalé par Rudy) : un lien de test d'un projet Sonar ou AiR s'affichait
+  d'abord en standard (fond gris, cube, boutons arrondis) le temps de lire la scène. Le serveur garde maintenant le
+  template du projet avec le test et sert la page directement à ses couleurs (`server/main.ts`). Les pages publiées
+  l'avaient déjà.
+- **Police sans saut** : en Sonar et AiR, la page reste noire jusqu'à l'arrivée de la police Jost (demandée dès le
+  début, 1,5 s d'attente au plus), au lieu de s'afficher d'abord dans une autre police.
+- **Logo Sonar du lecteur à 40 px de haut** (demande de Rudy) ; AiR et standard restent à 50 px.
+- **Vérifié** (en local) : serveur lancé avec une fausse clé, liens de test d'un projet Sonar et d'un projet AiR servis
+  directement à leurs couleurs ; lecteur en Sonar sur un téléphone simulé à 375 px, police chargée avant l'affichage,
+  logo de 199 × 40 px ; en ligne, 0.26.1 : vérifications au vert (eslint, tsc, 43 tests). **Non vérifié** : sur un
+  vrai téléphone.
+
+## 0.26.1 — 2026-11-22
+
+- **Logos du lecteur à 50 px de haut** (demande de Rudy), pour les trois templates : icône cube (standard), logo AiR, et
+  pour Sonar le mot « SONAR » seul, sans « no code • just flow » (248 px de large).
+- **Vérifié** (lecteur construit en local, téléphone simulé à 375 px) : les trois logos à 50 px, centrés en haut, sans
+  chevauchement avec le titre ; en ligne, 0.26.0 : vérifications au vert (eslint, tsc, 43 tests).
+
+## 0.26.0 — 2026-11-22
+
+**Assistant IA : Gemini et Mistral** en plus de Claude (demande de Rudy).
+
+- **Choix de l'IA** dans les réglages de l'assistant : Claude (Anthropic), Gemini (Google) ou Mistral (Mistral AI).
+  Chacune avec la clé API de l'utilisateur, appelée directement depuis le navigateur (les deux API l'acceptent,
+  vérifié) ; une clé par IA, gardée dans ce navigateur. Lien vers le site où créer la clé, coût et usage des données
+  rappelés pour chacune (offres gratuites de Google et Mistral). Changer d'IA ou de modèle commence une nouvelle
+  conversation. Les réglages d'avant (clé Claude) sont repris.
+- **Modèles** : Gemini Flash (dernière version, par défaut), Gemini 4 Hydrogen, Gemini 3.5 Flash-Lite ; Mistral Large 4
+  (par défaut), Mistral Small 4. **Autre modèle (nom exact)…** pour un modèle plus récent, sans attendre une mise à jour.
+- **Même assistant** : mêmes outils, même invite, même historique (Annuler). Gemini et Mistral passent par leur API
+  « compatible OpenAI » (`src/assistant/compat.ts`) ; les signatures de réflexion de Gemini sont renvoyées telles quelles.
+  Erreurs expliquées en français (clé refusée, modèle introuvable, limite de l'offre gratuite). 4 nouveaux tests
+  (Gemini, Mistral, clé refusée par Google, reprise des réglages).
+- **Aide** : page « Assistant IA » réécrite (choisir son IA, modèles, données).
+- **Vérifié** : réponses réelles des deux API à une fausse clé (Google 400, Mistral 401) bien reconnues ; accès depuis
+  le navigateur accepté par les deux ; en ligne, 0.25.2 : vérifications au vert (eslint, tsc, 39 tests).
+  **Non vérifié** : une vraie conversation avec Gemini et Mistral (il faut des clés) ; noms des modèles à confirmer à
+  l'usage (ils changent souvent).
+
+## 0.25.2 — 2026-11-22
+
+- **Ménage des textes** (demande d'Oktopod, pour raison juridique) : plus aucune mention d'un logiciel tiers dans les
+  notes de version (CHANGELOG, fenêtre Nouveautés) ni dans les commentaires du code.
+- **README** : liens de test valables 10 minutes (et non 24 h), nettoyage toutes les 5 minutes.
+
+## 0.25.1 — 2026-11-22
+
+- **Lien de test valable 10 minutes** (au lieu de 24 h ; demande de Rudy) : le serveur efface les tests expirés toutes
+  les 5 minutes, et refuse un lien dès son expiration. Fenêtre Tester (« Valable 10 minutes, jusqu'à 17:42 ») et aide
+  mises à jour.
+- **Logos complets dans le lecteur** : en haut de la page d'accueil, en petit (30 px de haut), le logo Sonar
+  (« no code • just flow ») ou AiR au lieu de leur icône ; le template standard garde son icône.
+- **Région S3** : la valeur « garage » écrite d'office par les versions d'avant n'est plus affichée (vide revient au
+  même : le serveur prend « garage »). Elle n'est pas obligatoire.
+- **Vérifié** (lecteur construit en local) : logos Sonar et AiR en haut de la page d'accueil ; en ligne, 0.25.0 :
+  vérifications au vert (eslint, tsc, 39 tests). **Non vérifié** : un vrai lien de test de 10 minutes (il faut la clé).
 
 ## 0.25.0 — 2026-11-22
 
@@ -110,8 +172,7 @@ Retours de Rudy après l'essai sur iPhone (photo, vidéo, page d'accueil du lect
 ## 0.23.1 — 2026-11-22
 
 - **Action « Prendre une photo » retirée** (demande de Rudy) : elle faisait doublon avec le déclencheur Photo / Vidéo
-  du lecteur, et Aero n'en a pas. On revient aux 16 actions d'Aero (comportements, aide « Les 16 actions », assistant
-  IA). Un projet qui l'utilisait s'ouvre toujours : elle devient une action « Attendre » de durée nulle
+  du lecteur. On revient aux 16 actions (comportements, aide « Les 16 actions », assistant IA). Un projet qui l'utilisait s'ouvre toujours : elle devient une action « Attendre » de durée nulle
   (`parseAction`, 1 test remplacé). Le déclencheur Photo / Vidéo du lecteur ne change pas ;
   les commentaires du lecteur (ordre des modes : 8th Wall d'abord) sont remis à jour.
 - **Vérifié** (en ligne, 0.23.0) : vérifications au vert (eslint, tsc, 38 tests), lecteur en ligne avec le déclencheur.
