@@ -7,7 +7,7 @@
 
 import { CloudUpload, Copy, Download, EyeOff, IdCard, Link2, QrCode, ScanLine } from "lucide-react";
 import QRCode from "qrcode";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cardProblems, missingSentence } from "../core/card.ts";
 import { setProjectCard } from "../core/model.ts";
 import { publishProject, removeProject } from "../export/publish.ts";
@@ -16,6 +16,7 @@ import { download } from "../export/webar.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { TEMPLATE } from "../theme.ts";
 import { type CardDraft, CardForm, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
+import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
@@ -91,10 +92,19 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   const missing = cardProblems(st.project.name, st.project.card, { air, publish: true });
   /** Infos du projet (cartel) en cours de modification ; null : repliées. */
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
-  const openCard = () => setCardDraft(draftFrom(st.project.name, st.project.card, st.project.author));
-  const saveCard = () => {
+  const cover = useMemo(() => coverContext(st.project, ed.store), [st.project, ed.store]);
+  const openCard = () => setCardDraft(draftFrom(st.project.name, st.project.card, st.project.author, cover.hasTarget));
+  const saveCard = async () => {
     const d = cardDraft;
     if (!d || draftProblems(d, { air, publish: false }).length) return;
+    try {
+      const c = st.project.card?.cover;
+      const blob = await coverToSave(d, cover, c?.source === "image" ? c.shape : null);
+      if (blob) await ed.store.writeCover(blob);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
     ed.update((p) => {
       p.name = d.name.trim();
       setProjectCard(p, draftToCard(d));
@@ -119,7 +129,8 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
     setResult(null);
     try {
       await prepareTargets(ed, setBusy);
-      const r = await publishProject(target, { project: ed.get().project, store: ed.store, assetUrl: ed.assetUrl, thumb: await snapshot(), source: ed.store.key, onStep: setBusy });
+      const thumb = await projectCover(ed.get().project, ed.store, snapshot);
+      const r = await publishProject(target, { project: ed.get().project, store: ed.store, assetUrl: ed.assetUrl, thumb, source: ed.store.key, onStep: setBusy });
       setPublished(r.id, r.updatedAt);
       await ed.saveNow();
       setResult(r);
@@ -162,13 +173,13 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
         {missing.length && !cardDraft ? <p className="status warn small">Pour publier : {missingSentence(missing).replace(/^I/, "i")} Ouvrez « Infos du projet » ci-dessus.</p> : null}
         {cardDraft ? (
           <div className="stack">
-            <CardForm value={cardDraft} onChange={setCardDraft} air={air} />
+            <CardForm value={cardDraft} onChange={setCardDraft} air={air} cover={cover} />
             {draftProblems(cardDraft, { air, publish: true }).length ? <p className="status warn small">{missingSentence(draftProblems(cardDraft, { air, publish: true }))}</p> : null}
             <div className="row row--wrap">
               <button type="button" className="btn btn--ghost" onClick={() => setCardDraft(null)}>
                 Annuler
               </button>
-              <button type="button" className="btn btn--primary" disabled={draftProblems(cardDraft, { air, publish: false }).length > 0} onClick={saveCard}>
+              <button type="button" className="btn btn--primary" disabled={draftProblems(cardDraft, { air, publish: false }).length > 0} onClick={() => void saveCard()}>
                 Enregistrer les infos
               </button>
             </div>

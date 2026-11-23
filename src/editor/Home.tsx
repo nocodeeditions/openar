@@ -1,13 +1,13 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier les infos du projet,
 // dupliquer, supprimer),
-// nouveau projet (dans un dossier de l'ordinateur, avec son cartel : auteurs, année, promo…), ouvrir un dossier,
-// réglages (publication, templates, plugins), aide ;
+// nouveau projet (dans un dossier de l'ordinateur, avec son cartel : auteurs, année, promo, miniature…), ouvrir un
+// dossier, réglages (publication, templates, plugins), aide ;
 // lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée ; en pied de page, la
 // version de l'appli et ses nouveautés.
 
 import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cardProblems, missingSentence } from "../core/card.ts";
+import { cardProblems, type CoverShape, missingSentence } from "../core/card.ts";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
@@ -28,7 +28,8 @@ import {
 import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
 import { TEMPLATE, templateFile } from "../theme.ts";
-import { type CardDraft, CardForm, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
+import { type CardDraft, CardForm, type CoverContext, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
+import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { LinkTools } from "./PublishDialog.tsx";
@@ -62,6 +63,9 @@ function rememberAuthor(a: { name: string; instagram: string } | undefined): voi
     // stockage indisponible : l'auteur sera redemandé
   }
 }
+
+/** Nouveau projet : pas encore d'image cible ni de miniature enregistrée. */
+const NEW_COVER: CoverContext = { hasTarget: false, load: () => Promise.resolve(null) };
 
 /** Brouillon d'un nouveau projet : le dernier auteur saisi, l'année en cours. */
 function newDraft(): CardDraft {
@@ -103,6 +107,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   /** Fenêtre « Modifier le projet » : le cartel lu dans le fichier du projet (null : en cours de lecture). */
   const [editDraft, setEditDraft] = useState<CardDraft | null>(null);
   const [editAir, setEditAir] = useState(AIR);
+  /** Miniature du projet modifié : image cible, lecture des images, format de la miniature importée enregistrée. */
+  const [editCover, setEditCover] = useState<{ ctx: CoverContext; shape: CoverShape | null }>({ ctx: NEW_COVER, shape: null });
   const [online, setOnline] = useState(navigator.onLine);
   const target = useTarget();
   const targetReady = targetProblem(target) === "";
@@ -204,8 +210,10 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     setEditDraft(null);
     setToRename(r);
     readRecentProject(r).then(
-      (p) => {
-        setEditDraft(draftFrom(p.name, p.card, p.author));
+      ({ project: p, store }) => {
+        const ctx = coverContext(p, store);
+        setEditCover({ ctx, shape: p.card?.cover?.source === "image" ? p.card.cover.shape : null });
+        setEditDraft(draftFrom(p.name, p.card, p.author, ctx.hasTarget));
         setEditAir((p.template ?? TEMPLATE.id) === "air");
       },
       (e: unknown) => {
@@ -222,7 +230,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     setToRename(null);
     setError("");
     try {
-      await updateProjectInfo(r, d.name.trim(), draftToCard(d));
+      await updateProjectInfo(r, d.name.trim(), draftToCard(d), await coverToSave(d, editCover.ctx, editCover.shape));
       refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -255,7 +263,8 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         try {
           const step = (msg: string) => setBusy(`« ${r.name} » : ${msg}`);
           await prepareTargets(ed, step);
-          const res = await publishProject(target, { project: ed.get().project, store, assetUrl: ed.assetUrl, thumb: await readRecentThumb(r).catch(() => null), source: r.key, onStep: step });
+          const thumb = await projectCover(ed.get().project, store, () => readRecentThumb(r).catch(() => null));
+          const res = await publishProject(target, { project: ed.get().project, store, assetUrl: ed.assetUrl, thumb, source: r.key, onStep: step });
           ed.update((p) => {
             p.publish.server_id = res.id;
             p.publish.published_at = res.updatedAt;
@@ -411,7 +420,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       <TargetDialog open={settings} onClose={() => setSettings(false)} />
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet" wide>
-        <CardForm value={draft} onChange={setDraft} air={AIR} />
+        <CardForm value={draft} onChange={setDraft} air={AIR} cover={NEW_COVER} />
         {draftProblems(draft, { air: AIR, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(draft, { air: AIR, publish: false }))}</p> : null}
         <div className="stack">
           <button
@@ -421,7 +430,13 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
             onClick={() => {
               setCreating(false);
               rememberAuthor(draft.authors[0]);
-              void attempt(() => createInFolder(draft.name.trim(), draftToCard(draft)));
+              const d = draft;
+              void attempt(async () => {
+                const r = await createInFolder(d.name.trim(), draftToCard(d));
+                const cover = r ? await coverToSave(d, NEW_COVER, null) : null;
+                if (r && cover) await r.store.writeCover(cover);
+                return r;
+              });
             }}
           >
             <FolderPlus size={18} /> Choisir le dossier du projet…
@@ -433,7 +448,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet" wide>
         {editDraft ? (
           <>
-            <CardForm value={editDraft} onChange={setEditDraft} air={editAir} />
+            <CardForm value={editDraft} onChange={setEditDraft} air={editAir} cover={editCover.ctx} />
             {toRename?.kind === "folder" ? <p className="muted small">Le fichier .ar prend le nouveau titre ; le nom du dossier sur l'ordinateur ne change pas.</p> : null}
             {draftProblems(editDraft, { air: editAir, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(editDraft, { air: editAir, publish: false }))}</p> : null}
           </>
