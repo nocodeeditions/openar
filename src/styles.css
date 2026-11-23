@@ -472,11 +472,25 @@ kbd {
   font-size: 11px;
   margin-left: auto;
 }
+/* Cartes de l'accueil : une seule rangée sur grand écran, quel que soit leur nombre (3 sans accès aux dossiers,
+   Safari ou Firefox ; 4 sinon), 2 par rangée sur tablette, une colonne sur téléphone. */
 .home__actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
   margin: 20px 0 8px;
+}
+@media (max-width: 760px) {
+  .home__actions {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 440px) {
+  .home__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .card-btn {
   display: flex;

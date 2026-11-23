@@ -19,6 +19,8 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
   par okto.it… », affichés dans la section okto.it (l'archive part en XMLHttpRequest, seul moyen de suivre un envoi).
 - Appli notée dans le projet dès sa création : un envoi raté puis relancé reprend la même appli (avant : une appli
   vide de plus à chaque essai).
+- **Accueil** : les cartes (Nouveau projet, Ouvrir un dossier, Réglages, Aide) sur une seule rangée sur grand écran,
+  2 par rangée sur tablette, une colonne sur téléphone (avant : 3 + 1).
 - Envoi coupé en route (réseau, proxy) : message propre à l'envoi, avec sa taille, au lieu de « app.okto.it ne
   répond pas » (cas vécus aux premiers essais : limite de 5 Mo du proxy d'edge, relevée à 55 Mo ; coupure à 60 s quand
   edge passait l'envoi en flux à Traefik, retirée).
