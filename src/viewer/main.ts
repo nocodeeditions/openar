@@ -13,8 +13,11 @@
 // Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
 // ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager (rien n'est
 // envoyé).
+// Cartel : le bouton « i » (page d'accueil, barre du haut) montre le titre, les auteurs, l'année, la promo, les liens,
+// la description et les crédits du projet (card.ts).
 
 import * as THREE from "three";
+import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
 import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
 import { FIT_SIZE, findAsset, geoHeading, geoRadius, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
@@ -75,6 +78,16 @@ const ui = {
   shootVideo: el("shoot-video", HTMLButtonElement),
   shootBtn: el("shoot-btn", HTMLButtonElement),
   shootTime: el("shoot-time", HTMLSpanElement),
+  infoOpen: el("info-open", HTMLButtonElement),
+  info: el("info", HTMLButtonElement),
+  infoCard: el("info-card", HTMLDivElement),
+  infoTitle: el("info-title", HTMLHeadingElement),
+  infoAuthors: el("info-authors", HTMLUListElement),
+  infoMeta: el("info-meta", HTMLParagraphElement),
+  infoSite: el("info-site", HTMLParagraphElement),
+  infoDesc: el("info-desc", HTMLParagraphElement),
+  infoCredits: el("info-credits", HTMLParagraphElement),
+  infoClose: el("info-close", HTMLButtonElement),
 };
 ui.credit.textContent = XR8_CREDIT;
 ui.credit.href = XR8_LICENSE;
@@ -149,7 +162,64 @@ function setProject(dir: string, doc: Doc): void {
   // Page d'un projet (ou lien de test) : aux couleurs du template de l'éditeur qui l'a créé. La page de scan garde le
   // sien (celui de l'éditeur qui publie).
   if (!SCAN && doc.project.template) applyTemplate(doc.project.template);
+  renderCard(doc.project);
 }
+
+// ---------- cartel (bouton « i ») ----------
+
+function link(href: string, label: string): HTMLAnchorElement {
+  const a = document.createElement("a");
+  a.href = href;
+  a.textContent = label;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
+/** Remplit la fenêtre du cartel ; sans auteur (projet d'avant la 0.27), pas de bouton « i ». */
+function renderCard(p: Project): void {
+  const c = p.card;
+  const has = !!c && c.authors.length > 0;
+  ui.infoOpen.hidden = !has;
+  ui.info.hidden = !has;
+  if (!c || !has) {
+    ui.infoCard.hidden = true;
+    return;
+  }
+  ui.infoTitle.textContent = p.name;
+  ui.infoAuthors.setAttribute("aria-label", c.authors.length > 1 ? "Auteurs" : "Auteur");
+  ui.infoAuthors.replaceChildren(
+    ...c.authors.map((a) => {
+      const li = document.createElement("li");
+      li.textContent = a.name;
+      if (a.instagram) li.appendChild(link(instagramUrl(a.instagram), `@${a.instagram}`));
+      return li;
+    }),
+  );
+  ui.infoMeta.textContent = [c.year ? String(c.year) : "", c.promo ?? "", c.group ? "Projet de groupe" : ""].filter(Boolean).join(" · ");
+  ui.infoSite.replaceChildren(...(c.website ? [link(c.website, c.website.replace(/^https:\/\//, "").replace(/\/$/, ""))] : []));
+  ui.infoDesc.textContent = c.description ?? "";
+  ui.infoCredits.textContent = c.credits ? `Crédits : ${c.credits}` : "";
+}
+
+function showCard(on: boolean): void {
+  ui.infoCard.hidden = !on;
+  if (on) ui.infoClose.focus();
+}
+ui.infoOpen.addEventListener("click", () => showCard(true));
+ui.info.addEventListener("click", (e) => {
+  e.stopPropagation();
+  showCard(true);
+});
+ui.infoClose.addEventListener("click", () => showCard(false));
+// Toucher le fond (hors de la fenêtre) ferme aussi ; un toucher sur le cartel ne pose ni ne touche la scène.
+ui.infoCard.addEventListener("click", (e) => {
+  if (e.target === ui.infoCard) showCard(false);
+});
+ui.infoCard.addEventListener("pointerup", (e) => e.stopPropagation());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !ui.infoCard.hidden) showCard(false);
+});
 
 /** Habille la page avec un template : attribut data-template, polices de Sonar et AiR (sonar.css), couleur du navigateur. */
 function applyTemplate(t: string): void {
@@ -1583,6 +1653,8 @@ interface Entry {
   images: { scene: number; target: string }[];
   /** Scène « World » géolocalisée : son lieu, son rayon et son orientation. */
   geo: { at: [number, number]; radius: number; heading: number } | null;
+  /** Auteurs, année et promo du cartel (« Léa et Tom · 2026 · MMI2 ») ; "" sans cartel. */
+  byline: string;
 }
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -1617,8 +1689,9 @@ function parseCatalog(raw: unknown): Entry[] {
     const lat = num("lat");
     const lng = num("lng");
     const geo = lat !== null && lng !== null ? { at: [lat, lng] satisfies [number, number], radius: num("radius") ?? 30, heading: num("heading") ?? 0 } : null;
+    const byline = cardByline(parseCard(Reflect.get(o, "card")));
     // Chemins relatifs à la page de scan (racine de la cible).
-    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, images, geo }];
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, images, geo, byline }];
   });
 }
 
@@ -1687,6 +1760,12 @@ function renderList(): void {
       name.className = "card__name";
       name.textContent = e.name;
       b.append(pic, name);
+      if (e.byline) {
+        const by = document.createElement("span");
+        by.className = "card__by";
+        by.textContent = e.byline;
+        b.appendChild(by);
+      }
       if (e.geo) {
         const dist = document.createElement("span");
         dist.className = "card__dist";
