@@ -3,6 +3,8 @@
 
 export const AR_EXT = ".ar";
 export const LEGACY_FILE = "project.json";
+/** Miniature importée pour le cartel, à côté du fichier .ar (hors de assets/ : jamais prise pour un média inutilisé). */
+export const COVER_FILE = "miniature.jpg";
 
 /** Nom de fichier tiré du nom du projet, sans caractère refusé par Windows ou macOS. */
 export function projectFileName(name: string): string {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { newProject } from "../core/model.ts";
+import { newProject, setProjectCard } from "../core/model.ts";
+import { COVER_FILE } from "../storage/project-file.ts";
 import type { ProjectStore } from "../storage/store.ts";
 import { buildProjectCopy, copyFolderName } from "./project-copy.ts";
 
@@ -17,6 +18,8 @@ function fakeStore(files: Record<string, string>): ProjectStore {
     deleteAsset: fail,
     listAssets: () => Promise.resolve(Object.keys(files)),
     writeThumb: fail,
+    readCover: () => Promise.resolve(COVER_FILE in files ? new Blob([files[COVER_FILE] ?? ""]) : null),
+    writeCover: fail,
     exportDir: () => Promise.resolve(null),
   };
 }
@@ -39,5 +42,12 @@ describe("Exporter : copie du projet", () => {
     expect(saved).toMatchObject({ name: "Expo / été", author: "Léa", publish: {} });
     expect(saved).not.toHaveProperty("publish.server_id");
     expect(p.publish.server_id).toBe("abc"); // l'original ne change pas
+  });
+
+  it("copie la miniature importée pour le cartel", async () => {
+    const p = newProject("Expo");
+    setProjectCard(p, { group: false, authors: [{ name: "Léa" }], year: 2026, cover: { source: "image", shape: "square" } });
+    const { files } = await buildProjectCopy(p, fakeStore({ [COVER_FILE]: "c" }));
+    expect(files.map((f) => f.path)).toEqual(["Expo.ar", "miniature.jpg"]);
   });
 });

@@ -2,6 +2,8 @@
 // Instagram, site web, description, crédits). Saisi à la création du projet et modifiable depuis l'accueil ; publié avec
 // le projet (scene.json) et, sans la description ni les crédits, dans la liste des projets de la cible (catalog.json),
 // où l'annuaire AiR le lira.
+// Miniature : la vue 3D (automatique), l'image cible d'un projet en suivi d'image ou une image importée, en 4:3 ou
+// carrée ; fabriquée à la publication (editor/cover.ts), elle sert à la liste « World », au cartel et à l'annuaire.
 // Titre, au moins un auteur et l'année sont obligatoires sur les trois templates ; la promo aussi en AiR. Pour publier,
 // il faut en plus l'accord des auteurs (leurs noms et leurs comptes deviennent publics).
 
@@ -13,6 +15,18 @@ export const DESCRIPTION_MAX = 300;
 export const CREDITS_MAX = 500;
 export const YEAR_MIN = 1990;
 export const YEAR_MAX = 2100;
+
+/** D'où vient la miniature : capture de la vue 3D, image cible (suivi d'image) ou image importée. */
+export const COVER_SOURCES = ["auto", "target", "image"] as const;
+export type CoverSource = (typeof COVER_SOURCES)[number];
+/** Format de la miniature : paysage 4:3 ou carré. */
+export const COVER_SHAPES = ["landscape", "square"] as const;
+export type CoverShape = (typeof COVER_SHAPES)[number];
+
+export interface CardCover {
+  source: CoverSource;
+  shape: CoverShape;
+}
 
 export interface CardAuthor {
   name: string;
@@ -34,8 +48,10 @@ export interface ProjectCard {
   description?: string;
   /** Musiques, modèles 3D, images d'autres auteurs. */
   credits?: string;
-  /** Accord des auteurs pour que ces informations soient publiées avec le projet. */
+  /** Accord des auteurs pour que ces informations (et la miniature) soient publiées avec le projet. */
   consent?: boolean;
+  /** Miniature ; absente : réglage par défaut (image cible s'il y en a une, sinon vue 3D ; 4:3). */
+  cover?: CardCover;
 }
 
 type Obj = Record<string, unknown>;
@@ -103,6 +119,9 @@ export function parseCard(raw: unknown): ProjectCard | undefined {
   const credits = longText(raw.credits, CREDITS_MAX);
   if (credits) card.credits = credits;
   if (raw.consent === true) card.consent = true;
+  const cover = isObj(raw.cover) ? raw.cover : null;
+  const source = COVER_SOURCES.find((x) => x === cover?.source);
+  if (source) card.cover = { source, shape: COVER_SHAPES.find((x) => x === cover?.shape) ?? "landscape" };
   return card;
 }
 
@@ -112,6 +131,7 @@ export function publicCard(c: ProjectCard): ProjectCard {
   if (c.year !== undefined) out.year = c.year;
   if (c.promo) out.promo = c.promo;
   if (c.website) out.website = c.website;
+  if (c.cover) out.cover = { ...c.cover };
   return out;
 }
 

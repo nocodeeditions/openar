@@ -1,12 +1,13 @@
 // Exporter : une copie du projet à envoyer ou à garder, rangée dans un dossier au nom du projet :
 //   Nom du projet/Nom du projet.ar   le projet
 //   Nom du projet/assets/            tous ses fichiers (modèles, images, sons, vidéos, versions iPhone, suivis d'image)
+//   Nom du projet/miniature.jpg      la miniature importée pour le cartel, s'il y en a une
 // Ce dossier s'ouvre tel quel avec « Ouvrir un dossier ». La copie n'est pas publiée : la publier crée un nouveau
 // projet en ligne, sans toucher à celui de l'original (comme « Dupliquer »).
 
 import type { Project } from "../core/model.ts";
 import type { ProjectStore } from "../storage/store.ts";
-import { projectFileName } from "../storage/project-file.ts";
+import { COVER_FILE, projectFileName } from "../storage/project-file.ts";
 import type { ExportFile } from "./webar.ts";
 
 /** Nom du dossier de la copie : celui du fichier .ar, sans l'extension. */
@@ -33,6 +34,11 @@ export async function buildProjectCopy(p: Project, store: ProjectStore): Promise
       if (blob) files.push({ path: `assets/${file}`, data: blob });
       else missing.push(`${a.name} (${file})`);
     }
+  }
+  if (p.card?.cover?.source === "image") {
+    const cover = await store.readCover();
+    if (cover) files.push({ path: COVER_FILE, data: cover });
+    else missing.push(`miniature (${COVER_FILE})`);
   }
   return { files, missing };
 }
