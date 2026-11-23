@@ -2,6 +2,37 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.27.0 — 2026-11-23
+
+**Cartel du projet** (demande de Rudy) : les infos du projet, saisies à sa création, deviennent un cartel que le
+visiteur lit dans le lecteur, comme pour une œuvre exposée. Elles serviront aussi à l'annuaire des projets AiR.
+
+- **Infos du projet** (fenêtre « Nouveau projet », et bouton crayon « Modifier le projet » de l'accueil ;
+  `src/editor/CardForm.tsx`) : titre, **Projet personnel** ou **Projet de groupe** (8 auteurs au plus), le ou les
+  auteurs avec leur pseudo Instagram, année (civile, l'année en cours proposée), **promo** MMI1 / MMI2 / MMI3 (template
+  AiR seulement), site web (https), description (300 caractères) et crédits (musiques, modèles 3D, images d'autres
+  auteurs). Titre, auteur et année sont obligatoires sur les trois templates, la promo aussi en AiR. Pseudo Instagram
+  accepté avec « @ » ou en adresse de profil ; site complété en https://. Le dernier auteur saisi est proposé pour le
+  projet suivant.
+- **Accord de publication** : « J'accepte que ces informations soient publiées avec le projet », obligatoire pour
+  publier (les noms et comptes des auteurs deviennent publics). La fenêtre Publier dit ce qui manque et bloque la
+  publication ; « Infos du projet (cartel) » s'y ouvre pour compléter. L'interrupteur « Publié » de l'accueil, pour un
+  projet jamais publié, ouvre aussi les infos s'il en manque.
+- **Lecteur** : bouton **i** en haut à droite de la page d'accueil et dans la barre du haut pendant l'expérience
+  (44 px) ; il ouvre le cartel (titre, auteurs et Instagram, année, promo, site, description, crédits). Fermer, Échap
+  ou toucher le fond le referment. Aux couleurs de Sonar et AiR (noir, angles droits, titre sur fond blanc). Liste
+  « World » : auteurs, année et promo sous le nom de chaque projet.
+- **Fichiers** : cartel dans le fichier `.ar` (`card`, `src/core/card.ts`) et dans `scene.json` ; dans `catalog.json`,
+  un cartel public, sans description, crédits ni accord, pour l'annuaire. L'auteur affiché sur l'accueil suit la liste
+  des auteurs (« Léa, Tom et Inès »). Les anciens projets s'ouvrent comme avant : leur auteur est repris, l'année et
+  l'accord sont demandés à la publication. 4 nouveaux tests.
+- **Aide** : pages Démarrer (créer un projet) et Publier (nouvelle section « Les infos du projet (cartel) »).
+- **Vérifié** (en local) : tests (32 sur les fichiers testés ici) ; lecteur construit, téléphone simulé à 375 px, en
+  Sonar et en standard : bouton « i » de 44 px sans toucher le logo, cartel d'un projet de groupe de 3 auteurs ;
+  ordinateur : bouton « i » dans la barre pendant l'expérience, Échap referme ; en ligne, 0.26.2 : vérifications au vert
+  (eslint, tsc, 43 tests). **Non vérifié** : fenêtres de l'éditeur à l'écran (pas de copie complète de l'éditeur ici) ;
+  vraie publication et liste « World » avec cartel.
+
 ## 0.26.2 — 2026-11-23
 
 - **Plus de template standard au chargement** (signalé par Rudy) : un lien de test d'un projet Sonar ou AiR s'affichait
