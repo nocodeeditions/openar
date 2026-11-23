@@ -10,7 +10,7 @@ import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
 import { templateHtml } from "../theme.ts";
-import { putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
+import { publicBase, putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
 import { buildExport } from "./webar.ts";
 
 export interface CatalogImage {
@@ -20,6 +20,8 @@ export interface CatalogImage {
   target: string;
   /** Empreinte (SHA-256) de l'image repère : deux scènes sur la même image se gêneraient. */
   hash: string;
+  /** L'image repère elle-même, relative à la racine : la page de scan la montre dans « Images à chercher ». */
+  image?: string;
 }
 
 export interface CatalogEntry {
@@ -75,7 +77,8 @@ function parseCatalog(raw: unknown): Catalog {
     const images = arr(Reflect.get(e, "images")).flatMap((i): CatalogImage[] => {
       const x = o(i);
       const scene: unknown = Reflect.get(x, "scene");
-      return typeof scene === "number" && str(x, "target") ? [{ scene, sceneName: str(x, "sceneName") || "Scène", target: str(x, "target"), hash: str(x, "hash") }] : [];
+      const image = str(x, "image");
+      return typeof scene === "number" && str(x, "target") ? [{ scene, sceneName: str(x, "sceneName") || "Scène", target: str(x, "target"), hash: str(x, "hash"), ...(image ? { image } : {}) }] : [];
     });
     const card = parseCard(Reflect.get(e, "card"));
     return [
@@ -137,14 +140,19 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.ch
 
 /**
  * Page du lecteur : `page` dit au lecteur ce qu'il affiche (scan ou projet) ; `root` mène de la page au lecteur
- * déposé à la racine (« ../../ » pour p/<id>/).
+ * déposé à la racine (« ../../ » pour p/<id>/). `og` : aperçu du lien partagé (titre, miniature), lu par les messageries
+ * et les réseaux sociaux.
  */
-export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}): Promise<Blob> {
+export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}, og: Record<string, string> = {}): Promise<Blob> {
   const html = await (await runtimeFile("index.html")).text();
   // ar-root : chemin du lecteur, lu par la page pour charger les polices de son template (src/viewer/index.html).
-  const tags = Object.entries({ "ar-page": page, "ar-root": root, ...meta })
-    .map(([k, v]) => `<meta name="${k}" content="${escapeHtml(v)}">`)
-    .join("");
+  const tags =
+    Object.entries({ "ar-page": page, "ar-root": root, ...meta })
+      .map(([k, v]) => `<meta name="${k}" content="${escapeHtml(v)}">`)
+      .join("") +
+    Object.entries(og)
+      .map(([k, v]) => `<meta property="${k}" content="${escapeHtml(v)}">`)
+      .join("");
   const out = templateHtml(html)
     .replaceAll("Expérience AR", escapeHtml(title))
     .replace(/src="\.\/viewer\.js"/, `src="${root}viewer.js"`)
@@ -178,7 +186,7 @@ export interface PublishOptions {
   project: Project;
   store: ProjectStore;
   assetUrl: AssetUrl;
-  /** Aperçu montré dans la liste « World » de la page de scan. */
+  /** Miniature (editor/cover.ts) : liste « World », cartel, annuaire, aperçu du lien partagé. */
   thumb: Blob | null;
   /** Clé du projet dans les projets récents de l'éditeur. */
   source: string;
@@ -202,7 +210,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   const step = opts.onStep;
   step?.("Lecture de la liste des projets publiés…");
   const cat = await readCatalog(t);
-  const { files } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, onStep: step });
+  const { files } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, cover: opts.thumb, onStep: step });
   const keep: PutFile[] = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
   if (opts.thumb) keep.push({ path: "thumb.jpg", data: opts.thumb });
 
@@ -210,7 +218,10 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   if (!/^[a-z0-9]{10}$/.test(id)) id = "";
   const prev = cat.projects.find((e) => e.id === id);
   if (!id) id = randomId(10);
-  keep.push({ path: "index.html", data: await playerPage(p.name, "project", "../../", { "ar-id": id }) });
+  // Aperçu du lien partagé : le titre et la miniature (adresse complète, exigée par les messageries).
+  const base = publicBase(t);
+  const og: Record<string, string> = { "og:type": "website", "og:title": p.name, ...(opts.thumb && base ? { "og:image": `${base}p/${id}/thumb.jpg` } : {}) };
+  keep.push({ path: "index.html", data: await playerPage(p.name, "project", "../../", { "ar-id": id }, og) });
 
   // Ce que la page de scan doit savoir : la scène « World » et les images repères.
   const warnings: string[] = [];
@@ -227,7 +238,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
       warnings.push(`La scène « ${s.name} » est ancrée sur une image sans suivi préparé : elle ne sera pas reconnue.`);
       continue;
     }
-    images.push({ scene: s.id, sceneName: s.name, target: `p/${id}/assets/${encodeURIComponent(a.target)}`, hash: await sha256(img) });
+    images.push({ scene: s.id, sceneName: s.name, target: `p/${id}/assets/${encodeURIComponent(a.target)}`, hash: await sha256(img), image: `p/${id}/assets/${encodeURIComponent(a.file)}` });
   }
   const seen = new Map<string, string>();
   for (const im of images) {
