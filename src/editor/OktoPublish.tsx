@@ -94,15 +94,35 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
   const key = useOktoKey();
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ msg: string; warnings: string[] } | null>(null);
+  // Étapes affichées dans cette section, pas en haut de la fenêtre (busy de PublishDialog, partagé avec la cible S3/FTP,
+  // ne sert ici qu'à désactiver les autres boutons pendant l'envoi).
+  const [step, setStep] = useState("");
+  const [sent, setSent] = useState<{ sent: number; total: number } | null>(null);
   const okto = useEditor(ed).project.publish.okto;
 
   const publish = async () => {
     setError("");
     setDone(null);
+    setSent(null);
+    setStep("Préparation…");
+    setBusy("");
     try {
-      await prepareTargets(ed, setBusy);
+      await prepareTargets(ed, setStep);
       const p = ed.get().project;
-      const r = await publishToOkto({ key, project: p, store: ed.store, assetUrl: ed.assetUrl, onStep: setBusy });
+      const r = await publishToOkto({
+        key,
+        project: p,
+        store: ed.store,
+        assetUrl: ed.assetUrl,
+        onStep: setStep,
+        onProgress: (n, total) => setSent({ sent: n, total }),
+        onCreated: async (created) => {
+          ed.update((draft) => {
+            draft.publish.okto = created;
+          });
+          await ed.saveNow();
+        },
+      });
       ed.update((draft) => {
         draft.publish.okto = r.okto;
       });
@@ -112,9 +132,12 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      setStep("");
+      setSent(null);
       setBusy(null);
     }
   };
+  const pct = sent && sent.total > 0 ? Math.min(100, Math.round((sent.sent / sent.total) * 100)) : null;
 
   const when = okto?.published_at ? new Date(okto.published_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
   return (
@@ -123,7 +146,8 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
       <p className="muted small">Le projet devient une appli de votre espace, à son propre lien, avec ses versions. 50 Mo au plus.</p>
       {key ? (
         <>
-          {okto ? <p className="status status--done small">Publié{when ? ` · dernière version le ${when}` : ""}.</p> : null}
+          {okto?.published_at ? <p className="status status--done small">Publié{when ? ` · dernière version le ${when}` : ""}.</p> : null}
+          {okto && !okto.published_at ? <p className="status status--info small">Appli créée dans votre espace, pas encore de version en ligne : relancez l'envoi.</p> : null}
           <div className="row row--wrap">
             <button type="button" className="btn btn--primary" disabled={busy !== null} onClick={() => void publish()}>
               <CloudUpload size={18} /> {okto ? "Mettre à jour sur okto.it" : "Publier sur okto.it"}
@@ -138,6 +162,15 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
           </button>
         </div>
       )}
+      {step ? (
+        <div className="okto-progress" role="status" aria-live="polite">
+          <p className="status status--info">
+            {step}
+            {pct !== null && pct < 100 ? ` ${pct} %` : ""}
+          </p>
+          {sent ? <progress max={sent.total} value={sent.sent} aria-label="Envoi de l'archive" /> : null}
+        </div>
+      ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
       {done ? (
         <>
@@ -149,7 +182,7 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
           ))}
         </>
       ) : null}
-      {okto ? <LinkTools url={okto.url} label="de l'appli okto.it" file="qrcode-okto.svg" /> : null}
+      {okto?.published_at ? <LinkTools url={okto.url} label="de l'appli okto.it" file="qrcode-okto.svg" /> : null}
     </section>
   );
 }

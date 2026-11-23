@@ -526,6 +526,28 @@ kbd {
 .status--info {
   color: var(--muted);
 }
+/* Avancement de l'envoi vers okto.it (OktoPublish.tsx) */
+.okto-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 25%, var(--panel));
+}
+.okto-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.okto-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+}
+.okto-progress progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 999px;
+}
 
 /* ---------- espace de travail ---------- */
 /* Tailles des panneaux : --left-w, --right-w, --bottom-h, réglées par les poignées (Splitter.tsx).

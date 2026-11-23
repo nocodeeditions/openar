@@ -15,8 +15,13 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
   (`publish.okto.token`, rendu par app.okto.it à la création) est exigé à chaque envoi : une clé partagée par une classe
   ne permet pas de publier le projet d'un autre ; une nouvelle clé du même espace reprend la main. Version gardée sans être mise en ligne (une plus récente l'était déjà) : dit tel quel.
 - Demande app.okto.it 0.31.0 (`/api/v1/upload-apps`) et okto.it 0.44.1 (service « app » des clés).
+- **Avancement de l'envoi** : barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne
+  par okto.it… », affichés dans la section okto.it (l'archive part en XMLHttpRequest, seul moyen de suivre un envoi).
+- Appli notée dans le projet dès sa création : un envoi raté puis relancé reprend la même appli (avant : une appli
+  vide de plus à chaque essai).
 - Envoi coupé en route (réseau, proxy) : message propre à l'envoi, avec sa taille, au lieu de « app.okto.it ne
-  répond pas » (cas vécu au premier essai : limite de 5 Mo du proxy d'edge, relevée à 55 Mo).
+  répond pas » (cas vécus aux premiers essais : limite de 5 Mo du proxy d'edge, relevée à 55 Mo ; coupure à 60 s quand
+  edge passait l'envoi en flux à Traefik, retirée).
 - `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
   okto.it ». 3 nouveaux tests (archive, clé, `publish.okto`) ; archive vérifiée par le contrôle d'app.okto.it et
   extraite par apps-host (noms longs et accents compris).

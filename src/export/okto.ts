@@ -124,17 +124,48 @@ async function call(key: string, method: "GET" | "POST", path: string, body?: Bo
   try {
     res = await fetch(`${OKTO_APP_URL}${path}`, { method, headers: { authorization: `Bearer ${key}`, ...headers }, body, cache: "no-store" });
   } catch {
-    // Réponse illisible pour le navigateur : pas de réseau, ou envoi coupé par un proxy (taille, délai) sans en-têtes CORS.
-    throw new OktoError(
-      0,
-      body instanceof Blob
-        ? `L'envoi vers app.okto.it a été coupé (${megabytes(body.size)}) : connexion interrompue, ou envoi refusé en route. Réessayez ; si cela se répète, signalez-le avec la taille indiquée.`
-        : "app.okto.it ne répond pas : vérifiez la connexion à Internet.",
-    );
+    throw new OktoError(0, "app.okto.it ne répond pas : vérifiez la connexion à Internet.");
   }
   const out: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new OktoError(res.status, text(out, "message") || `app.okto.it a refusé l'envoi (${res.status}).`, text(out, "error"));
   return out;
+}
+
+/**
+ * Envoi de l'archive : XMLHttpRequest plutôt que fetch, seul moyen de suivre l'avancement d'un envoi dans un navigateur.
+ * Mêmes erreurs que call() (OktoError avec statut et code).
+ */
+function upload(key: string, path: string, archive: Blob, headers: Record<string, string>, onProgress?: (sent: number, total: number) => void): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${OKTO_APP_URL}${path}`);
+    xhr.setRequestHeader("authorization", `Bearer ${key}`);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.responseType = "text";
+    xhr.upload.onprogress = (e) => onProgress?.(e.loaded, e.lengthComputable ? e.total : archive.size);
+    xhr.upload.onload = () => onProgress?.(archive.size, archive.size);
+    const cut = () =>
+      reject(
+        new OktoError(
+          0,
+          `L'envoi vers app.okto.it a été coupé (${megabytes(archive.size)}) : connexion interrompue, ou envoi refusé en route. Réessayez ; si cela se répète, signalez-le avec la taille indiquée.`,
+        ),
+      );
+    xhr.onerror = cut;
+    xhr.ontimeout = cut;
+    xhr.onabort = cut;
+    xhr.onload = () => {
+      let out: unknown = null;
+      try {
+        out = JSON.parse(xhr.responseText);
+      } catch {
+        out = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(out);
+      else reject(new OktoError(xhr.status, text(out, "message") || `app.okto.it a refusé l'envoi (${xhr.status}).`, text(out, "error")));
+    };
+    xhr.send(archive);
+  });
 }
 
 /** Vérifie la clé : espace et applis déjà publiées depuis AR. */
@@ -155,6 +186,13 @@ export interface OktoPublishOptions {
   store: ProjectStore;
   assetUrl: AssetUrl;
   onStep?: (msg: string) => void;
+  /** Avancement de l'envoi de l'archive (octets envoyés, total). */
+  onProgress?: (sent: number, total: number) => void;
+  /**
+   * Appli créée, avant l'envoi : à noter tout de suite dans le projet (published_at vide), pour qu'un envoi raté puis
+   * relancé reprenne la même appli au lieu d'en créer une autre.
+   */
+  onCreated?: (okto: OktoPublish) => void | Promise<void>;
 }
 
 export interface OktoPublishResult {
@@ -194,14 +232,24 @@ export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishR
       o.onStep?.("Création de l'appli dans votre espace okto.it…");
       app = await createApp(o.key, o.project.name);
       created = true;
+      await o.onCreated?.({ app: app.id, url: app.url, published_at: "", token: app.token });
     }
-    o.onStep?.(`Envoi (${megabytes(archive.size)})…`);
+    o.onStep?.(`Envoi : 0 Mo sur ${megabytes(archive.size)}…`);
     try {
-      const out = await call(o.key, "POST", `/api/v1/upload-apps/${encodeURIComponent(app.id)}/releases`, archive, {
-        "content-type": "application/gzip",
-        "x-okto-app-token": app.token,
-        "x-okto-message": encodeURIComponent(`Publication depuis AR : ${o.project.name}`),
-      });
+      const out = await upload(
+        o.key,
+        `/api/v1/upload-apps/${encodeURIComponent(app.id)}/releases`,
+        archive,
+        {
+          "content-type": "application/gzip",
+          "x-okto-app-token": app.token,
+          "x-okto-message": encodeURIComponent(`Publication depuis AR : ${o.project.name}`),
+        },
+        (sent, total) => {
+          o.onProgress?.(sent, total);
+          o.onStep?.(sent < total ? `Envoi : ${megabytes(sent)} sur ${megabytes(total)}…` : "Archive reçue : contrôle et mise en ligne par okto.it…");
+        },
+      );
       const url = text(out, "url") || app.url;
       return {
         okto: { app: app.id, url, published_at: new Date().toISOString(), token: app.token },
