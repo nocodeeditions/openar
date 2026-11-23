@@ -2,31 +2,38 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
-## 0.27.0 — 2026-11-22
+## 0.27.0 — 2026-11-23
 
-**Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien.
+**Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré
+**okto.it**, avec la **connexion okto.it** (pas de clé à coller).
 
-- **Réglages › Publication › Espace okto.it** : clé d'API okto.it (service « app »), vérifiée auprès d'app.okto.it
-  (nom de l'espace, projets déjà publiés) et gardée sur ce poste seulement.
-- **Publier › Dans votre espace okto.it** : « Publier sur okto.it », puis « Mettre à jour sur okto.it ». Mêmes fichiers
-  que le lien de test, en archive .tar.gz faite dans le navigateur (`src/export/okto.ts`), 50 Mo au plus ; lien et
-  QR code de l'appli. L'appli est notée dans le projet (`publish.okto`) : republier met à jour la même appli ; si elle a
-  été supprimée, ou si son jeton de publication est refusé, une nouvelle est créée et c'est signalé. Le jeton
-  (`publish.okto.token`, rendu par app.okto.it à la création) est exigé à chaque envoi : une clé partagée par une classe
-  ne permet pas de publier le projet d'un autre ; une nouvelle clé du même espace reprend la main. Version gardée sans être mise en ligne (une plus récente l'était déjà) : dit tel quel.
-- Demande app.okto.it 0.31.0 (`/api/v1/upload-apps`) et okto.it 0.44.1 (service « app » des clés).
-- **Avancement de l'envoi** : barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne
-  par okto.it… », affichés dans la section okto.it (l'archive part en XMLHttpRequest, seul moyen de suivre un envoi).
-- Appli notée dans le projet dès sa création : un envoi raté puis relancé reprend la même appli (avant : une appli
-  vide de plus à chaque essai).
+- **Plugins intégrés** (`src/plugins/builtin.ts`) : fournis avec AR, en tête de Réglages › Plugins (« Fournis avec
+  AR »), activés ou désactivés, jamais retirés ; tant qu'on n'y a pas touché, ils suivent le template (okto.it : activé
+  avec le template Okto.it seulement). **Cibles de publication** (`src/editor/targetPlugins.tsx`) : une section dans la
+  fenêtre Publier et une dans Réglages › Publication, chargées seulement si le plugin est activé (React.lazy) ;
+  l'interface que prendront les cibles .arplugin quand l'appli fera tourner leur code.
+- **Connexion okto.it** (`src/export/okto-auth.ts`) : client OAuth public `okar_ar` du serveur d'autorisation
+  d'ai.okto.it, PKCE S256, `state` et émetteur vérifiés ; fenêtre de connexion à part (le projet ouvert reste en place),
+  retour sur `public/okto-login.html` (BroadcastChannel, et `window.opener` s'il existe encore ; le code est retiré de
+  l'adresse), jamais servi par le cache hors ligne. Jeton d'une heure renouvelé sous verrou partagé par les onglets
+  (`navigator.locks`) ; connexion expirée ou retirée : oubliée, bouton de connexion de nouveau. Les espaces sont ceux
+  cochés au consentement dont la personne est membre ; AR ne peut que publier ses applis.
+- **Publier › Dans votre espace okto.it** (`src/editor/OktoPublish.tsx`, `src/export/okto.ts`) : choix de l'espace à
+  la première publication s'il y en a plusieurs, « Publier sur okto.it » puis « Mettre à jour sur okto.it ». Mêmes
+  fichiers que le lien de test, en archive .tar.gz faite dans le navigateur, 50 Mo au plus. **Avancement de l'envoi** :
+  barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne par okto.it… » (l'archive
+  part en XMLHttpRequest, seul moyen de suivre un envoi). Avant l'envoi, AR renouvelle le jeton et relit les applis du
+  compte : appli supprimée ou espace plus ouvert → nouvelle appli, signalé. L'appli est notée dans le projet
+  (`publish.okto` : appli, adresse, date, espace) dès sa création : un envoi raté puis relancé reprend la même appli.
+  Lien et QR code de l'appli. Envoi coupé en route : message propre à l'envoi, avec sa taille.
+- **Réglages › Publication › Espace okto.it** : compte connecté, espaces ouverts à AR, « Se déconnecter ».
+- Demande app.okto.it 0.32.0 (connexion okto.it de l'API `/api/v1/upload-apps`).
 - **Accueil** : les cartes (Nouveau projet, Ouvrir un dossier, Réglages, Aide) sur une seule rangée sur grand écran,
   2 par rangée sur tablette, une colonne sur téléphone (avant : 3 + 1).
-- Envoi coupé en route (réseau, proxy) : message propre à l'envoi, avec sa taille, au lieu de « app.okto.it ne
-  répond pas » (cas vécus aux premiers essais : limite de 5 Mo du proxy d'edge, relevée à 55 Mo ; coupure à 60 s quand
-  edge passait l'envoi en flux à Traefik, retirée).
 - `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
-  okto.it ». 3 nouveaux tests (archive, clé, `publish.okto`) ; archive vérifiée par le contrôle d'app.okto.it et
-  extraite par apps-host (noms longs et accents compris).
+  okto.it ». Nouveaux tests (archive, `publish.okto` et ancien jeton ignoré, PKCE selon la RFC 7636, activation par
+  défaut du plugin) ; archive vérifiée par le contrôle d'app.okto.it et extraite par apps-host (noms longs et accents
+  compris).
 
 ## 0.26.0 — 2026-11-22
 

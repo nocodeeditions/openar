@@ -12,7 +12,7 @@ import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
 import { LinkTools } from "./LinkTools.tsx";
-import { OktoPublishSection } from "./OktoPublish.tsx";
+import { TargetSections } from "./targetPlugins.tsx";
 import { Confirm, Modal } from "./ui.tsx";
 
 interface Result {
@@ -139,7 +139,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           ) : null}
         </div>
       ) : null}
-      <OktoPublishSection ed={ed} busy={busy} setBusy={setBusy} onSettings={() => setSettings(true)} />
+      <TargetSections ed={ed} busy={busy} setBusy={setBusy} />
       <div className="modal__actions">
         <HelpLink page="publier" text />
         <button type="button" className="btn btn--ghost" onClick={onClose}>

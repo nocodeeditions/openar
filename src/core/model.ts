@@ -349,10 +349,10 @@ export interface OktoPublish {
   app: string;
   /** Adresse de l'appli (https://<id>.app.okto.page, ou l'adresse choisie dans l'espace). */
   url: string;
-  /** Date de la dernière publication (ISO). */
+  /** Date de la dernière publication (ISO ; vide : appli créée, pas encore de version en ligne). */
   published_at: string;
-  /** Jeton de publication de l'appli (rendu par app.okto.it à sa création) : qui a le projet peut la mettre à jour. */
-  token: string;
+  /** Espace okto.it de l'appli (identifiant sur app.okto.it ; vide si inconnu, retrouvé à la publication suivante). */
+  space: string;
 }
 
 export interface PublishSettings {
@@ -673,11 +673,11 @@ function parsePublish(v: unknown): PublishSettings {
     typeof okto.app === "string" &&
     /^[a-z0-9]{10,40}$/.test(okto.app) &&
     typeof okto.url === "string" &&
-    okto.url.startsWith("https://") &&
-    typeof okto.token === "string" &&
-    /^okto_app_[A-Za-z0-9_-]{43}$/.test(okto.token)
+    okto.url.startsWith("https://")
   ) {
-    p.okto = { app: okto.app, url: okto.url, published_at: typeof okto.published_at === "string" ? okto.published_at : "", token: okto.token };
+    // Ancien champ « token » (clés d'API, avant la connexion okto.it) : ignoré.
+    const space = typeof okto.space === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(okto.space) ? okto.space : "";
+    p.okto = { app: okto.app, url: okto.url, published_at: typeof okto.published_at === "string" ? okto.published_at : "", space };
   }
   return p;
 }

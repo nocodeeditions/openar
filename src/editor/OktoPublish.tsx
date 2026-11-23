@@ -1,97 +1,145 @@
-// Publication dans un espace okto.it (export/okto.ts) : la clé d'API dans Réglages › Publication, et la section
-// « Dans votre espace okto.it » de la fenêtre Publier (une appli par projet, son lien et son QR code).
+// Plugin intégré okto.it (src/plugins/builtin.ts), chargé seulement s'il est activé (targetPlugins.tsx) :
+// - Réglages › Publication : compte okto.it connecté, espaces ouverts à AR, déconnexion ;
+// - fenêtre Publier : « Dans votre espace okto.it » (connexion, choix de l'espace à la première publication, envoi avec
+//   avancement, lien et QR code de l'appli).
 
-import { CloudUpload, KeyRound, Settings2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { isOktoKey, loadOktoKey, megabytes, oktoSpace, publishToOkto, saveOktoKey } from "../export/okto.ts";
+import { CloudUpload, LogIn, LogOut } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type OktoLogin, OktoAuthError, OKTO_SESSION_EVENT, oktoLogin, oktoLogout, type OktoSession, loadOktoSession } from "../export/okto-auth.ts";
+import { megabytes, type OktoAccount, oktoAccount, publishToOkto, spaceOfApp } from "../export/okto.ts";
 import { prepareTargets } from "./prepare.ts";
 import { LinkTools } from "./LinkTools.tsx";
-import { type Editor, useEditor } from "./state.ts";
-import { Field } from "./ui.tsx";
+import { useEditor } from "./state.ts";
+import type { TargetSectionProps } from "./targetPlugins.tsx";
 
-/** Clé d'API okto.it de ce poste, relue quand elle change (dans cette fenêtre ou une autre). */
-export function useOktoKey(): string {
-  const [key, setKey] = useState(loadOktoKey);
+/** Connexion okto.it de ce poste, relue quand elle change (dans cette fenêtre ou une autre). */
+function useOktoSession(): OktoSession | null {
+  const [s, setS] = useState(loadOktoSession);
   useEffect(() => {
-    const on = () => setKey(loadOktoKey());
-    window.addEventListener("ar-okto", on);
+    const on = () => setS(loadOktoSession());
+    window.addEventListener(OKTO_SESSION_EVENT, on);
     window.addEventListener("storage", on);
     return () => {
-      window.removeEventListener("ar-okto", on);
+      window.removeEventListener(OKTO_SESSION_EVENT, on);
       window.removeEventListener("storage", on);
     };
   }, []);
-  return key;
+  return s;
 }
 
-type Check = { kind: "idle" } | { kind: "busy" } | { kind: "done"; msg: string } | { kind: "error"; msg: string };
+type Loaded = { kind: "loading" } | { kind: "ok"; account: OktoAccount } | { kind: "error"; msg: string };
 
-/** Réglages › Publication : clé d'API okto.it, vérifiée et enregistrée sur ce poste. */
-export function OktoKeySettings() {
-  const saved = useOktoKey();
-  const [key, setKey] = useState(saved);
-  const [check, setCheck] = useState<Check>({ kind: "idle" });
+/** Compte et espaces, chargés à l'ouverture (connecté seulement) ; `reload` après une publication. */
+function useOktoAccount(connected: boolean): [Loaded, () => void] {
+  const [state, setState] = useState<Loaded>({ kind: "loading" });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!connected) return;
+    let alive = true;
+    oktoAccount()
+      .then((account) => {
+        if (alive) setState({ kind: "ok", account });
+      })
+      .catch((e: unknown) => {
+        if (alive) setState({ kind: "error", msg: e instanceof Error ? e.message : String(e) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [connected, tick]);
+  const reload = useCallback(() => {
+    setState({ kind: "loading" });
+    setTick((t) => t + 1);
+  }, []);
+  return [state, reload];
+}
 
-  const verify = async () => {
-    setCheck({ kind: "busy" });
-    try {
-      const s = await oktoSpace(key);
-      saveOktoKey(key);
-      const n = s.apps.length;
-      setCheck({ kind: "done", msg: `Clé enregistrée : espace « ${s.space.name} »${n ? `, ${n} projet${n > 1 ? "s" : ""} déjà publié${n > 1 ? "s" : ""} depuis AR` : ""}.` });
-    } catch (e) {
-      setCheck({ kind: "error", msg: e instanceof Error ? e.message : String(e) });
-    }
+/** Bouton « Se connecter avec okto.it » : ouvre la fenêtre de connexion, attend son retour, annulable. */
+function OktoLoginButton() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const login = useRef<OktoLogin | null>(null);
+  useEffect(() => () => login.current?.cancel(), []);
+
+  const start = () => {
+    setError("");
+    setPending(true);
+    const l = oktoLogin();
+    login.current = l;
+    l.done
+      .catch((e: unknown) => {
+        if (login.current === l) setError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (login.current === l) {
+          login.current = null;
+          setPending(false);
+        }
+      });
   };
 
   return (
-    <section className="okto-settings stack">
-      <h3 className="section-title">Espace okto.it</h3>
-      <p className="muted small">
-        Pour publier chaque projet dans votre espace okto.it, en appli à son propre lien : créez une clé dans okto.it › Mon espace › Clés d'API, avec le service « app » coché, puis collez-la ici. Elle reste sur ce poste.
-      </p>
-      <Field label="Clé d'API okto.it">
-        <input
-          className="input"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={key}
-          placeholder="okto_key_…"
-          onChange={(e) => {
-            setKey(e.target.value.trim());
-            setCheck({ kind: "idle" });
-          }}
-        />
-      </Field>
+    <div className="stack">
       <div className="row row--wrap">
-        <button type="button" className="btn btn--ghost" disabled={!isOktoKey(key) || check.kind === "busy"} onClick={() => void verify()}>
-          <KeyRound size={16} /> Vérifier et enregistrer
+        <button type="button" className="btn btn--primary" disabled={pending} onClick={start}>
+          <LogIn size={18} /> Se connecter avec okto.it
         </button>
-        {saved ? (
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => {
-              saveOktoKey("");
-              setKey("");
-              setCheck({ kind: "idle" });
-            }}
-          >
-            Oublier la clé
+        {pending ? (
+          <button type="button" className="btn btn--ghost" onClick={() => login.current?.cancel()}>
+            Annuler
           </button>
         ) : null}
       </div>
-      {key && !isOktoKey(key) ? <p className="warn small">Une clé okto.it commence par okto_key_.</p> : null}
-      {check.kind === "busy" ? <p className="status status--info">Vérification auprès d'okto.it…</p> : null}
-      {check.kind === "done" || check.kind === "error" ? <p className={`status status--${check.kind}`}>{check.msg}</p> : null}
+      {pending ? (
+        <p className="status status--info small" role="status" aria-live="polite">
+          Connexion en cours dans la fenêtre okto.it…
+        </p>
+      ) : null}
+      {error && error !== "Connexion annulée." ? <p className="status status--error">{error}</p> : null}
+    </div>
+  );
+}
+
+const spaceNames = (a: OktoAccount): string => a.spaces.map((s) => s.name).join(", ");
+
+/** Réglages › Publication : compte okto.it de ce poste. */
+export function OktoAccountSettings() {
+  const session = useOktoSession();
+  const [account] = useOktoAccount(session !== null);
+  return (
+    <section className="okto-settings stack">
+      <h3 className="section-title">Espace okto.it</h3>
+      {session ? (
+        <>
+          <p className="small">
+            Connecté à okto.it{session.email ? ` : ${session.email}` : ""}.
+            {account.kind === "ok" ? (account.account.spaces.length ? ` Espaces ouverts à AR : ${spaceNames(account.account)}.` : " Aucun espace ouvert à AR : reconnectez-vous et cochez un espace.") : ""}
+          </p>
+          {account.kind === "error" ? <p className="status status--error">{account.msg}</p> : null}
+          <p className="muted small">Pour changer les espaces ou retirer l'accès : app.okto.it › Mon compte › Connexions IA et applis.</p>
+          <div className="row row--wrap">
+            <button type="button" className="btn btn--ghost" onClick={oktoLogout}>
+              <LogOut size={16} /> Se déconnecter
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted small">
+            Publiez chaque projet dans votre espace okto.it, en appli à son propre lien : connectez-vous avec votre compte okto.it et choisissez les espaces ouverts à AR. AR ne peut rien faire d'autre que publier ses applis.
+          </p>
+          <OktoLoginButton />
+        </>
+      )}
     </section>
   );
 }
 
-/** Fenêtre Publier : publication dans l'espace okto.it de la clé (une appli par projet). */
-export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Editor; busy: string | null; setBusy: (msg: string | null) => void; onSettings: () => void }) {
-  const key = useOktoKey();
+/** Fenêtre Publier : publication dans un espace okto.it (une appli par projet). */
+export function OktoPublishSection({ ed, busy, setBusy }: TargetSectionProps) {
+  const session = useOktoSession();
+  const [account, reload] = useOktoAccount(session !== null);
+  const [space, setSpace] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ msg: string; warnings: string[] } | null>(null);
   // Étapes affichées dans cette section, pas en haut de la fenêtre (busy de PublishDialog, partagé avec la cible S3/FTP,
@@ -99,6 +147,12 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
   const [step, setStep] = useState("");
   const [sent, setSent] = useState<{ sent: number; total: number } | null>(null);
   const okto = useEditor(ed).project.publish.okto;
+
+  const spaces = account.kind === "ok" ? account.account.spaces : [];
+  const home = account.kind === "ok" && okto ? spaceOfApp(account.account, okto.app) : null;
+  // Espace à choisir : première publication (ou appli plus accessible) et plusieurs espaces ouverts.
+  const mustPick = account.kind === "ok" && !home && spaces.length > 1;
+  const chosen = spaces.some((s) => s.id === space) ? space : "";
 
   const publish = async () => {
     setError("");
@@ -108,12 +162,11 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
     setBusy("");
     try {
       await prepareTargets(ed, setStep);
-      const p = ed.get().project;
       const r = await publishToOkto({
-        key,
-        project: p,
+        project: ed.get().project,
         store: ed.store,
         assetUrl: ed.assetUrl,
+        space: chosen || undefined,
         onStep: setStep,
         onProgress: (n, total) => setSent({ sent: n, total }),
         onCreated: async (created) => {
@@ -129,8 +182,10 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
       await ed.saveNow();
       const what = !r.active ? "Version enregistrée, mais pas mise en ligne : une version plus récente l'est déjà" : r.created ? "Appli créée et en ligne" : "Nouvelle version en ligne";
       setDone({ msg: `${what} (${r.files} fichiers, ${megabytes(r.bytes)}).`, warnings: r.warnings });
+      reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // Connexion expirée ou retirée : la section revient au bouton de connexion, avec le message.
+      setError(e instanceof OktoAuthError ? e.message : e instanceof Error ? e.message : String(e));
     } finally {
       setStep("");
       setSent(null);
@@ -144,23 +199,37 @@ export function OktoPublishSection({ ed, busy, setBusy, onSettings }: { ed: Edit
     <section className="okto-publish stack">
       <h3 className="section-title">Dans votre espace okto.it</h3>
       <p className="muted small">Le projet devient une appli de votre espace, à son propre lien, avec ses versions. 50 Mo au plus.</p>
-      {key ? (
+      {!session ? (
+        <OktoLoginButton />
+      ) : (
         <>
-          {okto?.published_at ? <p className="status status--done small">Publié{when ? ` · dernière version le ${when}` : ""}.</p> : null}
+          {okto?.published_at ? (
+            <p className="status status--done small">
+              Publié{home ? ` dans « ${home.name} »` : ""}
+              {when ? ` · dernière version le ${when}` : ""}.
+            </p>
+          ) : null}
           {okto && !okto.published_at ? <p className="status status--info small">Appli créée dans votre espace, pas encore de version en ligne : relancez l'envoi.</p> : null}
+          {account.kind === "loading" ? <p className="muted small">Lecture de votre compte okto.it…</p> : null}
+          {account.kind === "error" ? <p className="status status--error">{account.msg}</p> : null}
+          {account.kind === "ok" && spaces.length === 0 ? <p className="status warn small">Aucun espace ouvert à AR : déconnectez-vous dans Réglages › Publication, puis reconnectez-vous en cochant un espace.</p> : null}
+          {mustPick ? (
+            <fieldset className="okto-spaces">
+              <legend className="small">Espace où publier ce projet</legend>
+              {spaces.map((s) => (
+                <label key={s.id} className="okto-spaces__choice">
+                  <input type="radio" name="okto-space" value={s.id} checked={chosen === s.id} onChange={() => setSpace(s.id)} />
+                  <span>{s.name}</span>
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
           <div className="row row--wrap">
-            <button type="button" className="btn btn--primary" disabled={busy !== null} onClick={() => void publish()}>
-              <CloudUpload size={18} /> {okto ? "Mettre à jour sur okto.it" : "Publier sur okto.it"}
+            <button type="button" className="btn btn--primary" disabled={busy !== null || account.kind !== "ok" || spaces.length === 0 || (mustPick && !chosen)} onClick={() => void publish()}>
+              <CloudUpload size={18} /> {home ? "Mettre à jour sur okto.it" : "Publier sur okto.it"}
             </button>
           </div>
         </>
-      ) : (
-        <div className="target-summary">
-          <span className="muted small">Ajoutez d'abord votre clé d'API okto.it.</span>
-          <button type="button" className="btn btn--ghost btn--small" onClick={onSettings}>
-            <Settings2 size={16} /> Réglages
-          </button>
-        </div>
       )}
       {step ? (
         <div className="okto-progress" role="status" aria-live="polite">

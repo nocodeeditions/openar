@@ -5,9 +5,11 @@
 
 import { Plus, Puzzle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
+import { BUILTIN_PLUGINS, setBuiltinEnabled } from "../plugins/builtin.ts";
 import { kindsLabel, PLUGIN_MAX_BYTES, readPluginArchive, type PluginManifest } from "../plugins/plugin.ts";
 import { installPlugin, listPlugins, PLUGINS_EVENT, removePlugin, setPluginEnabled, type InstalledPlugin } from "../storage/plugins.ts";
 import { APP_VERSION } from "./Changelog.tsx";
+import { useEnabledBuiltins } from "./targetPlugins.tsx";
 import { Confirm, Modal, Toggle } from "./ui.tsx";
 
 type Pending = { manifest: PluginManifest; archive: Uint8Array; replaces: string | null };
@@ -29,6 +31,30 @@ function usePlugins(): InstalledPlugin[] | null {
     };
   }, []);
   return list;
+}
+
+/** Plugins fournis avec AR : activés ou désactivés, jamais retirés. */
+function BuiltinPlugins() {
+  const on = useEnabledBuiltins();
+  return (
+    <section className="stack">
+      <h3 className="section-title">Fournis avec AR</h3>
+      <ul className="template-list">
+        {BUILTIN_PLUGINS.map((p) => (
+          <li key={p.id} className="template-choice">
+            <span className="template-choice__text">
+              <strong>{p.name}</strong>
+              <span className="muted small">{[`Par ${p.author}`, kindsLabel(p.kinds)].join(" · ")}</span>
+              <span className="muted small">{p.description}</span>
+            </span>
+            <span className="plugins__actions">
+              <Toggle label="Activé" checked={on.has(p.id)} onChange={(v) => setBuiltinEnabled(p.id, v)} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function PluginsTab() {
@@ -84,6 +110,8 @@ export function PluginsTab() {
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
     >
+      <BuiltinPlugins />
+      <h3 className="section-title">Ajoutés</h3>
       <p className="muted">
         Le logiciel est open source : des extensions peuvent s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…).
       </p>

@@ -157,8 +157,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Les liens de test, les pages publiées dans le bucket NoCode et l'API sont toujours servis par le serveur, jamais
-        // par la page de l'éditeur mise en cache.
-        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//],
+        // par la page de l'éditeur mise en cache. okto-login.html (retour de la connexion okto.it, avec ?code=…) non plus.
+        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//, /^\/okto-login\.html/],
       },
     }),
   ],
