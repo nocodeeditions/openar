@@ -1,11 +1,13 @@
-// Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier le nom et l'auteur,
+// Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier les infos du projet,
 // dupliquer, supprimer),
-// nouveau projet (dans un dossier de l'ordinateur), ouvrir un dossier, réglages (publication, templates, plugins), aide ;
+// nouveau projet (dans un dossier de l'ordinateur, avec son cartel : auteurs, année, promo…), ouvrir un dossier,
+// réglages (publication, templates, plugins), aide ;
 // lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée ; en pied de page, la
 // version de l'appli et ses nouveautés.
 
 import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { cardProblems, missingSentence } from "../core/card.ts";
 import type { Project } from "../core/model.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
@@ -17,36 +19,55 @@ import {
   listRecents,
   openFolder,
   openRecent,
+  readRecentProject,
   readRecentThumb,
-  renameProject,
   type ProjectStore,
   type RecentProject,
+  updateProjectInfo,
 } from "../storage/store.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
 import { TEMPLATE, templateFile } from "../theme.ts";
+import { type CardDraft, CardForm, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
 import { LinkTools } from "./PublishDialog.tsx";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
-import { Confirm, Field, Modal } from "./ui.tsx";
+import { Confirm, Modal } from "./ui.tsx";
 
-/** Dernier auteur saisi : proposé pour le projet suivant (gardé dans ce navigateur). */
+/** Le cartel demande la promo dans le template AiR. */
+const AIR = TEMPLATE.id === "air";
+
+/** Premier auteur saisi en dernier (nom et Instagram) : proposé pour le projet suivant (gardé dans ce navigateur). */
 const AUTHOR_STORE = "ar:author";
-function lastAuthor(): string {
+function lastAuthor(): { name: string; instagram: string } {
   try {
-    return localStorage.getItem(AUTHOR_STORE) ?? "";
+    const raw = localStorage.getItem(AUTHOR_STORE) ?? "";
+    // Avant la 0.27 : le nom seul.
+    if (!raw.startsWith("{")) return { name: raw, instagram: "" };
+    const v: unknown = JSON.parse(raw);
+    const name: unknown = typeof v === "object" && v !== null ? Reflect.get(v, "name") : "";
+    const instagram: unknown = typeof v === "object" && v !== null ? Reflect.get(v, "instagram") : "";
+    return { name: typeof name === "string" ? name : "", instagram: typeof instagram === "string" ? instagram : "" };
   } catch {
-    return "";
+    return { name: "", instagram: "" };
   }
 }
-function rememberAuthor(a: string): void {
+function rememberAuthor(a: { name: string; instagram: string } | undefined): void {
+  if (!a) return;
   try {
-    localStorage.setItem(AUTHOR_STORE, a);
+    localStorage.setItem(AUTHOR_STORE, JSON.stringify({ name: a.name.trim(), instagram: a.instagram.trim() }));
   } catch {
     // stockage indisponible : l'auteur sera redemandé
   }
+}
+
+/** Brouillon d'un nouveau projet : le dernier auteur saisi, l'année en cours. */
+function newDraft(): CardDraft {
+  const d = draftFrom("Mon expérience AR", undefined);
+  d.authors = [lastAuthor()];
+  return d;
 }
 
 /** Interrupteur « Publié » d'un projet du tableau de bord. */
@@ -76,12 +97,12 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("Mon expérience AR");
-  const [author, setAuthor] = useState(lastAuthor);
+  const [draft, setDraft] = useState<CardDraft>(newDraft);
   const [toDelete, setToDelete] = useState<RecentProject | null>(null);
   const [toRename, setToRename] = useState<RecentProject | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newAuthor, setNewAuthor] = useState("");
+  /** Fenêtre « Modifier le projet » : le cartel lu dans le fichier du projet (null : en cours de lecture). */
+  const [editDraft, setEditDraft] = useState<CardDraft | null>(null);
+  const [editAir, setEditAir] = useState(AIR);
   const [online, setOnline] = useState(navigator.onLine);
   const target = useTarget();
   const targetReady = targetProblem(target) === "";
@@ -177,15 +198,31 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     }
   };
 
+  /** Ouvre « Modifier le projet » : nom et cartel lus dans le fichier du projet. */
+  const edit = (r: RecentProject) => {
+    setError("");
+    setEditDraft(null);
+    setToRename(r);
+    readRecentProject(r).then(
+      (p) => {
+        setEditDraft(draftFrom(p.name, p.card, p.author));
+        setEditAir((p.template ?? TEMPLATE.id) === "air");
+      },
+      (e: unknown) => {
+        setToRename(null);
+        setError(e instanceof Error ? e.message : String(e));
+      },
+    );
+  };
+
   const rename = async () => {
     const r = toRename;
-    const v = newName.trim();
-    const a = newAuthor.trim();
+    const d = editDraft;
+    if (!r || !d || draftProblems(d, { air: editAir, publish: false }).length) return;
     setToRename(null);
-    if (!r || !v || (v === r.name && a === (r.author ?? ""))) return;
     setError("");
     try {
-      await renameProject(r, v, a);
+      await updateProjectInfo(r, d.name.trim(), draftToCard(d));
       refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -207,6 +244,13 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       } else {
         setBusy(`Ouverture de « ${r.name} »…`);
         const { store, project } = await openRecent(r);
+        // Pas de publication sans le cartel complet et l'accord des auteurs.
+        const missing = cardProblems(project.name, project.card, { air: (project.template ?? TEMPLATE.id) === "air", publish: true });
+        if (missing.length) {
+          edit(r);
+          setError(`Avant de publier « ${project.name} », complétez les infos du projet : ${missingSentence(missing).replace(/^I/, "i")}`);
+          return;
+        }
         const ed = new Editor(store, project);
         try {
           const step = (msg: string) => setBusy(`« ${r.name} » : ${msg}`);
@@ -339,13 +383,9 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
               <button
                 type="button"
                 className="icon-btn"
-                aria-label={`Modifier le nom et l'auteur de « ${r.name} »`}
-                title="Modifier le nom et l'auteur"
-                onClick={() => {
-                  setNewName(r.name);
-                  setNewAuthor(r.author ?? "");
-                  setToRename(r);
-                }}
+                aria-label={`Modifier les infos de « ${r.name} » (titre, auteurs, cartel)`}
+                title="Modifier les infos du projet (titre, auteurs, cartel)"
+                onClick={() => edit(r)}
               >
                 <Pencil size={16} />
               </button>
@@ -370,60 +410,41 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
 
       <TargetDialog open={settings} onClose={() => setSettings(false)} />
 
-      <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet">
-        <Field label="Nom du projet">
-          <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus />
-        </Field>
-        <Field label="Auteur" hint="Facultatif : votre nom, ou celui de l'élève. Modifiable ensuite depuis l'accueil.">
-          <input className="input" value={author} maxLength={80} autoComplete="name" onChange={(e) => setAuthor(e.target.value)} />
-        </Field>
+      <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet" wide>
+        <CardForm value={draft} onChange={setDraft} air={AIR} />
+        {draftProblems(draft, { air: AIR, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(draft, { air: AIR, publish: false }))}</p> : null}
         <div className="stack">
           <button
             type="button"
             className="btn btn--primary"
-            disabled={!name.trim()}
+            disabled={draftProblems(draft, { air: AIR, publish: false }).length > 0}
             onClick={() => {
               setCreating(false);
-              rememberAuthor(author.trim());
-              void attempt(() => createInFolder(name.trim(), author.trim()));
+              rememberAuthor(draft.authors[0]);
+              void attempt(() => createInFolder(draft.name.trim(), draftToCard(draft)));
             }}
           >
             <FolderPlus size={18} /> Choisir le dossier du projet…
           </button>
         </div>
-        <p className="muted small">Choisissez un dossier vide : le projet (« {projectFileName(name)} ») et ses médias (assets/) y seront enregistrés, lisibles sans connexion.</p>
+        <p className="muted small">Choisissez un dossier vide : le projet (« {projectFileName(draft.name)} ») et ses médias (assets/) y seront enregistrés, lisibles sans connexion.</p>
       </Modal>
 
-      <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet">
-        <Field label="Nom du projet">
-          <input
-            className="input"
-            value={newName}
-            maxLength={60}
-            autoFocus
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void rename();
-            }}
-          />
-        </Field>
-        <Field label="Auteur">
-          <input
-            className="input"
-            value={newAuthor}
-            maxLength={80}
-            onChange={(e) => setNewAuthor(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void rename();
-            }}
-          />
-        </Field>
-        {toRename?.kind === "folder" ? <p className="muted small">Le fichier .ar prend le nouveau nom ; le nom du dossier sur l'ordinateur ne change pas.</p> : null}
+      <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet" wide>
+        {editDraft ? (
+          <>
+            <CardForm value={editDraft} onChange={setEditDraft} air={editAir} />
+            {toRename?.kind === "folder" ? <p className="muted small">Le fichier .ar prend le nouveau titre ; le nom du dossier sur l'ordinateur ne change pas.</p> : null}
+            {draftProblems(editDraft, { air: editAir, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(editDraft, { air: editAir, publish: false }))}</p> : null}
+          </>
+        ) : (
+          <p className="muted">Lecture du projet…</p>
+        )}
         <div className="modal__actions">
           <button type="button" className="btn btn--ghost" onClick={() => setToRename(null)}>
             Annuler
           </button>
-          <button type="button" className="btn btn--primary" disabled={!newName.trim()} onClick={() => void rename()}>
+          <button type="button" className="btn btn--primary" disabled={!editDraft || draftProblems(editDraft, { air: editAir, publish: false }).length > 0} onClick={() => void rename()}>
             Enregistrer
           </button>
         </div>
