@@ -19,6 +19,20 @@ Ces réglages restent sur votre ordinateur. Vous ne les faites qu'une fois : ils
 
 Le bouton du haut devient **Publié**. Après une modification, rouvrez la fenêtre et cliquez sur **Mettre à jour** : vos changements ne sont en ligne qu'à ce moment-là. Le lien ne change pas.
 
+## Les infos du projet (cartel)
+
+Chaque projet publié a un cartel, comme une œuvre dans une exposition. Dans le lecteur, le visiteur touche le bouton **i** (en haut de la page d'accueil, puis dans la barre du haut pendant l'expérience) et lit :
+
+- le titre du projet, le ou les auteurs, avec leur pseudo Instagram s'il est donné ;
+- l'année et, dans le template AiR, la promo (MMI1, MMI2 ou MMI3) ;
+- le site web, la description et les crédits, s'ils sont remplis.
+
+Dans la liste « World » de la page de scan, chaque projet affiche aussi ses auteurs, son année et sa promo.
+
+Pour publier, le titre, au moins un auteur et l'année sont obligatoires (et la promo en AiR). Il faut aussi cocher **J'accepte que ces informations soient publiées avec le projet** : les noms et les comptes des auteurs deviennent visibles par tous. Si quelque chose manque, la fenêtre Publier le dit ; ouvrez **Infos du projet (cartel)** dans cette fenêtre pour le compléter. Sur l'accueil, le bouton crayon de chaque projet ouvre les mêmes infos.
+
+Dans les crédits, citez les musiques, modèles 3D et images faits par d'autres, avec leur licence.
+
 ## La page de scan
 
 C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos projets publiés. Copiez-le ou affichez son QR code depuis la fenêtre Publier, ou depuis l'accueil (section **Page de scan**, une fois la publication réglée). Le bouton de téléchargement donne le QR code en **SVG** : net à toutes les tailles, pour l'imprimer sur vos affiches. Le visiteur y trouve deux boutons :
