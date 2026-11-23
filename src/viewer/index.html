@@ -86,12 +86,15 @@
   html,body{margin:0;height:100%;background:#17181b;color:#eee;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0}
   canvas{position:fixed;inset:0;z-index:1}
-  #overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(96px + env(safe-area-inset-top)) 24px 24px;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 30%,#33363e,#17181b)}
+  #overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(96px + env(safe-area-inset-top)) 24px 24px;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 30%,#33363e,#17181b)}
   #overlay h1{margin:0;font-size:26px;font-weight:600}
   /* En haut de la page d'accueil : l'icône de l'appli, ou le logo du thème (themes/<id>/viewer.html, qui la remplace). */
   .logo{display:block;position:absolute;left:50%;top:calc(28px + env(safe-area-inset-top));transform:translateX(-50%);height:50px;width:auto;color:#fff}
   #overlay:has(.theme-parts .logo) .logo--default{display:none}
   .theme-parts{display:contents}
+  /* En haut, sous le logo : le titre du projet et le bouton « i » ; le reste au centre de la place qui reste. */
+  .overlay__head{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+  .overlay__body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
   #overlay p{margin:0;max-width:420px;line-height:1.45;color:#c8c8cc}
   #overlay p:empty{display:none}
   #start,#choose button{background:#fff;color:#17181b;border:0;border-radius:24px;min-height:48px;padding:0 30px;font-size:17px;font-weight:600;cursor:pointer}
@@ -153,6 +156,34 @@
   .photo__bar button{min-height:48px;padding:0 22px;border-radius:24px;font-size:16px;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}
   .photo__bar button.is-main{background:#fff;color:#17181b;border-color:#fff;font-weight:600}
   #geo-here{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
+  /* Cartel du projet : bouton « i » (page d'accueil, barre du haut) et sa fenêtre. */
+  #info-open{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:italic 600 19px/1 Georgia,"Times New Roman",serif;cursor:pointer}
+  #info-open[hidden],#info-card[hidden]{display:none}
+  #bar #info{min-width:44px;padding:0;font:italic 600 19px/1 Georgia,"Times New Roman",serif}
+  .card__by{font-size:13px;line-height:1.3;opacity:.75;overflow-wrap:anywhere}
+  #info-card{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.7);box-sizing:border-box;touch-action:auto}
+  .info__box{width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px;border-radius:18px;background:#1f2024;color:#eee;text-align:left;-webkit-user-select:text;user-select:text}
+  .info__box h2{margin:0;font-size:22px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+  .info__box a{color:#fff;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+  #info-authors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.35}
+  #info-authors a{margin-left:6px;font-size:14px;opacity:.85}
+  #info-meta,#info-site{margin:0;font-size:14px;color:#c8c8cc}
+  #info-desc{margin:0;font-size:14px;line-height:1.5;color:#d8d8dc;white-space:pre-line}
+  #info-credits{margin:0;font-size:12px;line-height:1.45;color:#a0a0a6;white-space:pre-line}
+  #info-meta:empty,#info-site:empty,#info-desc:empty,#info-credits:empty{display:none}
+  #info-cover{display:block;width:100%;height:auto;border-radius:12px;background:#2b2d31}
+  #info-cover[hidden]{display:none}
+  /* Page de scan, mode Image : les images repères à chercher. */
+  #targets-list{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;background:#17181b;touch-action:pan-y}
+  #targets-list[hidden]{display:none}
+  #targets-list header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+  #targets-list h2{margin:0;font-size:20px;font-weight:600}
+  #targets-back{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 16px;font-size:15px;cursor:pointer}
+  #target-cards{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;align-content:start;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
+  .target{display:flex;flex-direction:column;gap:6px;margin:0}
+  .target img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff}
+  .target figcaption{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+  #info-close{align-self:flex-end;min-height:44px;margin-top:6px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -160,16 +191,21 @@
 <canvas id="xr8" hidden></canvas>
 <div id="overlay">
   <svg class="logo logo--default" viewBox="92 76 328 360" aria-hidden="true"><path d="M256 92 404 178v156L256 420 108 334V178z" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round"/><path d="M108 178 256 264l148-86M256 264v156" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round" opacity=".55"/><circle cx="256" cy="264" r="34" fill="#ffb547"/></svg>
-  <h1 id="title">Expérience AR</h1>
-  <p id="mode">Chargement…</p>
-  <button id="start" disabled>Démarrer l'expérience</button>
-  <div id="choose" hidden>
-    <button id="go-image" type="button" disabled>Image</button>
-    <button id="go-world" type="button" disabled>World</button>
+  <div class="overlay__head">
+    <h1 id="title">Expérience AR</h1>
+    <button id="info-open" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
   </div>
-  <p id="note"></p>
-  <button id="quicklook" type="button" hidden>Version interactive</button>
-  <p class="small">Autorisez l'accès à la caméra et aux mouvements du téléphone si on vous le demande.</p>
+  <div class="overlay__body">
+    <p id="mode">Chargement…</p>
+    <button id="start" disabled>Démarrer l'expérience</button>
+    <div id="choose" hidden>
+      <button id="go-image" type="button" disabled>Image</button>
+      <button id="go-world" type="button" disabled>World</button>
+    </div>
+    <p id="note"></p>
+    <button id="quicklook" type="button" hidden>Version interactive</button>
+    <p class="small">Autorisez l'accès à la caméra et aux mouvements du téléphone si on vous le demande.</p>
+  </div>
 </div>
 <div id="list">
   <header><button id="list-back" type="button">‹ Retour</button><h2>World</h2></header>
@@ -206,7 +242,25 @@
 <div id="bar">
   <button id="home" type="button" hidden>‹ Accueil</button>
   <button id="projects" type="button" hidden>☰ Projets</button>
+  <button id="targets" type="button" hidden>▦ Images</button>
   <button id="restart" type="button">↺ Recommencer</button>
+  <button id="info" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
+</div>
+<div id="info-card" hidden role="dialog" aria-modal="true" aria-labelledby="info-title">
+  <div class="info__box">
+    <img id="info-cover" alt="" hidden>
+    <h2 id="info-title"></h2>
+    <ul id="info-authors"></ul>
+    <p id="info-meta"></p>
+    <p id="info-site"></p>
+    <p id="info-desc"></p>
+    <p id="info-credits"></p>
+    <button id="info-close" type="button">Fermer</button>
+  </div>
+</div>
+<div id="targets-list" hidden>
+  <header><button id="targets-back" type="button">‹ Retour</button><h2>Images à chercher</h2></header>
+  <div id="target-cards"></div>
 </div>
 <script type="module" src="./main.ts"></script>
 </body>

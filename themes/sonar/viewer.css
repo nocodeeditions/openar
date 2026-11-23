@@ -17,3 +17,10 @@ html[data-theme~=sonar] .shoot__modes button,html[data-theme~=sonar] .photo__bar
 html[data-theme~=sonar] .shoot__modes button[aria-pressed=true],html[data-theme~=sonar] .photo__bar button.is-main{color:#000}
 html[data-theme~=sonar] #shoot-btn{border-radius:50% !important}
 html[data-theme~=sonar] #shoot-btn.is-rec span{border-radius:0}
+html[data-theme~=sonar] .info__box{background:#000;border:1px solid #fff;border-radius:0;letter-spacing:.02em}
+html[data-theme~=sonar] .info__box h2{align-self:flex-start;max-width:100%;box-sizing:border-box;padding:6px 12px 3px;background:#fff;color:#000;font-weight:500}
+html[data-theme~=sonar] #info-close{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+html[data-theme~=sonar] #info-cover,html[data-theme~=sonar] .target img{border-radius:0}
+html[data-theme~=sonar] #targets-list{background:#000}
+html[data-theme~=sonar] #targets-list h2{font-weight:500}
+html[data-theme~=sonar] #targets-back{font-size:12px;letter-spacing:.1em;text-transform:uppercase}

@@ -1,0 +1,126 @@
+/* Champs du cartel (CardForm.tsx) : auteurs sur une ligne (nom, Instagram, retirer), année et promo côte à côte. */
+.card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.card-form .segmented {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+.card-form .segmented button {
+  min-height: var(--tap);
+}
+.card-form__authors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.card-form__authors legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.card-form__author {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.card-form__author .input {
+  min-height: var(--tap);
+}
+.card-form__add {
+  align-self: flex-start;
+  min-height: var(--tap);
+}
+.card-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.card-form__text {
+  resize: vertical;
+  font: inherit;
+  line-height: 1.45;
+}
+.card-form .toggle {
+  min-height: var(--tap);
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+
+/* Téléphone : le nom et l'Instagram l'un sous l'autre. */
+@media (max-width: 520px) {
+  .card-form__author {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .card-form__author .input:nth-child(2) {
+    grid-column: 1;
+  }
+  .card-form__author .icon-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* Miniature : choix de la source et du format, aperçu recadré comme elle sera publiée. */
+.card-form__cover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.card-form__cover legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.card-form__cover .segmented {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+.card-form__cover-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card-form__preview {
+  width: 160px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  margin: 0;
+}
+.card-form__preview.is-square {
+  width: 120px;
+  aspect-ratio: 1;
+}
+.card-form__preview--empty {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  box-sizing: border-box;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+.card-form__file {
+  position: relative;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+.card-form__file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

@@ -19,11 +19,35 @@ Ces réglages restent sur votre ordinateur. Vous ne les faites qu'une fois : ils
 
 Le bouton du haut devient **Publié**. Après une modification, rouvrez la fenêtre et cliquez sur **Mettre à jour** : vos changements ne sont en ligne qu'à ce moment-là. Le lien ne change pas.
 
+## Les infos du projet (cartel)
+
+Chaque projet publié a un cartel, comme une œuvre dans une exposition. Dans le lecteur, le visiteur touche le bouton **i** (en haut de la page d'accueil, puis dans la barre du haut pendant l'expérience) et lit :
+
+- le titre du projet, le ou les auteurs, avec leur pseudo Instagram s'il est donné ;
+- l'année et, quand le template la demande, la promo (MMI1, MMI2 ou MMI3) ;
+- le site web, la description et les crédits, s'ils sont remplis.
+
+Dans la liste « World » de la page de scan, chaque projet affiche aussi ses auteurs, son année et sa promo.
+
+### La miniature
+
+La miniature présente le projet : en haut du cartel, dans la liste « World », dans l'annuaire, et dans l'aperçu du lien quand on le partage (messageries, réseaux sociaux). Dans les infos du projet, choisissez :
+
+- **Vue 3D** : une capture de la vue 3D de l'éditeur, prise au moment de publier ;
+- **Image cible** (projets en suivi d'image, choisie d'office) : l'affiche que le visiteur doit viser ;
+- **Image importée** : un visuel de votre choix, par exemple une photo prise avec le bouton Photo du lecteur.
+
+Et son format : **4:3** ou **Carrée**. L'image est recadrée au centre et allégée. Elle doit être la vôtre ou libre de droits. Dans un lien de test, la capture de la vue 3D n'apparaît pas (elle n'est faite qu'à la publication) ; l'image cible et l'image importée, si.
+
+Pour publier, le titre, au moins un auteur et l'année sont obligatoires (et la promo quand le template la demande). Il faut aussi cocher **J'accepte que ces informations et la miniature soient publiées avec le projet** : les noms et les comptes des auteurs deviennent visibles par tous. Si quelque chose manque, la fenêtre Publier le dit ; ouvrez **Infos du projet (cartel)** dans cette fenêtre pour le compléter. Sur l'accueil, le bouton crayon de chaque projet ouvre les mêmes infos.
+
+Dans les crédits, citez les musiques, modèles 3D et images faits par d'autres, avec leur licence.
+
 ## La page de scan
 
 C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos projets publiés. Copiez-le ou affichez son QR code depuis la fenêtre Publier, ou depuis l'accueil (section **Page de scan**, une fois la publication réglée). Le bouton de téléchargement donne le QR code en **SVG** : net à toutes les tailles, pour l'imprimer sur vos affiches. Le visiteur y trouve deux boutons :
 
-- **Image** : il vise n'importe laquelle de vos images repères, et la bonne scène apparaît.
+- **Image** : il vise n'importe laquelle de vos images repères, et la bonne scène apparaît. Le bouton **Images**, en haut, montre les images à chercher.
 - **World** : la liste de vos projets posés au sol, au mur ou géolocalisés. Il en touche un pour l'ouvrir.
 
 Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien direct vers ce projet (option)**.

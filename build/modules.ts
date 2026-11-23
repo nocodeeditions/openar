@@ -64,8 +64,12 @@ const MIME: Record<string, string> = { svg: "image/svg+xml", html: "text/html; c
 
 /** Éditeur : fichiers des thèmes et des plugins (construction), et les mêmes servis par le serveur de développement. */
 export function editorModules(version: string): Plugin {
+  let serve = false;
   return {
     name: "ar-editor-modules",
+    configResolved(config) {
+      serve = config.command === "serve";
+    },
     configureServer(server) {
       const themes = loadThemes();
       const plugins = loadPlugins(version);
@@ -81,6 +85,8 @@ export function editorModules(version: string): Plugin {
       });
     },
     async buildStart() {
+      // Serveur de développement et tests : fichiers servis par configureServer, rien à fabriquer.
+      if (serve) return;
       const themes = loadThemes();
       for (const t of themes) {
         const dir = `${t.id}/`;

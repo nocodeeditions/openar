@@ -37,7 +37,8 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
     { "family": "Police", "weights": "300 700", "url": "https://…/police.woff2", "sha256": "…", "license": "https://…/LICENSE", "file": "police.woff2" }
   ],
   "viewport": { "clear": "#101820", "cells": ["#1c2733", "#18222c"], "meters": ["#3a4a5a", "#2c3a48"] },
-  "plugins": []
+  "plugins": [],
+  "card": { "promo": false }
 }
 ```
 
@@ -48,6 +49,7 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
 - `fonts` : téléchargées et vérifiées (SHA-256) à la construction, avec leur licence ; sans réseau, polices de repli.
 - `viewport` : fond et quadrillage de la vue 3D de l'éditeur (carreaux de 25 cm, puis mètres ; trait central, autres).
 - `plugins` : identifiants de plugins intégrés activés d'office avec ce thème (chacun reste désactivable).
+- `card` : cartel du projet ; `promo: true` demande la promo (obligatoire) aux projets de ce thème. Facultatif.
 
 `icon.svg` : un SVG simple, dessiné en PNG par `build/svg-icon.ts` — `viewBox`, puis des `<rect>` (avec `rx`),
 `<circle>` (plein ou en trait) et `<path>` remplis, en couleurs `#rgb` ou `#rrggbb`.

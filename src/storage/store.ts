@@ -5,12 +5,13 @@
 //               installer, qui travaille dans des dossiers) ; ceux qui existent s'ouvrent, se dupliquent et se suppriment.
 // Le logiciel (Electron ou Tauri) n'aura qu'à fournir une autre implémentation de ProjectStore.
 // Dans le dossier d'un projet : « Nom du projet.ar » (le projet), assets/ (les médias), thumb.jpg (l'aperçu de
-// l'accueil) et webar/ (l'export). Un ancien project.json est lu, puis remplacé par le fichier .ar au premier
-// enregistrement (project-file.ts).
+// l'accueil), miniature.jpg (la miniature importée pour le cartel, s'il y en a une) et webar/ (l'export). Un ancien
+// project.json est lu, puis remplacé par le fichier .ar au premier enregistrement (project-file.ts).
 
 import { del, get, set } from "idb-keyval";
-import { cleanAuthor, newProject, parseProject, type Project } from "../core/model.ts";
-import { isArFile, LEGACY_FILE, pickProjectFile, projectFileName } from "./project-file.ts";
+import type { ProjectCard } from "../core/card.ts";
+import { newProject, parseProject, type Project, setProjectCard } from "../core/model.ts";
+import { COVER_FILE, isArFile, LEGACY_FILE, pickProjectFile, projectFileName } from "./project-file.ts";
 
 export type StoreKind = "folder" | "browser";
 
@@ -29,6 +30,9 @@ export interface ProjectStore {
   listAssets(): Promise<string[]>;
   /** Aperçu du projet affiché sur l'accueil (thumb.jpg à côté du fichier .ar). */
   writeThumb(data: Blob): Promise<void>;
+  /** Miniature importée pour le cartel (miniature.jpg à côté du fichier .ar) ; null s'il n'y en a pas. */
+  readCover(): Promise<Blob | null>;
+  writeCover(data: Blob): Promise<void>;
   /** Dossier où écrire l'export WebAR (`webar/` du projet), si le mode le permet. */
   exportDir(): Promise<FileSystemDirectoryHandle | null>;
 }
@@ -123,6 +127,18 @@ class DirStore implements ProjectStore {
 
   async writeThumb(data: Blob): Promise<void> {
     await writeFile(this.dir, THUMB, data);
+  }
+
+  async readCover(): Promise<Blob | null> {
+    try {
+      return await (await this.dir.getFileHandle(COVER_FILE)).getFile();
+    } catch {
+      return null;
+    }
+  }
+
+  async writeCover(data: Blob): Promise<void> {
+    await writeFile(this.dir, COVER_FILE, data);
   }
 
   async exportDir(): Promise<FileSystemDirectoryHandle | null> {
@@ -224,8 +240,8 @@ export async function openFolder(): Promise<{ store: ProjectStore; project: Proj
   return { store, project };
 }
 
-/** Crée un projet dans un dossier choisi (vide ou nouveau). */
-export async function createInFolder(name: string, author = ""): Promise<{ store: ProjectStore; project: Project } | null> {
+/** Crée un projet dans un dossier choisi (vide ou nouveau), avec son cartel (auteurs, année…). */
+export async function createInFolder(name: string, card: ProjectCard): Promise<{ store: ProjectStore; project: Project } | null> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await window.showDirectoryPicker({ id: "ar-project", mode: "readwrite" });
@@ -234,7 +250,8 @@ export async function createInFolder(name: string, author = ""): Promise<{ store
   }
   if (await hasProjectFile(dir)) throw new StoreError(`Le dossier « ${dir.name} » contient déjà un projet : utilisez « Ouvrir un dossier ».`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
-  const project = newProject(name, "Horizontal", author);
+  const project = newProject(name);
+  setProjectCard(project, card);
   await store.writeProject(project);
   await remember({ key: store.key, kind: "folder", name, author: project.author, handle: dir, opened: Date.now() });
   return { store, project };
@@ -297,18 +314,23 @@ export async function readRecentThumb(r: RecentProject): Promise<Blob | null> {
   }
 }
 
-/** Change le nom du projet et, si `author` est donné, son auteur ("" : sans auteur). */
-export async function renameProject(r: RecentProject, name: string, author?: string): Promise<void> {
+/** Lit un projet récent sans l'ouvrir (fenêtre « Modifier le projet ») : le projet et son stockage (miniature). */
+export async function readRecentProject(r: RecentProject): Promise<{ project: Project; store: ProjectStore }> {
+  const dir = await recentDir(r, true);
+  if (!dir) throw new StoreError("Accès au projet refusé.");
+  const store = new DirStore(r.key, r.kind, r.name, dir);
+  return { project: await store.readProject(), store };
+}
+
+/** Change le nom du projet et son cartel (auteurs, année, promo, liens…) ; `cover` : nouvelle miniature importée. */
+export async function updateProjectInfo(r: RecentProject, name: string, card: ProjectCard, cover?: Blob | null): Promise<void> {
   const dir = await recentDir(r, true);
   if (!dir) throw new StoreError("Accès au projet refusé.");
   const store = new DirStore(r.key, r.kind, name, dir);
   const p = await store.readProject();
   p.name = name;
-  if (author !== undefined) {
-    const a = cleanAuthor(author);
-    if (a) p.author = a;
-    else delete p.author;
-  }
+  setProjectCard(p, card);
+  if (cover) await store.writeCover(cover);
   await store.writeProject(p);
   await renameRecent(r.key, name, p.author ?? "");
 }

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { loadTarget, saveTarget } from "../export/target.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { buildExport, exportZip } from "../export/webar.ts";
+import { projectCover } from "./cover.ts";
 import { mb } from "./media-import.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor } from "./state.ts";
@@ -25,7 +26,9 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
       if (!navigator.onLine) throw new Error("Pas de connexion : le test en ligne demande Internet.");
       const step = (msg: string) => setState({ kind: "busy", msg });
       await prepareTargets(ed, step);
-      const { files } = await buildExport(ed.get().project, ed.store, { assetUrl: ed.assetUrl, quickLook: true, onStep: step });
+      // Miniature du cartel : image importée ou image cible (la capture de la vue 3D n'est faite qu'à la publication).
+      const cover = await projectCover(ed.get().project, ed.store, null);
+      const { files } = await buildExport(ed.get().project, ed.store, { assetUrl: ed.assetUrl, quickLook: true, cover, onStep: step });
       const keep = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
       const zip = await exportZip(keep);
       step(`Envoi (${mb(zip.size)})…`);

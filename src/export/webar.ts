@@ -6,7 +6,7 @@
 //   themes/      thème du projet (styles, polices, logo), et ceux qu'il reprend ; rien pour le thème par défaut
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
-//   assets/      modèles, images et sons utilisés
+//   assets/      modèles, images et sons utilisés, et la miniature du cartel (scene.json la nomme : `cover`)
 // Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : ces fichiers se préparent hors ligne.
 
 import { zipSync } from "fflate";
@@ -70,6 +70,8 @@ export interface ExportOptions {
   assetUrl: AssetUrl;
   /** Ajoute scene.usdz : la première scène posée au sol ou au mur, en AR native sur iPhone (Quick Look). */
   quickLook: boolean;
+  /** Miniature du projet (editor/cover.ts), montrée en haut du cartel du lecteur. */
+  cover?: Blob | null;
   onStep?: (msg: string) => void;
 }
 
@@ -78,7 +80,7 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
   const runtime = await runtimeFiles();
   const tracking = p.scenes.some((s) => s.anchor === "Image" && findAsset(p, s.anchor_image)?.target);
   const files: ExportFile[] = [];
-  const doc: SceneDocument = { fit_size: FIT_SIZE, project: p };
+  const doc: SceneDocument & { cover?: string } = { fit_size: FIT_SIZE, project: p };
   // Même scène que celle que la page de scan ouvre dans « World » : la première qui n'est pas ancrée sur une image.
   const world = p.scenes.find((s) => s.anchor !== "Image");
   if (opts.quickLook && world?.nodes.some((n) => n.visible)) {
@@ -89,6 +91,14 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
     } catch (e) {
       console.warn("Quick Look", e);
     }
+  }
+  if (opts.cover) {
+    // Un nom que les fichiers du projet n'utilisent pas.
+    const taken = new Set(p.assets.flatMap((a) => [a.file, a.alt ?? "", a.target ?? ""]).map((f) => f.toLowerCase()));
+    let name = "miniature.jpg";
+    for (let i = 2; taken.has(name); i++) name = `miniature-${i}.jpg`;
+    files.push({ path: `assets/${name}`, data: opts.cover });
+    doc.cover = `assets/${name}`;
   }
   opts.onStep?.("Copie des fichiers…");
   const theme = themeById(p.template) ?? THEME;

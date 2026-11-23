@@ -59,6 +59,8 @@ export interface ThemeManifest {
   viewport: { clear: number; cells: readonly [number, number]; meters: readonly [number, number] };
   /** Plugins intégrés activés d'office avec ce thème (identifiants de plugin.json). */
   plugins: string[];
+  /** Cartel du projet (src/core/card.ts) : la promo est demandée (et obligatoire) avec ce thème. */
+  card: { promo: boolean };
 }
 
 export const THEME_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -132,6 +134,10 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
   const pluginsRaw = o.plugins ?? [];
   const plugins = Array.isArray(pluginsRaw) ? pluginsRaw.map((p: unknown) => (typeof p === "string" && PLUGIN_ID.test(p) ? p : fail("« plugins » : identifiants de plugins"))) : fail("« plugins » : liste");
 
+  const cardRaw = o.card ?? {};
+  if (!isObj(cardRaw) || (cardRaw.promo !== undefined && typeof cardRaw.promo !== "boolean")) fail("« card » : objet { promo: vrai ou faux }");
+  const card = { promo: isObj(cardRaw) && cardRaw.promo === true };
+
   return {
     id,
     label: str("label"),
@@ -149,6 +155,7 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
     fonts,
     viewport,
     plugins,
+    card,
   };
 }
 

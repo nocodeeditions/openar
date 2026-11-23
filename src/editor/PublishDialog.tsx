@@ -2,12 +2,19 @@
 // d'expiration. La page de scan de la cible le reconnaît (scènes ancrées sur une image) et le liste dans « World »
 // (scène posée au sol ou au mur). Republier met à jour le même projet ; dépublier le retire de la cible. La page de
 // scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
+// Pas de publication sans le cartel complet (titre, auteurs, année, promo si le thème la demande) et l'accord des auteurs : la fenêtre
+// le montre et permet de le compléter (« Infos du projet »).
 
-import { CloudUpload, EyeOff, Link2, ScanLine } from "lucide-react";
-import { useState } from "react";
+import { CloudUpload, EyeOff, IdCard, Link2, ScanLine } from "lucide-react";
+import { useMemo, useState } from "react";
+import { cardProblems, missingSentence } from "../core/card.ts";
+import { setProjectCard } from "../core/model.ts";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
+import { projectTheme } from "../sdk/themes.ts";
+import { type CardDraft, CardForm, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
+import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
@@ -34,6 +41,29 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   const [settings, setSettings] = useState(false);
   const base = publicBase(target);
   const ready = targetProblem(target) === "";
+  const promo = projectTheme(st.project).card.promo;
+  const missing = cardProblems(st.project.name, st.project.card, { promo, publish: true });
+  /** Infos du projet (cartel) en cours de modification ; null : repliées. */
+  const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
+  const cover = useMemo(() => coverContext(st.project, ed.store), [st.project, ed.store]);
+  const openCard = () => setCardDraft(draftFrom(st.project.name, st.project.card, st.project.author, cover.hasTarget));
+  const saveCard = async () => {
+    const d = cardDraft;
+    if (!d || draftProblems(d, { promo, publish: false }).length) return;
+    try {
+      const c = st.project.card?.cover;
+      const blob = await coverToSave(d, cover, c?.source === "image" ? c.shape : null);
+      if (blob) await ed.store.writeCover(blob);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    ed.update((p) => {
+      p.name = d.name.trim();
+      setProjectCard(p, draftToCard(d));
+    });
+    setCardDraft(null);
+  };
   const link = id && base ? `${base}p/${id}/` : "";
 
   const setPublished = (sid: string | null, at = "") =>
@@ -52,7 +82,8 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
     setResult(null);
     try {
       await prepareTargets(ed, setBusy);
-      const r = await publishProject(target, { project: ed.get().project, store: ed.store, assetUrl: ed.assetUrl, thumb: await snapshot(), source: ed.store.key, onStep: setBusy });
+      const thumb = await projectCover(ed.get().project, ed.store, snapshot);
+      const r = await publishProject(target, { project: ed.get().project, store: ed.store, assetUrl: ed.assetUrl, thumb, source: ed.store.key, onStep: setBusy });
       setPublished(r.id, r.updatedAt);
       await ed.saveNow();
       setResult(r);
@@ -83,14 +114,34 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
 
   const when = pub.published_at ? new Date(pub.published_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
   return (
-    <Modal open={open} onClose={onClose} title="Publier">
+    <Modal open={open} onClose={onClose} title="Publier" wide={cardDraft !== null}>
       <p className="muted">
         Le projet est déposé sur la cible de diffusion. La page de scan le reconnaît : ses scènes ancrées sur une image apparaissent quand on vise l'image, et le projet figure dans la liste « World » s'il a une scène posée au sol ou au mur.
       </p>
       <TargetSummary t={target} onSettings={() => setSettings(true)} />
+      <div className="publish-link">
+        <button type="button" className="fold__head small" aria-expanded={cardDraft !== null} onClick={() => (cardDraft ? setCardDraft(null) : openCard())}>
+          <IdCard size={14} /> Infos du projet (cartel)
+        </button>
+        {missing.length && !cardDraft ? <p className="status warn small">Pour publier : {missingSentence(missing).replace(/^I/, "i")} Ouvrez « Infos du projet » ci-dessus.</p> : null}
+        {cardDraft ? (
+          <div className="stack">
+            <CardForm value={cardDraft} onChange={setCardDraft} promo={promo} cover={cover} />
+            {draftProblems(cardDraft, { promo, publish: true }).length ? <p className="status warn small">{missingSentence(draftProblems(cardDraft, { promo, publish: true }))}</p> : null}
+            <div className="row row--wrap">
+              <button type="button" className="btn btn--ghost" onClick={() => setCardDraft(null)}>
+                Annuler
+              </button>
+              <button type="button" className="btn btn--primary" disabled={draftProblems(cardDraft, { promo, publish: false }).length > 0} onClick={() => void saveCard()}>
+                Enregistrer les infos
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
       <p className={`status status--${id ? "done" : "info"}`}>{id ? `Publié${when ? ` · dernière mise à jour le ${when}` : ""}. Les modifications faites depuis ne sont en ligne qu'après « Mettre à jour ».` : "Pas encore publié."}</p>
       <div className="row row--wrap">
-        <button type="button" className="btn btn--primary" disabled={busy !== null || !ready} onClick={() => void publish()}>
+        <button type="button" className="btn btn--primary" disabled={busy !== null || !ready || missing.length > 0 || cardDraft !== null} onClick={() => void publish()}>
           <CloudUpload size={18} /> {id ? "Mettre à jour" : "Publier"}
         </button>
         {id ? (

@@ -95,6 +95,9 @@ export function applyTheme(t: ThemeManifest = THEME): void {
   }
 }
 
+/** Thème d'un projet : celui de l'éditeur qui l'a créé, à défaut celui de cet éditeur. */
+export const projectTheme = (p: { template?: string }): ThemeManifest => themeById(p.template) ?? THEME;
+
 /** Page du lecteur (index.html du lecteur) au thème donné : attribut lu par src/viewer/index.html. */
 export function themePage(html: string, t: ThemeManifest = THEME): string {
   return t.default ? html : html.replace(/<html\b/, `<html data-template="${t.id}"`);

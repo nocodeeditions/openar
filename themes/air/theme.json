@@ -10,5 +10,6 @@
   "logo": { "file": "logo.svg", "alt": "AiR" },
   "footer": { "href": "https://www.interface-media.com", "logo": "mmi.svg", "alt": "MMI — Interface", "text": "Made by" },
   "fonts": [],
+  "card": { "promo": true },
   "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] }
 }

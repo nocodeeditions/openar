@@ -4,6 +4,9 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 
 ## 0.29.0 — 2026-11-23
 
+Trois changements : le **cœur de l'appli séparé des thèmes et des plugins**, un nouveau template **Okto.it**, et la
+**publication dans un espace okto.it** (plugin intégré, avec la connexion okto.it).
+
 **Cœur, thèmes et plugins séparés** : le cœur de l'appli ne nomme plus aucun thème ni aucun plugin. Chaque thème est un
 dossier `themes/<id>/`, chaque plugin intégré un dossier `plugins/<id>/` ; ajouter ou retirer un dossier suffit, rien à
 changer dans le cœur. Rien ne change à l'écran.
@@ -26,45 +29,12 @@ changer dans le cœur. Rien ne change à l'écran.
   `themes`), la page de scan de la cible les a tous.
 - **Frontières vérifiées** : règle ESLint (le cœur n'importe rien de `themes/` ni de `plugins/`, un plugin rien d'autre
   que `src/sdk/index.ts`) et test qui cherche les noms des thèmes et des plugins dans `src/` et `server/`.
+- **Cartel** (0.27.0) : la promo est demandée selon le thème (`"card": { "promo": true }` dans `theme.json`, AiR),
+  plus d'après le nom du template.
 - Projet : `template` accepte tout nom de thème (un projet garde le sien même ouvert dans un éditeur qui ne l'a pas) ;
-  `publish.okto` (0.28.0, jamais publié dans main) devient `publish.plugins["it.okto.publish"]`.
+  les données d'un plugin vont dans `publish.plugins[<id>]`.
 
-## 0.28.0 — 2026-11-23
-
-**Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré
-**okto.it**, avec la **connexion okto.it** (pas de clé à coller).
-
-- **Plugins intégrés** (`src/plugins/builtin.ts`) : fournis avec AR, en tête de Réglages › Plugins (« Fournis avec
-  AR »), activés ou désactivés, jamais retirés ; tant qu'on n'y a pas touché, ils suivent le template (okto.it : activé
-  avec le template Okto.it seulement). **Cibles de publication** (`src/editor/targetPlugins.tsx`) : une section dans la
-  fenêtre Publier et une dans Réglages › Publication, chargées seulement si le plugin est activé (React.lazy) ;
-  l'interface que prendront les cibles .arplugin quand l'appli fera tourner leur code.
-- **Connexion okto.it** (`src/export/okto-auth.ts`) : client OAuth public `okar_ar` du serveur d'autorisation
-  d'ai.okto.it, PKCE S256, `state` et émetteur vérifiés ; fenêtre de connexion à part (le projet ouvert reste en place),
-  retour sur `public/okto-login.html` (BroadcastChannel, et `window.opener` s'il existe encore ; le code est retiré de
-  l'adresse), jamais servi par le cache hors ligne. Jeton d'une heure renouvelé sous verrou partagé par les onglets
-  (`navigator.locks`) ; connexion expirée ou retirée : oubliée, bouton de connexion de nouveau. Les espaces sont ceux
-  cochés au consentement dont la personne est membre ; AR ne peut que publier ses applis.
-- **Publier › Dans votre espace okto.it** (`src/editor/OktoPublish.tsx`, `src/export/okto.ts`) : choix de l'espace à
-  la première publication s'il y en a plusieurs, « Publier sur okto.it » puis « Mettre à jour sur okto.it ». Mêmes
-  fichiers que le lien de test, en archive .tar.gz faite dans le navigateur, 50 Mo au plus. **Avancement de l'envoi** :
-  barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne par okto.it… » (l'archive
-  part en XMLHttpRequest, seul moyen de suivre un envoi). Avant l'envoi, AR renouvelle le jeton et relit les applis du
-  compte : appli supprimée ou espace plus ouvert → nouvelle appli, signalé. L'appli est notée dans le projet
-  (`publish.okto` : appli, adresse, date, espace) dès sa création : un envoi raté puis relancé reprend la même appli.
-  Lien et QR code de l'appli. Envoi coupé en route : message propre à l'envoi, avec sa taille.
-- **Réglages › Publication › Espace okto.it** : compte connecté, espaces ouverts à AR, « Se déconnecter ».
-- Demande app.okto.it 0.32.0 (connexion okto.it de l'API `/api/v1/upload-apps`).
-- **Accueil** : les cartes (Nouveau projet, Ouvrir un dossier, Réglages, Aide) sur une seule rangée sur grand écran,
-  2 par rangée sur tablette, une colonne sur téléphone (avant : 3 + 1).
-- `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
-  okto.it ». Nouveaux tests (archive, `publish.okto` et ancien jeton ignoré, PKCE selon la RFC 7636, activation par
-  défaut du plugin) ; archive vérifiée par le contrôle d'app.okto.it et extraite par apps-host (noms longs et accents
-  compris).
-
-## 0.27.0 — 2026-11-23
-
-Nouveau template **Okto.it**, aux couleurs de la charte okto.it.
+**Template Okto.it**, aux couleurs de la charte okto.it.
 
 - **Réglages › Templates › Okto.it** (ou `?template=okto`) : fonds Abysse et Pétrole, texte Brume, titres en
   Comfortaa, texte en Open Sans, actions principales en jaune Soleil, boutons en pilule. Logo « ar.okto.it » (emblème
@@ -72,12 +42,107 @@ Nouveau template **Okto.it**, aux couleurs de la charte okto.it.
 - **Vue 3D** aux mêmes couleurs (fond et quadrillage bleu pétrole).
 - **Pages publiées et page de scan** : même habillage (logo, polices, boutons Soleil) pour les projets créés avec ce
   template.
-- **Fichiers fabriqués à la construction** (vite.okto.ts), le dépôt ne garde aucun binaire : polices Comfortaa et
+- **Fichiers fabriqués à la construction** d'après `themes/okto/theme.json`, le dépôt ne garde aucun binaire : polices Comfortaa et
   Open Sans (SIL OFL 1.1, version et empreinte figées, licences jointes), icônes PNG 192 et 512. Sans réseau, polices
   de repli du système.
 - **Lien de test** : le serveur sert aussi le template Okto.it directement (`server/main.ts`, comme Sonar et AiR
   depuis la 0.26.2) ; le lecteur charge les polices Comfortaa et Open Sans avant de s'afficher.
 - Aide (page Templates) et 1 test mis à jour.
+
+**Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré
+**okto.it**, avec la **connexion okto.it** (pas de clé à coller).
+
+- **Plugins intégrés** (`src/sdk/plugins.ts`) : fournis avec AR, en tête de Réglages › Plugins (« Fournis avec
+  AR »), activés ou désactivés, jamais retirés ; tant qu'on n'y a pas touché, ils suivent le template (okto.it : activé
+  avec le template Okto.it seulement). **Cibles de publication** (`src/editor/targetPlugins.tsx`) : une section dans la
+  fenêtre Publier et une dans Réglages › Publication, chargées seulement si le plugin est activé (React.lazy) ;
+  l'interface que prendront les cibles .arplugin quand l'appli fera tourner leur code.
+- **Connexion okto.it** (`plugins/okto/auth.ts`) : client OAuth public `okar_ar` du serveur d'autorisation
+  d'ai.okto.it, PKCE S256, `state` et émetteur vérifiés ; fenêtre de connexion à part (le projet ouvert reste en place),
+  retour sur `plugins/okto/public/okto-login.html` (BroadcastChannel, et `window.opener` s'il existe encore ; le code est retiré de
+  l'adresse), jamais servi par le cache hors ligne. Jeton d'une heure renouvelé sous verrou partagé par les onglets
+  (`navigator.locks`) ; connexion expirée ou retirée : oubliée, bouton de connexion de nouveau. Les espaces sont ceux
+  cochés au consentement dont la personne est membre ; AR ne peut que publier ses applis.
+- **Publier › Dans votre espace okto.it** (`plugins/okto/Publish.tsx`, `plugins/okto/api.ts`) : choix de l'espace à
+  la première publication s'il y en a plusieurs, « Publier sur okto.it » puis « Mettre à jour sur okto.it ». Mêmes
+  fichiers que le lien de test, en archive .tar.gz faite dans le navigateur, 50 Mo au plus. **Avancement de l'envoi** :
+  barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne par okto.it… » (l'archive
+  part en XMLHttpRequest, seul moyen de suivre un envoi). Avant l'envoi, AR renouvelle le jeton et relit les applis du
+  compte : appli supprimée ou espace plus ouvert → nouvelle appli, signalé. L'appli est notée dans le projet
+  (`publish.plugins["it.okto.publish"]` : appli, adresse, date, espace) dès sa création : un envoi raté puis relancé reprend la même appli.
+  Lien et QR code de l'appli. Envoi coupé en route : message propre à l'envoi, avec sa taille.
+- **Réglages › Publication › Espace okto.it** : compte connecté, espaces ouverts à AR, « Se déconnecter ».
+- Demande app.okto.it 0.32.0 (connexion okto.it de l'API `/api/v1/upload-apps`).
+- **Accueil** : les cartes (Nouveau projet, Ouvrir un dossier, Réglages, Aide) sur une seule rangée sur grand écran,
+  2 par rangée sur tablette, une colonne sur téléphone (avant : 3 + 1).
+- `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
+  okto.it ». Nouveaux tests (archive, données du plugin et ancien jeton ignoré, PKCE selon la RFC 7636, activation par
+  défaut du plugin) ; archive vérifiée par le contrôle d'app.okto.it et extraite par apps-host (noms longs et accents
+  compris).
+
+## 0.28.0 — 2026-11-23
+
+**Miniature du projet** (demande de Rudy) : une image qui présente chaque projet, pour la reconnaître dans
+l'annuaire AiR, la liste « World », le cartel et l'aperçu des liens partagés.
+
+- **Choix dans les infos du projet** (Nouveau projet, Modifier le projet, fenêtre Publier ; `src/editor/cover.ts`) :
+  **Vue 3D** (capture de la vue 3D prise à la publication, comme avant), **Image cible** (choisie d'office pour un
+  projet en suivi d'image : l'affiche à viser) ou **Image importée** (rangée en `miniature.jpg` à côté du fichier
+  `.ar`, copiée avec Exporter). Format **4:3** ou **Carrée** ; recadrée au centre, 800 px de large, JPEG. Aperçu dans
+  le formulaire. L'accord de publication couvre aussi la miniature.
+- **Publication** : la miniature remplace l'ancienne capture dans `thumb.jpg` (liste « World », annuaire) et part avec
+  la scène (`cover` dans `scene.json`) ; liens de test compris (sauf la capture de la vue 3D, faite à la publication).
+  La page du projet donne aussi l'aperçu du lien partagé (titre et miniature, balises `og:`).
+- **Lecteur** : la miniature en haut du cartel (bouton « i »). Page de scan, mode **Image** : bouton **Images** dans
+  la barre du haut, qui montre les images repères à chercher avec le nom de leur projet (projets publiés à partir de
+  cette version : `catalog.json` donne l'image).
+- **Aide** : page Publier, section « La miniature » et bouton Images. 4 nouveaux tests (lecture du réglage, choix par
+  défaut, copie de la miniature avec Exporter).
+- **Vérifié** (en local) : tests (36 sur les fichiers testés ici) ; lecteur construit, téléphone simulé à 375 px en
+  Sonar : miniature en haut du cartel ; page de scan d'essai : bouton Images, liste des images à chercher, auteurs dans
+  la liste « World » ; en ligne, 0.27.1 : vérifications au vert (eslint, tsc, 47 tests). **Non vérifié** : choix de la
+  miniature à l'écran (après la mise en ligne) ; vraie publication et aperçu d'un lien partagé.
+
+## 0.27.1 — 2026-11-23
+
+- **Page d'accueil du lecteur** (demande de Rudy, d'après sa maquette) : le titre du projet monte juste sous le logo,
+  et le bouton **i** passe juste en dessous du titre ; la phrase, le bouton de départ et l'indication d'autorisation
+  restent au centre de la place qui reste.
+- **Barre du haut pendant l'expérience** : le bouton **i** passe à droite de « Recommencer ».
+- **Vérifié** (lecteur construit en local) : téléphone simulé à 375 px en Sonar, titre et bouton « i » sous le logo ;
+  ordinateur, bouton « i » à droite de « Recommencer » ; en ligne, 0.27.0 : vérifications au vert (eslint, tsc,
+  47 tests).
+
+## 0.27.0 — 2026-11-23
+
+**Cartel du projet** (demande de Rudy) : les infos du projet, saisies à sa création, deviennent un cartel que le
+visiteur lit dans le lecteur, comme pour une œuvre exposée. Elles serviront aussi à l'annuaire des projets AiR.
+
+- **Infos du projet** (fenêtre « Nouveau projet », et bouton crayon « Modifier le projet » de l'accueil ;
+  `src/editor/CardForm.tsx`) : titre, **Projet personnel** ou **Projet de groupe** (8 auteurs au plus), le ou les
+  auteurs avec leur pseudo Instagram, année (civile, l'année en cours proposée), **promo** MMI1 / MMI2 / MMI3 (template
+  AiR seulement), site web (https), description (300 caractères) et crédits (musiques, modèles 3D, images d'autres
+  auteurs). Titre, auteur et année sont obligatoires sur les trois templates, la promo aussi en AiR. Pseudo Instagram
+  accepté avec « @ » ou en adresse de profil ; site complété en https://. Le dernier auteur saisi est proposé pour le
+  projet suivant.
+- **Accord de publication** : « J'accepte que ces informations soient publiées avec le projet », obligatoire pour
+  publier (les noms et comptes des auteurs deviennent publics). La fenêtre Publier dit ce qui manque et bloque la
+  publication ; « Infos du projet (cartel) » s'y ouvre pour compléter. L'interrupteur « Publié » de l'accueil, pour un
+  projet jamais publié, ouvre aussi les infos s'il en manque.
+- **Lecteur** : bouton **i** en haut à droite de la page d'accueil et dans la barre du haut pendant l'expérience
+  (44 px) ; il ouvre le cartel (titre, auteurs et Instagram, année, promo, site, description, crédits). Fermer, Échap
+  ou toucher le fond le referment. Aux couleurs de Sonar et AiR (noir, angles droits, titre sur fond blanc). Liste
+  « World » : auteurs, année et promo sous le nom de chaque projet.
+- **Fichiers** : cartel dans le fichier `.ar` (`card`, `src/core/card.ts`) et dans `scene.json` ; dans `catalog.json`,
+  un cartel public, sans description, crédits ni accord, pour l'annuaire. L'auteur affiché sur l'accueil suit la liste
+  des auteurs (« Léa, Tom et Inès »). Les anciens projets s'ouvrent comme avant : leur auteur est repris, l'année et
+  l'accord sont demandés à la publication. 4 nouveaux tests.
+- **Aide** : pages Démarrer (créer un projet) et Publier (nouvelle section « Les infos du projet (cartel) »).
+- **Vérifié** (en local) : tests (32 sur les fichiers testés ici) ; lecteur construit, téléphone simulé à 375 px, en
+  Sonar et en standard : bouton « i » de 44 px sans toucher le logo, cartel d'un projet de groupe de 3 auteurs ;
+  ordinateur : bouton « i » dans la barre pendant l'expérience, Échap referme ; en ligne, 0.26.2 : vérifications au vert
+  (eslint, tsc, 43 tests). **Non vérifié** : fenêtres de l'éditeur à l'écran (pas de copie complète de l'éditeur ici) ;
+  vraie publication et liste « World » avec cartel.
 
 ## 0.26.2 — 2026-11-23
 
