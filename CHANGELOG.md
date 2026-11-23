@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.29.1 — 2026-11-23
+
+**AiR sur air.interface-media.com** : à cette adresse, l'éditeur est toujours en AiR (comme sonar.* pour Sonar), et le
+plugin **okto.it** y est activé d'office : chaque étudiant publie ses projets dans son espace okto.it (offre gratuite),
+avec la connexion okto.it. Le plugin reste désactivable dans Réglages › Plugins.
+
 ## 0.29.0 — 2026-11-23
 
 Trois changements : le **cœur de l'appli séparé des thèmes et des plugins**, un nouveau template **Okto.it**, et la
