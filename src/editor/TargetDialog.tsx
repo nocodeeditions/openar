@@ -2,14 +2,15 @@
 // - Publication : la cible où partent les projets publiés (bucket S3, comme le Garage de NoCode, ou serveur FTP), avec
 //   un essai de connexion. Réglée dans l'appli et gardée sur ce poste seulement, jamais sur le serveur
 //   (voir export/target.ts) ;
-// - Templates : l'habillage de l'appli (Standard, Sonar, AiR). L'accès à chacun sera décidé plus tard ;
+// - Templates : l'habillage de l'appli, un par dossier themes/<id>/ (src/sdk/themes.ts). L'accès à chacun sera décidé plus tard ;
 // - Plugins : ajouter, activer et retirer des extensions (.arplugin), voir PluginsTab.tsx.
 
 import { Check as CheckIcon, Cloud, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { PluginTargetSettings } from "./targetPlugins.tsx";
 import { PluginsTab } from "./PluginsTab.tsx";
 import { checkTarget, loadTarget, publicBase, saveTarget, targetLabel, targetProblem, type TargetSettings } from "../export/target.ts";
-import { TEMPLATE, TEMPLATE_LOCKED, switchTemplate, type TemplateId } from "../theme.ts";
+import { THEME, THEME_LOCKED, THEMES, switchTheme } from "../sdk/themes.ts";
 import { Field, Modal, Segmented, Toggle } from "./ui.tsx";
 
 /** Réglages de publication, relus quand ils changent (dans cette fenêtre ou une autre). */
@@ -37,12 +38,6 @@ const TABS: readonly { value: SettingsTab; label: string; icon: ReactNode }[] = 
   { value: "plugins", label: "Plugins", icon: <Puzzle size={16} /> },
 ];
 
-/** Templates proposés ; `id` null : pas encore disponible. */
-const TEMPLATE_CHOICES: readonly { id: TemplateId | null; name: string; text: string }[] = [
-  { id: "ar", name: "Standard", text: "Le thème sombre d'origine de l'appli." },
-  { id: "sonar", name: "Sonar", text: "No Code éditions : noir et blanc, angles droits, police Jost." },
-  { id: "air", name: "AiR", text: "Pour tous les étudiants MMI." },
-];
 
 function Text({ label, hint, value, onChange, placeholder, type = "text" }: { label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: "text" | "password" }) {
   return (
@@ -58,31 +53,22 @@ function TemplatesTab() {
       <p className="muted">
         L'habillage de l'appli : couleurs, polices, logo de l'accueil et pages publiées. Changer de template recharge l'appli : faites-le depuis l'accueil, projet fermé.
       </p>
-      {TEMPLATE_LOCKED ? <p className="status status--info small">Cette adresse impose le template {TEMPLATE.name} : il ne peut pas être changé ici.</p> : null}
+      {THEME_LOCKED ? <p className="status status--info small">Cette adresse impose le template {THEME.label} : il ne peut pas être changé ici.</p> : null}
       <ul className="template-list">
-        {TEMPLATE_CHOICES.map((c) => {
-          const current = c.id === TEMPLATE.id;
+        {THEMES.map((c) => {
+          const current = c.id === THEME.id;
           return (
-            <li key={c.name} className={`template-choice${current ? " is-current" : ""}`}>
+            <li key={c.id} className={`template-choice${current ? " is-current" : ""}`}>
               <span className="template-choice__text">
-                <strong>{c.name}</strong>
-                <span className="muted small">{c.text}</span>
+                <strong>{c.label}</strong>
+                <span className="muted small">{c.description}</span>
               </span>
               {current ? (
                 <span className="template-choice__current">
                   <CheckIcon size={16} /> Utilisé
                 </span>
-              ) : c.id === null ? (
-                <span className="muted small">Bientôt</span>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--small"
-                  disabled={TEMPLATE_LOCKED}
-                  onClick={() => {
-                    if (c.id) switchTemplate(c.id);
-                  }}
-                >
+                <button type="button" className="btn btn--ghost btn--small" disabled={THEME_LOCKED} onClick={() => switchTheme(c.id)}>
                   Utiliser
                 </button>
               )}
@@ -180,11 +166,12 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
             onChange={(publicUrl) => setT({ ...t, publicUrl: publicUrl.trim() })}
           />
           {t.publicUrl && !base ? <p className="warn small">L'adresse publique doit commencer par https:// (obligatoire pour la caméra).</p> : null}
-          <Text label="Clé de l'appli" hint="Donnée par Okto (AR_TEST_KEY) : autorise le serveur de l'appli à relayer les envois. La même que pour les tests." type="password" value={t.key} onChange={(key) => setT({ ...t, key: key.trim() })} />
+          <Text label="Clé de l'appli" hint="Donnée par l'administrateur de l'appli (AR_TEST_KEY) : autorise le serveur de l'appli à relayer les envois. La même que pour les tests." type="password" value={t.key} onChange={(key) => setT({ ...t, key: key.trim() })} />
           <p className="muted small">Les identifiants restent sur ce poste ; ils passent par le serveur de l'appli à chaque envoi, sans y être gardés.</p>
           {problem ? <p className="status status--info small">{problem}</p> : null}
           {check.kind === "busy" ? <p className="status status--info">Connexion à la cible…</p> : null}
           {check.kind === "done" || check.kind === "error" ? <p className={`status status--${check.kind}`}>{check.msg}</p> : null}
+          <PluginTargetSettings />
         </>
       ) : null}
       <div className="modal__actions">

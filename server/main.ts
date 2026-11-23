@@ -1,4 +1,4 @@
-// Serveur de l'appli AR (appli avec serveur d'app.okto.it : conteneur railpack, port 3000). Sans état pour la
+// Serveur de l'appli AR (conteneur railpack de la plateforme d'hébergement, port 3000). Sans état pour la
 // publication : il ne garde aucun projet publié.
 // - sert l'éditeur (dist/, PWA hors ligne) ;
 // - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
@@ -9,7 +9,7 @@
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -18,12 +18,12 @@ import { connect, isFtp, parseTarget, safeRel, type Target, type TargetClient, T
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
-// Clé du relais (variable de l'appli dans app.okto.it) : sans elle, le serveur ne dépose rien nulle part.
+// Clé du relais (variable de l'appli sur la plateforme d'hébergement) : sans elle, le serveur ne dépose rien nulle part.
 const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
 const RUNTIME = path.join(ROOT, "runtime");
-// Tests (seule donnée gardée, 10 minutes) : volume persistant d'app.okto.it s'il existe, sinon le disque du conteneur.
+// Tests (seule donnée gardée, 10 minutes) : volume persistant de la plateforme s'il existe, sinon le disque du conteneur.
 const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
 const TESTS = path.join(DATA, "ar-tests");
 const TEST_TTL = 10 * 60;
@@ -264,14 +264,13 @@ function testEntry(name: string): boolean {
   return !!m?.[1] && !m[1].startsWith(".") && ext(m[1]) in TARGET_TYPES && !["html", "js", "css", "svg", "webmanifest"].includes(ext(m[1]));
 }
 
-/** Template du projet testé (celui de l'éditeur qui l'a créé), pour servir la page à ses couleurs dès le départ. */
-type TestTemplate = "ar" | "sonar" | "air";
-const isTestTemplate = (v: unknown): v is TestTemplate => v === "ar" || v === "sonar" || v === "air";
+/** Thème du projet testé (celui de l'éditeur qui l'a créé), pour servir la page à ses couleurs dès le départ. */
+const isTestTemplate = (v: unknown): v is string => typeof v === "string" && THEMES.some((t) => t.id === v);
 
 interface TestMeta {
   name: string;
   expiresAt: string;
-  template?: TestTemplate;
+  template?: string;
 }
 
 async function readMeta(code: string): Promise<TestMeta | null> {
@@ -329,14 +328,15 @@ async function createTest(req: http.IncomingMessage, res: http.ServerResponse): 
 }
 
 /**
- * Page du lecteur (runtime/index.html) avec le titre donné, aux couleurs du template du projet (sinon de l'adresse) :
- * posé dans la page elle-même, le visiteur ne voit pas d'abord le template standard le temps que scene.json arrive.
+ * Page du lecteur (runtime/index.html) avec le titre donné, au thème du projet (sinon à celui de l'adresse) : posé dans
+ * la page elle-même, le visiteur ne voit pas d'abord le thème par défaut le temps que scene.json arrive.
  */
-async function servePlayer(res: http.ServerResponse, title: string, template: TestTemplate): Promise<void> {
+async function servePlayer(res: http.ServerResponse, title: string, template: string | null): Promise<void> {
   const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
   if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
   const out = html.replaceAll("Expérience AR", escHtml(title));
-  send(res, 200, template === "ar" ? out : out.replace(/<html\b/, `<html data-template="${template}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+  const theme = THEMES.find((t) => t.id === template);
+  send(res, 200, !theme || theme.default ? out : out.replace(/<html\b/, `<html data-template="${theme.id}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -352,7 +352,7 @@ async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, co
     return;
   }
   const file = rest.replace(/^\//, "");
-  if (file === "" || file === "index.html") return servePlayer(res, meta.name, meta.template ?? (isSonar(req) ? "sonar" : "ar"));
+  if (file === "" || file === "index.html") return servePlayer(res, meta.name, meta.template ?? hostTheme(req)?.id ?? null);
   if (testEntry(file)) {
     const target = inside(path.join(TESTS, code), file);
     const type = TARGET_TYPES[ext(file)];
@@ -384,42 +384,72 @@ async function cleanup(): Promise<void> {
   if (removed) console.log(`nettoyage : ${removed} test(s) expiré(s) supprimé(s)`);
 }
 
-// ---------- templates ----------
-// Même règle que src/theme.ts : une adresse « sonar.… » (sonar.nocode-editions.com) sert le template Sonar. Le
-// navigateur reçoit alors le manifeste, les icônes et la page d'accueil de Sonar (dist/sonar/), même hors ligne : le
-// service worker les a mis en cache depuis cette adresse.
+// ---------- thèmes ----------
+// Même règle que src/sdk/themes.ts, d'après dist/themes.json (écrit à la construction par build/modules.ts) : une
+// adresse réclamée par un thème (« host » de son theme.json) sert ce thème. Le navigateur reçoit alors le manifeste, les
+// icônes et la page d'accueil du thème (dist/<id>/), même hors ligne : le service worker les a mis en cache depuis
+// cette adresse. Le serveur ne nomme aucun thème.
 
-const isSonar = (req: http.IncomingMessage): boolean => /^sonar\./i.test(req.headers.host ?? "");
+interface ServerTheme {
+  id: string;
+  default: boolean;
+  host: RegExp | null;
+  name: string;
+  tagline: string;
+  themeColor: string;
+  files: boolean;
+}
 
-/** Fichiers de l'éditeur remplacés par ceux du template Sonar. */
-const SONAR_FILES: Record<string, string> = {
-  "manifest.webmanifest": "sonar/manifest.webmanifest",
-  "icon.svg": "sonar/icon.svg",
-  "icon-192.png": "sonar/icon-192.png",
-  "icon-512.png": "sonar/icon-512.png",
-};
+function loadThemes(): ServerTheme[] {
+  try {
+    const raw: unknown = JSON.parse(readFileSync(path.join(ROOT, "themes.json"), "utf8"));
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((t: unknown): ServerTheme[] => {
+      const id = get(t, "id");
+      const host = get(t, "host");
+      const name = get(t, "name");
+      const tagline = get(t, "tagline");
+      const color = get(t, "themeColor");
+      if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || typeof name !== "string" || typeof tagline !== "string" || typeof color !== "string") return [];
+      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true }];
+    });
+  } catch {
+    console.warn("dist/themes.json absent ou illisible : thème par défaut seulement");
+    return [];
+  }
+}
 
-/** Page de l'éditeur aux couleurs de Sonar (titre, couleur du navigateur, description, icônes). */
-function sonarPage(html: string): string {
+const THEMES = loadThemes();
+
+const hostTheme = (req: http.IncomingMessage): ServerTheme | null => THEMES.find((t) => t.host?.test(req.headers.host ?? "")) ?? null;
+
+/** Fichiers de l'éditeur remplacés par ceux du thème de l'adresse. */
+const THEME_FILES = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+
+const escAttr = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Page de l'éditeur au thème de l'adresse (titre, couleur du navigateur, description, icônes). */
+function themedEditorPage(html: string, t: ServerTheme): string {
   return html
-    .replace(/<html\b/, '<html data-template="sonar"')
-    .replace(/<title>[^<]*<\/title>/, "<title>Sonar</title>")
-    .replace(/(<meta name="theme-color" content=")[^"]*/, "$1#000000")
-    .replace(/(<meta name="description" content=")[^"]*/, "$1Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.")
-    .replace('href="./icon.svg"', 'href="./sonar/icon.svg"')
-    .replace('href="./icon-192.png"', 'href="./sonar/icon-192.png"');
+    .replace(/<html\b/, `<html data-template="${t.id}"`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(t.name)}</title>`)
+    .replace(/(<meta name="theme-color" content=")[^"]*/, `$1${escAttr(t.themeColor)}`)
+    .replace(/(<meta name="description" content=")[^"]*/, `$1${escAttr(t.tagline.replace(/\n/g, " "))}`)
+    .replace('href="./icon.svg"', `href="./${t.id}/icon.svg"`)
+    .replace('href="./icon-192.png"', `href="./${t.id}/icon-192.png"`);
 }
 
 // ---------- éditeur ----------
 
 async function serveEditor(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
   let rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1));
-  if (isSonar(req)) {
+  const theme = hostTheme(req);
+  if (theme && !theme.default && theme.files) {
     if (rel === "index.html") {
       const html = await fs.readFile(path.join(ROOT, "index.html"), "utf8").catch(() => null);
-      if (html) return send(res, 200, sonarPage(html), "text/html; charset=utf-8", { "cache-control": "no-cache" });
+      if (html) return send(res, 200, themedEditorPage(html, theme), "text/html; charset=utf-8", { "cache-control": "no-cache" });
     }
-    rel = SONAR_FILES[rel] ?? rel;
+    if (THEME_FILES.includes(rel)) rel = `${theme.id}/${rel}`;
   }
   const target = inside(ROOT, rel);
   const type = STATIC_TYPES[ext(rel)] ?? "application/octet-stream";

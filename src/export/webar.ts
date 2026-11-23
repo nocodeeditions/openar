@@ -1,9 +1,9 @@
 // Fichiers WebAR d'un projet, envoyés par Tester et Publier (lecteur, scène, médias). « Exporter » ne s'en sert plus :
 // il copie le projet lui-même (project-copy.ts), mais reprend download, exportZip et writeExportToDir.
-//   index.html   page de l'expérience (lecteur AR), aux couleurs du template du projet (celui de l'éditeur qui l'a
-//                créé ; à défaut, celui de cet éditeur, theme.ts)
+//   index.html   page de l'expérience (lecteur AR), au thème du projet (celui de l'éditeur qui l'a créé ; à défaut,
+//                celui de cet éditeur, src/sdk/themes.ts)
 //   viewer.js    lecteur (three.js inclus) ; chunks/ : suivi d'image, seulement si une scène est ancrée sur une image
-//   sonar.css    polices du template Sonar (chargées par la page seulement si elle est en Sonar)
+//   themes/      thème du projet (styles, polices, logo), et ceux qu'il reprend ; rien pour le thème par défaut
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
 //   scene.json   le projet
 //   assets/      modèles, images et sons utilisés, et la miniature du cartel (scene.json la nomme : `cover`)
@@ -13,7 +13,7 @@ import { zipSync } from "fflate";
 import { FIT_SIZE, findAsset, nodeAssetId, nodeFontId, type Project, type SceneDocument } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import { type ProjectStore, writeFile } from "../storage/store.ts";
-import { TEMPLATE, TEMPLATES, templateHtml } from "../theme.ts";
+import { THEME, themeById, themePage } from "../sdk/themes.ts";
 import { sceneUsdz } from "./usdz.ts";
 
 export interface ExportFile {
@@ -44,13 +44,25 @@ async function runtimeFile(name: string): Promise<Blob> {
 }
 
 /** Fichiers du lecteur (public/runtime/files.json, écrit par vite.viewer.config.ts). */
-async function runtimeFiles(): Promise<{ core: string[]; tracking: string[] }> {
+async function runtimeFiles(): Promise<{ core: string[]; tracking: string[]; themes: Record<string, string[]> }> {
   const raw: unknown = JSON.parse(await (await runtimeFile("files.json")).text());
-  const list = (k: string): string[] => {
-    const v: unknown = typeof raw === "object" && raw !== null ? Reflect.get(raw, k) : null;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  };
-  return { core: list("core").filter((f) => f !== "index.html"), tracking: list("tracking") };
+  return { core: runtimeList(raw, "core").filter((f) => f !== "index.html"), tracking: runtimeList(raw, "tracking"), themes: runtimeThemes(raw) };
+}
+
+const field = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null ? Reflect.get(o, k) : null);
+
+/** Liste de fichiers de files.json (`core`, `tracking`). */
+export function runtimeList(raw: unknown, k: string): string[] {
+  const v = field(raw, k);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** Fichiers de chaque thème dans files.json (`themes`). */
+export function runtimeThemes(raw: unknown): Record<string, string[]> {
+  const v = field(raw, "themes");
+  const out: Record<string, string[]> = {};
+  if (typeof v === "object" && v !== null) for (const id of Object.keys(v)) out[id] = runtimeList(v, id);
+  return out;
 }
 
 export interface ExportOptions {
@@ -89,9 +101,10 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
     doc.cover = `assets/${name}`;
   }
   opts.onStep?.("Copie des fichiers…");
-  const html = templateHtml((await (await runtimeFile("index.html")).text()).replaceAll("Expérience AR", escapeHtml(p.name)), TEMPLATES[p.template ?? TEMPLATE.id]);
+  const theme = themeById(p.template) ?? THEME;
+  const html = themePage((await (await runtimeFile("index.html")).text()).replaceAll("Expérience AR", escapeHtml(p.name)), theme);
   files.push({ path: "index.html", data: new Blob([html], { type: "text/html" }) });
-  for (const f of [...runtime.core, ...(tracking ? runtime.tracking : [])]) files.push({ path: f, data: await runtimeFile(f) });
+  for (const f of [...runtime.core, ...(tracking ? runtime.tracking : []), ...(runtime.themes[theme.id] ?? [])]) files.push({ path: f, data: await runtimeFile(f) });
   files.push({ path: "scene.json", data: new Blob([JSON.stringify(doc)], { type: "application/json" }) });
   const missing: string[] = [];
   for (const a of p.assets) {

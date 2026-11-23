@@ -2,6 +2,84 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.29.0 — 2026-11-23
+
+Trois changements : le **cœur de l'appli séparé des thèmes et des plugins**, un nouveau template **Okto.it**, et la
+**publication dans un espace okto.it** (plugin intégré, avec la connexion okto.it).
+
+**Cœur, thèmes et plugins séparés** : le cœur de l'appli ne nomme plus aucun thème ni aucun plugin. Chaque thème est un
+dossier `themes/<id>/`, chaque plugin intégré un dossier `plugins/<id>/` ; ajouter ou retirer un dossier suffit, rien à
+changer dans le cœur. Rien ne change à l'écran.
+
+- **Thèmes** (`themes/<id>/`, voir `themes/README.md`) : des données seulement. `theme.json` (nom, accroche, couleurs,
+  logo, pied de page, quadrillage de la vue 3D, polices, adresse qui l'impose, plugins activés d'office, thème repris
+  avec `extends`), `editor.css` et `viewer.css` (sous `[data-theme~=<id>]`), `viewer.html` (logo et mention de la page
+  d'accueil des visiteurs), `public/` (icônes, logos). Polices téléchargées et vérifiées à la construction d'après
+  `theme.json` ; icônes PNG dessinées d'après `public/icon.svg` (`build/svg-icon.ts` : rectangles, cercles et tracés) ;
+  manifeste d'appli de chaque thème fabriqué. AiR reprend Sonar par `extends` au lieu de répéter ses styles.
+- **Plugins intégrés** (`plugins/<id>/`, voir `plugins/README.md`) : `plugin.json` au format des .arplugin, code dans
+  `index.tsx` (chargé seulement si le plugin est activé), `public/` servi à la racine (jamais par le cache hors ligne),
+  `help.md` ajouté à l'aide « Publier ». Un plugin n'utilise du cœur que `src/sdk/index.ts` ; ses données dans le
+  projet vont dans `publish.plugins[<id>]`. Le plugin okto.it y passe tel quel (connexion, publication, aide).
+- **Registres** (`src/sdk/themes.ts`, `src/sdk/plugins.ts`) : thèmes et plugins trouvés à la construction ; liste de
+  Réglages › Templates et de l'aide d'après les fiches. Le serveur lit `dist/themes.json` (thème imposé par l'adresse,
+  page et icônes de l'éditeur, liens de test au thème du projet).
+- **Lecteur** : un seul chargeur de thème (`window.arTheme`, `src/viewer/index.html`) d'après
+  `runtime/themes/<id>/theme.json` ; un export ne copie que les fichiers du thème de son projet (`files.json`,
+  `themes`), la page de scan de la cible les a tous.
+- **Frontières vérifiées** : règle ESLint (le cœur n'importe rien de `themes/` ni de `plugins/`, un plugin rien d'autre
+  que `src/sdk/index.ts`) et test qui cherche les noms des thèmes et des plugins dans `src/` et `server/`.
+- **Cartel** (0.27.0) : la promo est demandée selon le thème (`"card": { "promo": true }` dans `theme.json`, AiR),
+  plus d'après le nom du template.
+- Projet : `template` accepte tout nom de thème (un projet garde le sien même ouvert dans un éditeur qui ne l'a pas) ;
+  les données d'un plugin vont dans `publish.plugins[<id>]`.
+
+**Template Okto.it**, aux couleurs de la charte okto.it.
+
+- **Réglages › Templates › Okto.it** (ou `?template=okto`) : fonds Abysse et Pétrole, texte Brume, titres en
+  Comfortaa, texte en Open Sans, actions principales en jaune Soleil, boutons en pilule. Logo « ar.okto.it » (emblème
+  O + point) sur l'accueil, icône dans la barre de l'éditeur, pied de page « Un service okto.it, par Oktocloud ».
+- **Vue 3D** aux mêmes couleurs (fond et quadrillage bleu pétrole).
+- **Pages publiées et page de scan** : même habillage (logo, polices, boutons Soleil) pour les projets créés avec ce
+  template.
+- **Fichiers fabriqués à la construction** d'après `themes/okto/theme.json`, le dépôt ne garde aucun binaire : polices Comfortaa et
+  Open Sans (SIL OFL 1.1, version et empreinte figées, licences jointes), icônes PNG 192 et 512. Sans réseau, polices
+  de repli du système.
+- **Lien de test** : le serveur sert aussi le template Okto.it directement (`server/main.ts`, comme Sonar et AiR
+  depuis la 0.26.2) ; le lecteur charge les polices Comfortaa et Open Sans avant de s'afficher.
+- Aide (page Templates) et 1 test mis à jour.
+
+**Publier dans un espace okto.it** : chaque projet devient une appli de l'espace, à son propre lien. Plugin intégré
+**okto.it**, avec la **connexion okto.it** (pas de clé à coller).
+
+- **Plugins intégrés** (`src/sdk/plugins.ts`) : fournis avec AR, en tête de Réglages › Plugins (« Fournis avec
+  AR »), activés ou désactivés, jamais retirés ; tant qu'on n'y a pas touché, ils suivent le template (okto.it : activé
+  avec le template Okto.it seulement). **Cibles de publication** (`src/editor/targetPlugins.tsx`) : une section dans la
+  fenêtre Publier et une dans Réglages › Publication, chargées seulement si le plugin est activé (React.lazy) ;
+  l'interface que prendront les cibles .arplugin quand l'appli fera tourner leur code.
+- **Connexion okto.it** (`plugins/okto/auth.ts`) : client OAuth public `okar_ar` du serveur d'autorisation
+  d'ai.okto.it, PKCE S256, `state` et émetteur vérifiés ; fenêtre de connexion à part (le projet ouvert reste en place),
+  retour sur `plugins/okto/public/okto-login.html` (BroadcastChannel, et `window.opener` s'il existe encore ; le code est retiré de
+  l'adresse), jamais servi par le cache hors ligne. Jeton d'une heure renouvelé sous verrou partagé par les onglets
+  (`navigator.locks`) ; connexion expirée ou retirée : oubliée, bouton de connexion de nouveau. Les espaces sont ceux
+  cochés au consentement dont la personne est membre ; AR ne peut que publier ses applis.
+- **Publier › Dans votre espace okto.it** (`plugins/okto/Publish.tsx`, `plugins/okto/api.ts`) : choix de l'espace à
+  la première publication s'il y en a plusieurs, « Publier sur okto.it » puis « Mettre à jour sur okto.it ». Mêmes
+  fichiers que le lien de test, en archive .tar.gz faite dans le navigateur, 50 Mo au plus. **Avancement de l'envoi** :
+  barre et « Envoi : x Mo sur y Mo… n % », puis « Archive reçue : contrôle et mise en ligne par okto.it… » (l'archive
+  part en XMLHttpRequest, seul moyen de suivre un envoi). Avant l'envoi, AR renouvelle le jeton et relit les applis du
+  compte : appli supprimée ou espace plus ouvert → nouvelle appli, signalé. L'appli est notée dans le projet
+  (`publish.plugins["it.okto.publish"]` : appli, adresse, date, espace) dès sa création : un envoi raté puis relancé reprend la même appli.
+  Lien et QR code de l'appli. Envoi coupé en route : message propre à l'envoi, avec sa taille.
+- **Réglages › Publication › Espace okto.it** : compte connecté, espaces ouverts à AR, « Se déconnecter ».
+- Demande app.okto.it 0.32.0 (connexion okto.it de l'API `/api/v1/upload-apps`).
+- **Accueil** : les cartes (Nouveau projet, Ouvrir un dossier, Réglages, Aide) sur une seule rangée sur grand écran,
+  2 par rangée sur tablette, une colonne sur téléphone (avant : 3 + 1).
+- `LinkTools` et `downloadQrSvg` déplacés dans `src/editor/LinkTools.tsx`. Aide : section « Publier dans votre espace
+  okto.it ». Nouveaux tests (archive, données du plugin et ancien jeton ignoré, PKCE selon la RFC 7636, activation par
+  défaut du plugin) ; archive vérifiée par le contrôle d'app.okto.it et extraite par apps-host (noms longs et accents
+  compris).
+
 ## 0.28.0 — 2026-11-23
 
 **Miniature du projet** (demande de Rudy) : une image qui présente chaque projet, pour la reconnaître dans

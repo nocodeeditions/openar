@@ -23,12 +23,12 @@ describe("cartel du projet", () => {
     expect(parseCard({ authors: [{ name: "Léa" }], year: 26, promo: "MMI4" })).toEqual({ group: false, authors: [{ name: "Léa" }] });
   });
 
-  it("dit ce qui manque pour créer ou publier (promo en AiR seulement)", () => {
+  it("dit ce qui manque pour créer ou publier (promo si le thème la demande)", () => {
     const c = parseCard({ authors: [{ name: "Léa" }], year: 2026 });
-    expect(cardProblems("Expo", c, { air: false, publish: false })).toEqual([]);
-    expect(cardProblems("Expo", c, { air: true, publish: false })).toEqual(["la promo"]);
-    expect(cardProblems("Expo", c, { air: false, publish: true })).toEqual(["l'accord pour publier ces informations"]);
-    expect(cardProblems(" ", undefined, { air: false, publish: false })).toEqual(["le titre du projet", "l'auteur", "l'année"]);
+    expect(cardProblems("Expo", c, { promo: false, publish: false })).toEqual([]);
+    expect(cardProblems("Expo", c, { promo: true, publish: false })).toEqual(["la promo"]);
+    expect(cardProblems("Expo", c, { promo: false, publish: true })).toEqual(["l'accord pour publier ces informations"]);
+    expect(cardProblems(" ", undefined, { promo: false, publish: false })).toEqual(["le titre du projet", "l'auteur", "l'année"]);
   });
 
   it("garde le cartel dans le projet ; l'auteur suit la liste des auteurs", () => {

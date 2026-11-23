@@ -1,0 +1,23 @@
+{
+  "label": "Sonar",
+  "description": "No Code éditions : noir et blanc, angles droits, police Jost.",
+  "order": 10,
+  "host": "^sonar\\.",
+  "name": "SONAR",
+  "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
+  "themeColor": "#000000",
+  "files": true,
+  "logo": { "file": "logo.svg", "alt": "Sonar — no code • just flow" },
+  "footer": { "href": "https://nocode-editions.com", "logo": "nocode.svg", "alt": "No Code", "text": "Studio d'édition et de création numérique" },
+  "fonts": [
+    {
+      "family": "Jost",
+      "weights": "100 900",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource-variable/jost@5.3.0/files/jost-latin-wght-normal.woff2",
+      "sha256": "7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9",
+      "license": "https://cdn.jsdelivr.net/npm/@fontsource-variable/jost@5.3.0/LICENSE",
+      "file": "jost.woff2"
+    }
+  ],
+  "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] }
+}

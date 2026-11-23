@@ -27,18 +27,18 @@ import {
 } from "../storage/store.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
-import { TEMPLATE, templateFile } from "../theme.ts";
+import { projectTheme, THEME, themeFile } from "../sdk/themes.ts";
 import { type CardDraft, CardForm, type CoverContext, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
 import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
-import { LinkTools } from "./PublishDialog.tsx";
+import { LinkTools } from "./LinkTools.tsx";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
 import { Confirm, Modal } from "./ui.tsx";
 
-/** Le cartel demande la promo dans le template AiR. */
-const AIR = TEMPLATE.id === "air";
+/** Le cartel demande la promo quand le thème de l'éditeur le dit (« card.promo » de theme.json). */
+const PROMO = THEME.card.promo;
 
 /** Premier auteur saisi en dernier (nom et Instagram) : proposé pour le projet suivant (gardé dans ce navigateur). */
 const AUTHOR_STORE = "ar:author";
@@ -106,7 +106,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const [toRename, setToRename] = useState<RecentProject | null>(null);
   /** Fenêtre « Modifier le projet » : le cartel lu dans le fichier du projet (null : en cours de lecture). */
   const [editDraft, setEditDraft] = useState<CardDraft | null>(null);
-  const [editAir, setEditAir] = useState(AIR);
+  const [editPromo, setEditPromo] = useState(PROMO);
   /** Miniature du projet modifié : image cible, lecture des images, format de la miniature importée enregistrée. */
   const [editCover, setEditCover] = useState<{ ctx: CoverContext; shape: CoverShape | null }>({ ctx: NEW_COVER, shape: null });
   const [online, setOnline] = useState(navigator.onLine);
@@ -184,7 +184,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       if (!r) return;
       // Le projet garde le template de l'éditeur qui l'a créé (ou, pour un ancien projet, qui l'ouvre le premier) :
       // ses pages publiées et ses liens de test seront à ces couleurs.
-      r.project.template ??= TEMPLATE.id;
+      r.project.template ??= THEME.id;
       onOpen(r.store, r.project);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -214,7 +214,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         const ctx = coverContext(p, store);
         setEditCover({ ctx, shape: p.card?.cover?.source === "image" ? p.card.cover.shape : null });
         setEditDraft(draftFrom(p.name, p.card, p.author, ctx.hasTarget));
-        setEditAir((p.template ?? TEMPLATE.id) === "air");
+        setEditPromo(projectTheme(p).card.promo);
       },
       (e: unknown) => {
         setToRename(null);
@@ -226,7 +226,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const rename = async () => {
     const r = toRename;
     const d = editDraft;
-    if (!r || !d || draftProblems(d, { air: editAir, publish: false }).length) return;
+    if (!r || !d || draftProblems(d, { promo: editPromo, publish: false }).length) return;
     setToRename(null);
     setError("");
     try {
@@ -253,7 +253,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         setBusy(`Ouverture de « ${r.name} »…`);
         const { store, project } = await openRecent(r);
         // Pas de publication sans le cartel complet et l'accord des auteurs.
-        const missing = cardProblems(project.name, project.card, { air: (project.template ?? TEMPLATE.id) === "air", publish: true });
+        const missing = cardProblems(project.name, project.card, { promo: projectTheme(project).card.promo, publish: true });
         if (missing.length) {
           edit(r);
           setError(`Avant de publier « ${project.name} », complétez les infos du projet : ${missingSentence(missing).replace(/^I/, "i")}`);
@@ -288,21 +288,21 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   return (
     <div className="home">
       <header className="home__head">
-        {TEMPLATE.logo ? (
+        {THEME.logo ? (
           <div className="home__brand">
             <h1>
-              <img src={templateFile(TEMPLATE.logo.file)} alt={TEMPLATE.logo.alt} />
+              <img src={themeFile(THEME.logo.file)} alt={THEME.logo.alt} />
             </h1>
-            <p className="muted">{TEMPLATE.tagline}</p>
+            <p className="muted">{THEME.tagline}</p>
           </div>
         ) : (
           <>
             <span className="home__logo" aria-hidden>
-              <img src={templateFile("icon.svg")} alt="" width={44} height={44} />
+              <img src={themeFile("icon.svg")} alt="" width={44} height={44} />
             </span>
             <div>
-              <h1>{TEMPLATE.name}</h1>
-              <p className="muted">{TEMPLATE.tagline}</p>
+              <h1>{THEME.name}</h1>
+              <p className="muted">{THEME.tagline}</p>
             </div>
           </>
         )}
@@ -410,23 +410,23 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       </ul>
 
       <VersionFooter />
-      {TEMPLATE.footer ? (
-        <a className="brand-footer" href={TEMPLATE.footer.href} target="_blank" rel="noopener">
-          <img src={templateFile(TEMPLATE.footer.logo)} alt={TEMPLATE.footer.alt} />
-          <span>{TEMPLATE.footer.text}</span>
+      {THEME.footer ? (
+        <a className="brand-footer" href={THEME.footer.href} target="_blank" rel="noopener">
+          <img src={themeFile(THEME.footer.logo)} alt={THEME.footer.alt} />
+          <span>{THEME.footer.text}</span>
         </a>
       ) : null}
 
       <TargetDialog open={settings} onClose={() => setSettings(false)} />
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau projet" wide>
-        <CardForm value={draft} onChange={setDraft} air={AIR} cover={NEW_COVER} />
-        {draftProblems(draft, { air: AIR, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(draft, { air: AIR, publish: false }))}</p> : null}
+        <CardForm value={draft} onChange={setDraft} promo={PROMO} cover={NEW_COVER} />
+        {draftProblems(draft, { promo: PROMO, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(draft, { promo: PROMO, publish: false }))}</p> : null}
         <div className="stack">
           <button
             type="button"
             className="btn btn--primary"
-            disabled={draftProblems(draft, { air: AIR, publish: false }).length > 0}
+            disabled={draftProblems(draft, { promo: PROMO, publish: false }).length > 0}
             onClick={() => {
               setCreating(false);
               rememberAuthor(draft.authors[0]);
@@ -448,9 +448,9 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       <Modal open={toRename !== null} onClose={() => setToRename(null)} title="Modifier le projet" wide>
         {editDraft ? (
           <>
-            <CardForm value={editDraft} onChange={setEditDraft} air={editAir} cover={editCover.ctx} />
+            <CardForm value={editDraft} onChange={setEditDraft} promo={editPromo} cover={editCover.ctx} />
             {toRename?.kind === "folder" ? <p className="muted small">Le fichier .ar prend le nouveau titre ; le nom du dossier sur l'ordinateur ne change pas.</p> : null}
-            {draftProblems(editDraft, { air: editAir, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(editDraft, { air: editAir, publish: false }))}</p> : null}
+            {draftProblems(editDraft, { promo: editPromo, publish: false }).length ? <p className="status warn small">{missingSentence(draftProblems(editDraft, { promo: editPromo, publish: false }))}</p> : null}
           </>
         ) : (
           <p className="muted">Lecture du projet…</p>
@@ -459,7 +459,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <button type="button" className="btn btn--ghost" onClick={() => setToRename(null)}>
             Annuler
           </button>
-          <button type="button" className="btn btn--primary" disabled={!editDraft || draftProblems(editDraft, { air: editAir, publish: false }).length > 0} onClick={() => void rename()}>
+          <button type="button" className="btn btn--primary" disabled={!editDraft || draftProblems(editDraft, { promo: editPromo, publish: false }).length > 0} onClick={() => void rename()}>
             Enregistrer
           </button>
         </div>

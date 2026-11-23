@@ -1,5 +1,5 @@
 // Champs du cartel (card.ts) : titre, projet personnel ou de groupe, auteurs (8 au plus, chacun avec son Instagram),
-// année, promo (AiR), site web, description, crédits, miniature (vue 3D, image cible ou image importée ; 4:3 ou carrée)
+// année, promo (si le thème la demande), site web, description, crédits, miniature (vue 3D, image cible ou image importée ; 4:3 ou carrée)
 // et accord de publication. Utilisés par « Nouveau projet » et « Modifier le projet » (accueil) et par la fenêtre
 // Publier. Le formulaire travaille sur un brouillon en texte ; draftToCard() le nettoie au moment d'enregistrer.
 
@@ -95,7 +95,7 @@ export function draftToCard(d: CardDraft): ProjectCard {
 }
 
 /** Ce qui manque ou est mal écrit (vide : on peut enregistrer, ou publier si `publish`). */
-export function draftProblems(d: CardDraft, opts: { air: boolean; publish: boolean }): string[] {
+export function draftProblems(d: CardDraft, opts: { promo: boolean; publish: boolean }): string[] {
   const out = cardProblems(d.name, draftToCard(d), opts);
   if (d.year.trim() && !yearOk(Number(d.year.trim()))) out.push("une année valide (4 chiffres)");
   if (d.authors.some((a) => a.instagram.trim() && !cleanInstagram(a.instagram))) out.push("un pseudo Instagram valide");
@@ -132,7 +132,7 @@ function CoverPreview({ draft, context }: { draft: CardDraft; context?: CoverCon
   return url ? <img className={`card-form__preview${shape}`} src={url} alt="Aperçu de la miniature" /> : <p className={`card-form__preview card-form__preview--empty${shape}`}>{source === "image" ? "Aucune image choisie" : "Image cible introuvable"}</p>;
 }
 
-export function CardForm({ value, onChange, air, cover }: { value: CardDraft; onChange: (d: CardDraft) => void; air: boolean; cover?: CoverContext }) {
+export function CardForm({ value, onChange, promo, cover }: { value: CardDraft; onChange: (d: CardDraft) => void; promo: boolean; cover?: CoverContext }) {
   const set = (patch: Partial<CardDraft>) => onChange({ ...value, ...patch });
   const setAuthor = (i: number, patch: Partial<CardDraft["authors"][number]>) => set({ authors: value.authors.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
   const authors = value.group ? value.authors : value.authors.slice(0, 1);
@@ -172,7 +172,7 @@ export function CardForm({ value, onChange, air, cover }: { value: CardDraft; on
         <Field label="Année *">
           <input className="input" value={value.year} inputMode="numeric" maxLength={4} placeholder={thisYear()} onChange={(e) => set({ year: e.target.value.replace(/\D/g, "") })} />
         </Field>
-        {air ? (
+        {promo ? (
           <Field label="Promo *">
             <Select<Promo | ""> value={value.promo} options={[{ value: "", label: "Choisir…" }, ...PROMOS.map((p) => ({ value: p, label: p }))]} onChange={(v) => set({ promo: isPromo(v) ? v : "" })} />
           </Field>

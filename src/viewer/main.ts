@@ -168,10 +168,17 @@ function setProject(dir: string, doc: Doc): void {
   project = doc.project;
   document.title = doc.project.name;
   ui.title.textContent = doc.project.name;
-  // Page d'un projet (ou lien de test) : aux couleurs du template de l'éditeur qui l'a créé. La page de scan garde le
-  // sien (celui de l'éditeur qui publie).
-  if (!SCAN && doc.project.template) applyTemplate(doc.project.template);
+  // Page d'un projet (ou lien de test) : au thème de l'éditeur qui l'a créé. La page de scan garde le sien (celui de
+  // l'éditeur qui publie).
+  if (!SCAN && doc.project.template) void window.arTheme?.(doc.project.template);
   renderCard(doc.project, doc.cover ? `${dir}${doc.cover}` : "");
+}
+
+declare global {
+  interface Window {
+    /** Thème de la page (chargé depuis runtime/themes/<id>/, voir index.html). */
+    arTheme?: (id: string) => Promise<void>;
+  }
 }
 
 // ---------- cartel (bouton « i ») ----------
@@ -233,22 +240,6 @@ ui.infoCover.addEventListener("error", () => (ui.infoCover.hidden = true));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !ui.infoCard.hidden) showCard(false);
 });
-
-/** Habille la page avec un template : attribut data-template, polices de Sonar et AiR (sonar.css), couleur du navigateur. */
-function applyTemplate(t: string): void {
-  const html = document.documentElement;
-  if ((html.getAttribute("data-template") ?? "ar") === t) return;
-  if (t === "ar") html.removeAttribute("data-template");
-  else html.setAttribute("data-template", t);
-  const dark = t === "sonar" || t === "air";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#17181b");
-  if (!dark || document.querySelector('link[data-fonts]')) return;
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = `${meta("ar-root") || "./"}sonar.css`;
-  css.dataset.fonts = "";
-  document.head.appendChild(css);
-}
 
 const indexOfScene = (p: Project, sceneId: number): number => Math.max(0, p.scenes.findIndex((s) => s.id === sceneId));
 

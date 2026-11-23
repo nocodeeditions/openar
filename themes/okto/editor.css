@@ -1,0 +1,65 @@
+/* Thème Okto.it : la charte okto.it. Fonds Abysse (#062630) et Pétrole (#0D4654), traits Lagune (#17707F), texte
+   Brume (#EAF2F3) ; Comfortaa 700 pour les titres, Open Sans pour le texte (fonts.css, construit d'après
+   theme.json) ; point produit Soleil (#FFD25E) pour les actions principales. Angles arrondis, comme les services okto.it.
+   Tout est sous :root[data-theme~="okto"] : sans effet sur les autres thèmes. */
+
+:root[data-theme~="okto"] {
+  --bg: #062630;
+  --panel: #0a2e39;
+  --panel-2: #0d4654;
+  --line: #17505d;
+  --text: #eaf2f3;
+  --muted: #a9c6cb;
+  --accent: #ffd25e;
+  --accent-2: #f4c446;
+  --on-accent: #062630;
+  --ok: #6ee7b7;
+  --radius: 12px;
+  font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Titres en Comfortaa, comme sur okto.it. */
+:root[data-theme~="okto"] :is(h1, h2, h3, .modal__title, .section-title, .home__brand h1, .card-btn strong) {
+  font-family: "Comfortaa", "Varela Round", "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-weight: 700;
+}
+:root[data-theme~="okto"] .section-title {
+  letter-spacing: 0.04em;
+}
+
+/* Boutons et onglets : arrondis en pilule, comme les boutons des services okto.it. */
+:root[data-theme~="okto"] :is(.btn, .segmented, .segmented button) {
+  border-radius: 999px;
+}
+
+/* Barre du haut : l'icône du template (O + point) à la place du nom de l'appli. */
+:root[data-theme~="okto"] .brand {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  overflow: hidden;
+  color: transparent;
+  border-radius: 8px;
+  background: url("/okto/icon.svg") center / 32px 32px no-repeat;
+}
+:root[data-theme~="okto"] .topbar__name {
+  font-size: 15px;
+}
+@media (max-width: 860px) {
+  :root[data-theme~="okto"] .brand {
+    display: none;
+  }
+}
+
+/* Logo de l'accueil : le mot-symbole ar.okto.it (O + point, « ar » en Soleil). */
+:root[data-theme~="okto"] .home__brand h1 img {
+  width: 260px;
+  max-width: 80vw;
+  height: auto;
+}
+
+/* Halo Lagune derrière l'accueil, discret (les halos des pages okto.it, sans animation). */
+:root[data-theme~="okto"] .home {
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(23, 112, 127, 0.35), transparent 70%);
+}

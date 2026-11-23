@@ -1,9 +1,9 @@
-/* Templates Sonar (No Code éditions) et AiR (étudiants MMI : mêmes styles, ses logos). Le noir et blanc de Punchlines,
-   inversé (fond noir, mieux pour la vue 3D), angles droits, boutons en capitales espacées, Jost pour tout le texte
-   (public/sonar/fonts.css) ; Nofutura seulement dans le logo de Sonar (public/sonar/logo.svg).
-   Tout est sous :root:is([data-template="sonar"], [data-template="air"]) : sans effet sur le template AR. */
+/* Thème Sonar (No Code éditions), repris par AiR (themes/air, « extends »). Le noir et blanc de Punchlines, inversé
+   (fond noir, mieux pour la vue 3D), angles droits, boutons en capitales espacées, Jost pour tout le texte (fonts.css,
+   construit d'après theme.json) ; Nofutura seulement dans le logo de Sonar (public/logo.svg).
+   Tout est sous :root[data-theme~="sonar"] : sans effet sur les autres thèmes. */
 
-:root:is([data-template="sonar"], [data-template="air"]) {
+:root[data-theme~="sonar"] {
   --bg: #000;
   --panel: #0a0a0a;
   --panel-2: #1a1a1a;
@@ -20,39 +20,39 @@
 }
 
 /* Angles droits partout, sauf les interrupteurs et boutons radio (ronds comme dans Punchlines). */
-:root:is([data-template="sonar"], [data-template="air"]) *,
-:root:is([data-template="sonar"], [data-template="air"]) *::before,
-:root:is([data-template="sonar"], [data-template="air"]) *::after {
+:root[data-theme~="sonar"] *,
+:root[data-theme~="sonar"] *::before,
+:root[data-theme~="sonar"] *::after {
   border-radius: 0 !important;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .toggle__track,
-:root:is([data-template="sonar"], [data-template="air"]) .toggle__track::after,
-:root:is([data-template="sonar"], [data-template="air"]) .pub-switch__track,
-:root:is([data-template="sonar"], [data-template="air"]) .pub-switch__knob,
-:root:is([data-template="sonar"], [data-template="air"]) .radio input {
+:root[data-theme~="sonar"] .toggle__track,
+:root[data-theme~="sonar"] .toggle__track::after,
+:root[data-theme~="sonar"] .pub-switch__track,
+:root[data-theme~="sonar"] .pub-switch__knob,
+:root[data-theme~="sonar"] .radio input {
   border-radius: 999px !important;
 }
 
 /* Boutons et onglets : capitales espacées. */
-:root:is([data-template="sonar"], [data-template="air"]) .btn,
-:root:is([data-template="sonar"], [data-template="air"]) .segmented button,
-:root:is([data-template="sonar"], [data-template="air"]) .mobile-tabs button,
-:root:is([data-template="sonar"], [data-template="air"]) .card-btn strong {
+:root[data-theme~="sonar"] .btn,
+:root[data-theme~="sonar"] .segmented button,
+:root[data-theme~="sonar"] .mobile-tabs button,
+:root[data-theme~="sonar"] .card-btn strong {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 500;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .btn,
-:root:is([data-template="sonar"], [data-template="air"]) .segmented button {
+:root[data-theme~="sonar"] .btn,
+:root[data-theme~="sonar"] .segmented button {
   font-size: 11.5px;
 }
 
 /* Titres en Jost. */
-:root:is([data-template="sonar"], [data-template="air"]) .modal__title {
+:root[data-theme~="sonar"] .modal__title {
   font-size: 18px;
   font-weight: 500;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .section-title {
+:root[data-theme~="sonar"] .section-title {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -61,7 +61,7 @@
 
 /* Barre du haut : l'icône de Sonar à la place du nom de l'appli. L'œil occupe 99,93 des 133,23 unités du fichier : l'image
    est agrandie pour que l'œil fasse 32 px de haut, comme le bouton « Modifier » (la marge noire est rognée). */
-:root:is([data-template="sonar"], [data-template="air"]) .brand {
+:root[data-theme~="sonar"] .brand {
   display: inline-block;
   width: 32px;
   height: 32px;
@@ -70,73 +70,69 @@
   color: transparent;
   background: url("/sonar/icon.svg") center / calc(32px * 133.23 / 99.93) auto no-repeat;
 }
-/* AiR : l'icône d'Interface, dessinée comme celle de Sonar (le dessin occupe 75 % de la hauteur du fichier). */
-:root[data-template="air"] .brand {
-  background-image: url("/air/icon.svg");
-}
 /* Nom du projet ouvert, à côté de l'icône. */
-:root:is([data-template="sonar"], [data-template="air"]) .topbar__name {
+:root[data-theme~="sonar"] .topbar__name {
   font-size: 15px;
 }
 /* Téléphone et tablette : masqué comme le nom de l'appli du template AR (la barre déborderait). */
 @media (max-width: 860px) {
-  :root:is([data-template="sonar"], [data-template="air"]) .brand {
+  :root[data-theme~="sonar"] .brand {
     display: none;
   }
 }
 /* Bouton d'import : capitales moins espacées, pour que « Importer des fichiers… » tienne dans le panneau. */
-:root:is([data-template="sonar"], [data-template="air"]) .import-row .btn {
+:root[data-theme~="sonar"] .import-row .btn {
   letter-spacing: 0.02em;
   font-size: 10.5px;
 }
 /* Onglets du bas (téléphone) : « Comportements » doit tenir dans un quart de 390 px. */
-:root:is([data-template="sonar"], [data-template="air"]) .mobile-tabs button {
+:root[data-theme~="sonar"] .mobile-tabs button {
   letter-spacing: 0.02em;
   font-size: 10px;
 }
 /* Contenu / Calques : les deux onglets se partagent la largeur du panneau de gauche, même réduit à 180 px (les capitales
    espacées le faisaient déborder sur la barre des scènes). */
-:root:is([data-template="sonar"], [data-template="air"]) .left__tabs .segmented {
+:root[data-theme~="sonar"] .left__tabs .segmented {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .left__tabs .segmented button {
+:root[data-theme~="sonar"] .left__tabs .segmented button {
   justify-content: center;
   min-width: 0;
   padding: 0 6px;
   letter-spacing: 0.06em;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .left__tabs .segmented button span {
+:root[data-theme~="sonar"] .left__tabs .segmented button span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 /* Onglets de la fenêtre Réglages : « Publication » doit tenir sur téléphone. */
-:root:is([data-template="sonar"], [data-template="air"]) .settings-tabs button {
+:root[data-theme~="sonar"] .settings-tabs button {
   padding: 0 6px;
   letter-spacing: 0.04em;
 }
 
 /* Petits textes gris de l'éditeur et des fenêtres (étiquettes, aides, infos) : plus grands, et gris plus clair
    (--muted ci-dessus) pour le contraste. */
-:root:is([data-template="sonar"], [data-template="air"]) .small,
-:root:is([data-template="sonar"], [data-template="air"]) .field__label,
-:root:is([data-template="sonar"], [data-template="air"]) .save,
-:root:is([data-template="sonar"], [data-template="air"]) .scenebar__anchor,
-:root:is([data-template="sonar"], [data-template="air"]) .viewport__hint {
+:root[data-theme~="sonar"] .small,
+:root[data-theme~="sonar"] .field__label,
+:root[data-theme~="sonar"] .save,
+:root[data-theme~="sonar"] .scenebar__anchor,
+:root[data-theme~="sonar"] .viewport__hint {
   font-size: 12.5px;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .field__hint,
-:root:is([data-template="sonar"], [data-template="air"]) .list__meta,
-:root:is([data-template="sonar"], [data-template="air"]) .num__unit,
-:root:is([data-template="sonar"], [data-template="air"]) .chip__meta,
-:root:is([data-template="sonar"], [data-template="air"]) .scale-legend {
+:root[data-theme~="sonar"] .field__hint,
+:root[data-theme~="sonar"] .list__meta,
+:root[data-theme~="sonar"] .num__unit,
+:root[data-theme~="sonar"] .chip__meta,
+:root[data-theme~="sonar"] .scale-legend {
   font-size: 12px;
 }
 /* Boutons secondaires des panneaux (« Retirer le fichier inutilisé », « Importer une image repère… ») : sur deux lignes
    plutôt que coupés quand le panneau est étroit. */
-:root:is([data-template="sonar"], [data-template="air"]) .left .btn--ghost.btn--block,
-:root:is([data-template="sonar"], [data-template="air"]) .right .btn--ghost.btn--block {
+:root[data-theme~="sonar"] .left .btn--ghost.btn--block,
+:root[data-theme~="sonar"] .right .btn--ghost.btn--block {
   white-space: normal;
   letter-spacing: 0.06em;
   line-height: 1.3;
@@ -146,20 +142,20 @@
 }
 
 /* Accueil Sonar : page plus large (marges gardées sur les côtés), infos des blocs plus lisibles. */
-:root:is([data-template="sonar"], [data-template="air"]) .home {
+:root[data-theme~="sonar"] .home {
   max-width: 1240px;
   padding-left: clamp(16px, 4vw, 48px);
   padding-right: clamp(16px, 4vw, 48px);
 }
-:root:is([data-template="sonar"], [data-template="air"]) .card-btn span {
+:root[data-theme~="sonar"] .card-btn span {
   font-size: 14px;
   line-height: 1.4;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .home .list__label {
+:root[data-theme~="sonar"] .home .list__label {
   font-size: 14px;
 }
-:root:is([data-template="sonar"], [data-template="air"]) .home .list__meta,
-:root:is([data-template="sonar"], [data-template="air"]) .home .pub-switch {
+:root[data-theme~="sonar"] .home .list__meta,
+:root[data-theme~="sonar"] .home .pub-switch {
   font-size: 14px;
 }
 
@@ -184,10 +180,6 @@
   display: block;
   width: min(300px, 80vw);
   height: auto;
-}
-/* AiR : logo presque carré, un peu moins large que celui de Sonar. */
-:root[data-template="air"] .home__brand h1 img {
-  width: min(200px, 70vw);
 }
 .home__brand p {
   color: var(--text);
@@ -222,18 +214,6 @@
 }
 .brand-footer span:empty {
   display: none;
-}
-/* AiR : « MADE BY » (capitales espacées, comme Sonar) à gauche du logo MMI, un peu plus haut ; l'ensemble centré sur
-   une ligne. */
-:root[data-template="air"] .brand-footer {
-  flex-direction: row;
-  justify-content: center;
-}
-:root[data-template="air"] .brand-footer span {
-  order: -1;
-}
-:root[data-template="air"] .brand-footer img {
-  height: 28px;
 }
 .brand-footer:hover span,
 .brand-footer:focus-visible span {

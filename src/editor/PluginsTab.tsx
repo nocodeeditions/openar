@@ -1,13 +1,15 @@
-// Onglet « Plugins » de la fenêtre Réglages : ajouter un plugin (.arplugin, voir src/plugins/plugin.ts) par le bouton
+// Onglet « Plugins » de la fenêtre Réglages : ajouter un plugin (.arplugin, voir src/sdk/arplugin.ts) par le bouton
 // ou en le déposant sur l'onglet, puis l'activer, le désactiver ou le retirer. Avant l'installation, une fenêtre montre
 // la fiche du plugin et prévient qu'un plugin est du code. L'appli garde les plugins sur ce poste
 // (src/storage/plugins.ts) mais ne fait pas encore tourner leur code.
 
 import { Plus, Puzzle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { kindsLabel, PLUGIN_MAX_BYTES, readPluginArchive, type PluginManifest } from "../plugins/plugin.ts";
+import { kindsLabel, PLUGIN_MAX_BYTES, readPluginArchive, type PluginManifest } from "../sdk/arplugin.ts";
+import { BUILTIN_PLUGINS, setBuiltinEnabled } from "../sdk/plugins.ts";
 import { installPlugin, listPlugins, PLUGINS_EVENT, removePlugin, setPluginEnabled, type InstalledPlugin } from "../storage/plugins.ts";
 import { APP_VERSION } from "./Changelog.tsx";
+import { useEnabledBuiltins } from "./targetPlugins.tsx";
 import { Confirm, Modal, Toggle } from "./ui.tsx";
 
 type Pending = { manifest: PluginManifest; archive: Uint8Array; replaces: string | null };
@@ -29,6 +31,31 @@ function usePlugins(): InstalledPlugin[] | null {
     };
   }, []);
   return list;
+}
+
+/** Plugins fournis avec AR : activés ou désactivés, jamais retirés. */
+function BuiltinPlugins() {
+  const on = useEnabledBuiltins();
+  if (BUILTIN_PLUGINS.length === 0) return null;
+  return (
+    <section className="stack">
+      <h3 className="section-title">Fournis avec AR</h3>
+      <ul className="template-list">
+        {BUILTIN_PLUGINS.map(({ manifest: p }) => (
+          <li key={p.id} className="template-choice">
+            <span className="template-choice__text">
+              <strong>{p.name}</strong>
+              <span className="muted small">{[`Par ${p.author}`, kindsLabel(p.kinds)].join(" · ")}</span>
+              <span className="muted small">{p.description}</span>
+            </span>
+            <span className="plugins__actions">
+              <Toggle label="Activé" checked={on.has(p.id)} onChange={(v) => setBuiltinEnabled(p.id, v)} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function PluginsTab() {
@@ -84,6 +111,8 @@ export function PluginsTab() {
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
     >
+      <BuiltinPlugins />
+      <h3 className="section-title">Ajoutés</h3>
       <p className="muted">
         Le logiciel est open source : des extensions peuvent s'ajouter ici (nouveaux comportements, formats d'import, cibles de publication…).
       </p>

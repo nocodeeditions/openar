@@ -1,0 +1,14 @@
+{
+  "label": "Standard",
+  "description": "Le thème sombre d'origine de l'appli.",
+  "order": 0,
+  "default": true,
+  "name": "AR",
+  "tagline": "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
+  "themeColor": "#17181b",
+  "files": false,
+  "logo": null,
+  "footer": null,
+  "fonts": [],
+  "viewport": { "clear": "#2a2c31", "cells": ["#3e4047", "#3a3c42"], "meters": ["#6a6e78", "#555861"] }
+}

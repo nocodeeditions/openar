@@ -17,9 +17,13 @@ export const FIT_SIZE = 0.3;
 
 /** Longueur maximale du nom de l'auteur. */
 export const AUTHOR_MAX = 80;
-/** Templates de l'appli (voir theme.ts) : celui de l'éditeur qui a créé le projet habille ses pages publiées. */
-export const PROJECT_TEMPLATES = ["ar", "sonar", "air"] as const;
-export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
+/** Nom d'un thème (dossier themes/<id>/, voir src/sdk/themes.ts) : celui de l'éditeur qui a créé le projet habille ses pages publiées. */
+const THEME_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
+/** Identifiant d'un plugin (plugin.json). */
+const PLUGIN_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+
+/** Données JSON (celles qu'un plugin garde dans le projet). */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** Rayon d'apparition par défaut d'une scène géolocalisée, en mètres. */
 export const GEO_RADIUS = 30;
@@ -352,6 +356,8 @@ export interface PublishSettings {
   server_id?: string;
   /** Date de la dernière publication sur le serveur (ISO). */
   published_at?: string;
+  /** Données des plugins de publication, par identifiant de plugin (chaque plugin lit et vérifie les siennes). */
+  plugins?: Record<string, JsonValue>;
 }
 
 export interface Project {
@@ -360,7 +366,7 @@ export interface Project {
   /** Auteur du projet (élève, créateur) ; absent des projets Studio AR et des projets sans auteur. */
   author?: string;
   /** Template de l'éditeur qui a créé le projet (pages publiées et liens de test à ses couleurs) ; absent des anciens projets. */
-  template?: ProjectTemplate;
+  template?: string;
   /** Cartel (bouton « i » du lecteur) : auteurs, année, promo, liens… (card.ts) ; absent des projets d'avant la 0.27. */
   card?: ProjectCard;
   scenes: Scene[];
@@ -661,10 +667,24 @@ function parseAsset(v: unknown): Asset | null {
   return a;
 }
 
+/** Valeur JSON raisonnable (8 niveaux au plus) : rien d'autre ne va dans les données d'un plugin. */
+function isJson(v: unknown, depth: number): v is JsonValue {
+  if (v === null || typeof v === "string" || typeof v === "boolean") return true;
+  if (typeof v === "number") return Number.isFinite(v);
+  if (depth >= 8 || typeof v !== "object") return false;
+  return Array.isArray(v) ? v.every((x) => isJson(x, depth + 1)) : Object.values(v).every((x) => isJson(x, depth + 1));
+}
+
 function parsePublish(v: unknown): PublishSettings {
   const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
   if (isObj(v) && typeof v.published_at === "string" && v.published_at) p.published_at = v.published_at;
+  const plugins = isObj(v) ? v.plugins : null;
+  if (isObj(plugins)) {
+    const kept: Record<string, JsonValue> = {};
+    for (const [id, data] of Object.entries(plugins)) if (PLUGIN_ID.test(id) && id.length <= 64 && isJson(data, 0)) kept[id] = data;
+    if (Object.keys(kept).length) p.plugins = kept;
+  }
   return p;
 }
 
@@ -685,8 +705,7 @@ export function parseProject(raw: unknown): Project {
   };
   const author = cleanAuthor(str(raw.author, ""));
   if (author) p.author = author;
-  const template = PROJECT_TEMPLATES.find((t) => t === raw.template);
-  if (template) p.template = template;
+  if (typeof raw.template === "string" && THEME_ID.test(raw.template)) p.template = raw.template;
   const card = parseCard(raw.card);
   if (card) p.card = card;
   // next_id doit rester au-dessus de tous les identifiants utilisés.

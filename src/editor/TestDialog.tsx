@@ -61,7 +61,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
   return (
     <Modal open={open} onClose={onClose} title="Tester sur mon téléphone">
       <p className="muted">La scène est envoyée sur le serveur de l'appli. Scannez le QR code avec le téléphone pour l'essayer en réalité augmentée ; le lien est valable 10 minutes, puis il s'efface tout seul.</p>
-      <Field label="Clé de test" hint="Donnée par Okto ; gardée sur cet ordinateur (la même que pour la diffusion).">
+      <Field label="Clé de test" hint="Donnée par l'administrateur de l'appli ; gardée sur cet ordinateur (la même que pour la diffusion).">
         <input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
       </Field>
       <button type="button" className="btn btn--primary" disabled={busy || !key.trim()} onClick={() => void run()}>

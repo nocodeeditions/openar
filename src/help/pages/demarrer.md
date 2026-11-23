@@ -10,7 +10,7 @@ L'appli sert à créer des expériences de réalité augmentée : des objets 3D,
 ## Créer un projet
 
 1. Sur l'accueil, cliquez sur **Nouveau projet**.
-2. Remplissez les infos du projet : le **titre**, **Projet personnel** ou **Projet de groupe** (8 auteurs au plus), le ou les **auteurs** et l'**année**. Ils sont obligatoires, comme la **promo** dans le template AiR. Le pseudo Instagram de chaque auteur, le site web, la description et les crédits sont facultatifs. Ces infos forment le cartel du projet, que le visiteur lit en touchant le bouton « i » (voir [Publier](#publier)).
+2. Remplissez les infos du projet : le **titre**, **Projet personnel** ou **Projet de groupe** (8 auteurs au plus), le ou les **auteurs** et l'**année**. Ils sont obligatoires, comme la **promo** quand le template la demande. Le pseudo Instagram de chaque auteur, le site web, la description et les crédits sont facultatifs. Ces infos forment le cartel du projet, que le visiteur lit en touchant le bouton « i » (voir [Publier](#publier)).
 3. Cliquez sur **Choisir le dossier du projet…** et choisissez un dossier vide.
 
 Le projet est enregistré dans ce dossier : un fichier `Nom du projet.ar` et un dossier `assets/` avec vos médias. Pour le sauvegarder ou le transmettre, copiez le dossier entier.

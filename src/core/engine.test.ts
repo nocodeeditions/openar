@@ -123,11 +123,23 @@ describe("lecture de project.json", () => {
     expect(newProject("Nouveau", "Horizontal", "Rudy").author).toBe("Rudy");
   });
 
-  it("garde le template de l'éditeur qui a créé le projet", () => {
+  it("garde le thème de l'éditeur qui a créé le projet, même absent de cet éditeur", () => {
     const scenes = [{ id: 1, name: "S", nodes: [], behaviors: [] }];
-    expect(parseProject({ format: "ar/1", name: "Sonar", template: "sonar", scenes }).template).toBe("sonar");
-    expect(parseProject({ format: "ar/1", name: "Inconnu", template: "autre", scenes }).template).toBeUndefined();
+    expect(parseProject({ format: "ar/1", name: "Thème", template: "mon-theme", scenes }).template).toBe("mon-theme");
+    expect(parseProject({ format: "ar/1", name: "Refusé", template: "../x", scenes }).template).toBeUndefined();
+    expect(parseProject({ format: "ar/1", name: "Refusé", template: "Majuscules", scenes }).template).toBeUndefined();
     expect(parseProject({ format: "ar/1", name: "Ancien", scenes }).template).toBeUndefined();
+  });
+
+  it("garde les données JSON des plugins de publication, rien d'autre", () => {
+    const scenes = [{ id: 1, name: "S", nodes: [], behaviors: [] }];
+    const parse = (plugins: unknown) => parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", plugins } }).publish.plugins;
+    expect(parse({ "fr.exemple.cible": { app: "a1", n: 2, ok: true, list: [1, null] } })).toEqual({ "fr.exemple.cible": { app: "a1", n: 2, ok: true, list: [1, null] } });
+    expect(parse({ "../x": { a: 1 } })).toBeUndefined();
+    expect(parse({ "fr.exemple.cible": Number.NaN })).toBeUndefined();
+    expect(parse("texte")).toBeUndefined();
+    // Ancien champ d'un plugin rangé hors de « plugins » : ignoré.
+    expect(parseProject({ format: "ar/1", name: "P", scenes, publish: { base_url: "", autre: { a: 1 } } }).publish).toEqual({ base_url: "" });
   });
 
   it("garde les vidéos, leur version iPhone et les suites d'images", () => {

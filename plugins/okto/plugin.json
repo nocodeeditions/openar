@@ -1,0 +1,10 @@
+{
+  "format": "arplugin/1",
+  "id": "it.okto.publish",
+  "name": "okto.it",
+  "version": "1.0.0",
+  "author": "okto.it",
+  "description": "Publier chaque projet dans votre espace okto.it, en appli à son propre lien, avec la connexion okto.it.",
+  "kinds": ["target"],
+  "minApp": "0.29.0"
+}

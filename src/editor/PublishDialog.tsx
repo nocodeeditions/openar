@@ -2,77 +2,30 @@
 // d'expiration. La page de scan de la cible le reconnaît (scènes ancrées sur une image) et le liste dans « World »
 // (scène posée au sol ou au mur). Republier met à jour le même projet ; dépublier le retire de la cible. La page de
 // scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
-// Pas de publication sans le cartel complet (titre, auteurs, année, promo en AiR) et l'accord des auteurs : la fenêtre
+// Pas de publication sans le cartel complet (titre, auteurs, année, promo si le thème la demande) et l'accord des auteurs : la fenêtre
 // le montre et permet de le compléter (« Infos du projet »).
 
-import { CloudUpload, Copy, Download, EyeOff, IdCard, Link2, QrCode, ScanLine } from "lucide-react";
-import QRCode from "qrcode";
+import { CloudUpload, EyeOff, IdCard, Link2, ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cardProblems, missingSentence } from "../core/card.ts";
 import { setProjectCard } from "../core/model.ts";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
-import { download } from "../export/webar.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
-import { TEMPLATE } from "../theme.ts";
+import { projectTheme } from "../sdk/themes.ts";
 import { type CardDraft, CardForm, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
 import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor, useEditor } from "./state.ts";
 import { TargetDialog, TargetSummary, useTarget } from "./TargetDialog.tsx";
+import { LinkTools } from "./LinkTools.tsx";
+import { TargetSections } from "./targetPlugins.tsx";
 import { Confirm, Modal } from "./ui.tsx";
 
 interface Result {
   images: number;
   world: boolean;
   warnings: string[];
-}
-
-/** Télécharge le QR code d'une adresse en SVG (vectoriel : net à toutes les tailles, pour l'impression). */
-export async function downloadQrSvg(url: string, file: string): Promise<void> {
-  const svg = await QRCode.toString(url, { type: "svg", margin: 1 });
-  download(new Blob([svg], { type: "image/svg+xml" }), file);
-}
-
-/** Lien à ouvrir, copier, montrer en QR code ou télécharger en QR code SVG (`file` : nom du fichier). */
-export function LinkTools({ url, label, file = "qrcode.svg" }: { url: string; label: string; file?: string }) {
-  const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
-
-  const toggleQr = async () => {
-    if (qr) return setQr("");
-    setQr(await QRCode.toDataURL(url, { margin: 1, width: 320 }));
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <>
-      <div className="file-row">
-        <a className="file-row__name test-ready__link" href={url} target="_blank" rel="noreferrer">
-          {url}
-        </a>
-        <button type="button" className="icon-btn" aria-label={`Copier le lien ${label}`} title={copied ? "Copié" : "Copier le lien"} onClick={() => void copy()}>
-          <Copy size={16} />
-        </button>
-        <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label={`QR code ${label}`} title="QR code" onClick={() => void toggleQr()}>
-          <QrCode size={16} />
-        </button>
-        <button type="button" className="icon-btn" aria-label={`Télécharger le QR code ${label} (SVG)`} title="Télécharger le QR code (SVG)" onClick={() => void downloadQrSvg(url, file)}>
-          <Download size={16} />
-        </button>
-      </div>
-      {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${url}`} width={180} height={180} /> : null}
-    </>
-  );
 }
 
 export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; open: boolean; onClose: () => void; snapshot: () => Promise<Blob | null> }) {
@@ -88,15 +41,15 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   const [settings, setSettings] = useState(false);
   const base = publicBase(target);
   const ready = targetProblem(target) === "";
-  const air = (st.project.template ?? TEMPLATE.id) === "air";
-  const missing = cardProblems(st.project.name, st.project.card, { air, publish: true });
+  const promo = projectTheme(st.project).card.promo;
+  const missing = cardProblems(st.project.name, st.project.card, { promo, publish: true });
   /** Infos du projet (cartel) en cours de modification ; null : repliées. */
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
   const cover = useMemo(() => coverContext(st.project, ed.store), [st.project, ed.store]);
   const openCard = () => setCardDraft(draftFrom(st.project.name, st.project.card, st.project.author, cover.hasTarget));
   const saveCard = async () => {
     const d = cardDraft;
-    if (!d || draftProblems(d, { air, publish: false }).length) return;
+    if (!d || draftProblems(d, { promo, publish: false }).length) return;
     try {
       const c = st.project.card?.cover;
       const blob = await coverToSave(d, cover, c?.source === "image" ? c.shape : null);
@@ -173,13 +126,13 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
         {missing.length && !cardDraft ? <p className="status warn small">Pour publier : {missingSentence(missing).replace(/^I/, "i")} Ouvrez « Infos du projet » ci-dessus.</p> : null}
         {cardDraft ? (
           <div className="stack">
-            <CardForm value={cardDraft} onChange={setCardDraft} air={air} cover={cover} />
-            {draftProblems(cardDraft, { air, publish: true }).length ? <p className="status warn small">{missingSentence(draftProblems(cardDraft, { air, publish: true }))}</p> : null}
+            <CardForm value={cardDraft} onChange={setCardDraft} promo={promo} cover={cover} />
+            {draftProblems(cardDraft, { promo, publish: true }).length ? <p className="status warn small">{missingSentence(draftProblems(cardDraft, { promo, publish: true }))}</p> : null}
             <div className="row row--wrap">
               <button type="button" className="btn btn--ghost" onClick={() => setCardDraft(null)}>
                 Annuler
               </button>
-              <button type="button" className="btn btn--primary" disabled={draftProblems(cardDraft, { air, publish: false }).length > 0} onClick={() => void saveCard()}>
+              <button type="button" className="btn btn--primary" disabled={draftProblems(cardDraft, { promo, publish: false }).length > 0} onClick={() => void saveCard()}>
                 Enregistrer les infos
               </button>
             </div>
@@ -237,6 +190,7 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
           ) : null}
         </div>
       ) : null}
+      <TargetSections ed={ed} busy={busy} setBusy={setBusy} />
       <div className="modal__actions">
         <HelpLink page="publier" text />
         <button type="button" className="btn btn--ghost" onClick={onClose}>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Connexion okto.it</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        box-sizing: border-box;
+        background: #062630;
+        color: #f4f4f6;
+        font: 16px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Retour de la connexion okto.it (plugins/okto/auth.ts) : rend le code à l'onglet d'AR qui l'a demandé, puis se ferme. -->
+    <p id="msg">Connexion…</p>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var data = { type: "okto-login", code: q.get("code") || "", state: q.get("state") || "", error: q.get("error") || "", iss: q.get("iss") || "" };
+        // Le code ne reste ni dans l'adresse ni dans l'historique.
+        history.replaceState(null, "", location.pathname);
+        try {
+          var ch = new BroadcastChannel("ar-okto-login");
+          ch.postMessage(data);
+          ch.close();
+        } catch (e) {}
+        try {
+          if (window.opener) window.opener.postMessage(data, location.origin);
+        } catch (e) {}
+        document.getElementById("msg").textContent = data.error
+          ? "Connexion refusée. Vous pouvez fermer cette fenêtre."
+          : "Connecté à okto.it : vous pouvez fermer cette fenêtre.";
+        setTimeout(function () {
+          window.close();
+        }, 400);
+      })();
+    </script>
+  </body>
+</html>

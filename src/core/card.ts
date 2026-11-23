@@ -1,10 +1,11 @@
 // Cartel du projet : ce que le visiteur lit en touchant le bouton « i » du lecteur (titre, auteurs, année, promo,
 // Instagram, site web, description, crédits). Saisi à la création du projet et modifiable depuis l'accueil ; publié avec
 // le projet (scene.json) et, sans la description ni les crédits, dans la liste des projets de la cible (catalog.json),
-// où l'annuaire AiR le lira.
+// où l'annuaire le lira.
 // Miniature : la vue 3D (automatique), l'image cible d'un projet en suivi d'image ou une image importée, en 4:3 ou
 // carrée ; fabriquée à la publication (editor/cover.ts), elle sert à la liste « World », au cartel et à l'annuaire.
-// Titre, au moins un auteur et l'année sont obligatoires sur les trois templates ; la promo aussi en AiR. Pour publier,
+// Titre, au moins un auteur et l'année sont obligatoires ; la promo aussi quand le thème la demande (« card.promo » de
+// theme.json). Pour publier,
 // il faut en plus l'accord des auteurs (leurs noms et leurs comptes deviennent publics).
 
 export const PROMOS = ["MMI1", "MMI2", "MMI3"] as const;
@@ -40,7 +41,7 @@ export interface ProjectCard {
   authors: CardAuthor[];
   /** Année civile du projet. */
   year?: number;
-  /** Niveau des étudiants (template AiR seulement). */
+  /** Niveau des étudiants (thèmes qui la demandent seulement). */
   promo?: Promo;
   /** Site web (https). */
   website?: string;
@@ -148,15 +149,15 @@ export function cardByline(c: ProjectCard | undefined): string {
 }
 
 /**
- * Ce qui manque pour créer ou publier le projet (vide : tout est là). `air` : la promo est demandée ; `publish` :
+ * Ce qui manque pour créer ou publier le projet (vide : tout est là). `promo` : la promo est demandée ; `publish` :
  * l'accord des auteurs aussi.
  */
-export function cardProblems(name: string, c: ProjectCard | undefined, opts: { air: boolean; publish: boolean }): string[] {
+export function cardProblems(name: string, c: ProjectCard | undefined, opts: { promo: boolean; publish: boolean }): string[] {
   const out: string[] = [];
   if (!name.trim()) out.push("le titre du projet");
   if (!c || c.authors.length === 0) out.push(c?.group ? "au moins un auteur" : "l'auteur");
   if (c?.year === undefined) out.push("l'année");
-  if (opts.air && !c?.promo) out.push("la promo");
+  if (opts.promo && !c?.promo) out.push("la promo");
   if (opts.publish && c?.consent !== true) out.push("l'accord pour publier ces informations");
   return out;
 }
