@@ -4,6 +4,8 @@
 // La forme JSON est celle de la version Rust (Studio AR, format "studio-ar/1") : les projets
 // existants s'ouvrent tels quels. Les noms de champs restent donc en snake_case.
 
+import { authorsLabel, parseCard, type ProjectCard } from "./card.ts";
+
 export const FORMAT = "ar/1";
 const LEGACY_FORMATS = ["studio-ar/1"];
 
@@ -359,6 +361,8 @@ export interface Project {
   author?: string;
   /** Template de l'éditeur qui a créé le projet (pages publiées et liens de test à ses couleurs) ; absent des anciens projets. */
   template?: ProjectTemplate;
+  /** Cartel (bouton « i » du lecteur) : auteurs, année, promo, liens… (card.ts) ; absent des projets d'avant la 0.27. */
+  card?: ProjectCard;
   scenes: Scene[];
   assets: Asset[];
   next_id: number;
@@ -452,6 +456,14 @@ export function newProject(name: string, anchor: AnchorKind = "Horizontal", auth
   const a = cleanAuthor(author);
   if (a) p.author = a;
   return p;
+}
+
+/** Range le cartel dans le projet ; l'auteur (accueil, anciennes versions) suit la liste des auteurs. */
+export function setProjectCard(p: Project, card: ProjectCard): void {
+  p.card = card;
+  const a = cleanAuthor(authorsLabel(card.authors.map((x) => x.name)));
+  if (a) p.author = a;
+  else delete p.author;
 }
 
 export function newId(p: Project): number {
@@ -675,6 +687,8 @@ export function parseProject(raw: unknown): Project {
   if (author) p.author = author;
   const template = PROJECT_TEMPLATES.find((t) => t === raw.template);
   if (template) p.template = template;
+  const card = parseCard(raw.card);
+  if (card) p.card = card;
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
   for (const s of p.scenes) {
