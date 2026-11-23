@@ -9,13 +9,35 @@
 <script>
   // Templates Sonar et AiR (attribut posé par l'éditeur à la publication, ou par le serveur pour un lien de test) :
   // couleur du navigateur et polices, chargées depuis le dossier du lecteur (meta ar-root, « ./ » par défaut).
+  // La page reste cachée (fond noir) jusqu'à l'arrivée de la police, 1,5 s au plus : pas de passage d'une police à
+  // l'autre sous les yeux du visiteur.
   (function () {
-    var template = document.documentElement.getAttribute("data-template");
+    var html = document.documentElement;
+    var template = html.getAttribute("data-template");
     if (template !== "sonar" && template !== "air") return;
     var root = document.querySelector('meta[name="ar-root"]');
+    var dir = root ? root.getAttribute("content") : "./";
+    var show = function () {
+      html.style.visibility = "";
+    };
+    html.style.visibility = "hidden";
+    setTimeout(show, 1500);
+    var font = document.createElement("link");
+    font.rel = "preload";
+    font.as = "font";
+    font.type = "font/woff2";
+    font.crossOrigin = "anonymous";
+    font.href = dir + "sonar-jost.woff2";
+    document.head.appendChild(font);
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = (root ? root.getAttribute("content") : "./") + "sonar.css";
+    css.href = dir + "sonar.css";
+    css.setAttribute("data-fonts", "");
+    css.onload = function () {
+      if (document.fonts && document.fonts.load) document.fonts.load('500 16px "Jost"').then(show, show);
+      else show();
+    };
+    css.onerror = show;
     document.head.appendChild(css);
     var color = document.querySelector('meta[name="theme-color"]');
     if (color) color.setAttribute("content", "#000000");
@@ -27,9 +49,10 @@
   canvas{position:fixed;inset:0;z-index:1}
   #overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(96px + env(safe-area-inset-top)) 24px 24px;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 30%,#33363e,#17181b)}
   #overlay h1{margin:0;font-size:26px;font-weight:600}
-  /* En haut de la page d'accueil, 50 px de haut : l'icône du template standard, le mot SONAR ou le logo AiR. */
+  /* En haut de la page d'accueil : l'icône du template standard et le logo AiR (50 px de haut), le mot SONAR (40 px). */
   .logo{display:none;position:absolute;left:50%;top:calc(28px + env(safe-area-inset-top));transform:translateX(-50%);height:50px;width:auto;color:#fff}
   html:not([data-template=sonar]):not([data-template=air]) .logo--ar,html[data-template=sonar] .logo--sonar,html[data-template=air] .logo--air{display:block}
+  .logo--sonar{height:40px}
   #overlay p{margin:0;max-width:420px;line-height:1.45;color:#c8c8cc}
   #overlay p:empty{display:none}
   #start,#choose button{background:#fff;color:#17181b;border:0;border-radius:24px;min-height:48px;padding:0 30px;font-size:17px;font-weight:600;cursor:pointer}
