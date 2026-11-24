@@ -2,10 +2,11 @@
 // - Publication : la cible où partent les projets publiés (bucket S3, comme le Garage de NoCode, ou serveur FTP), avec
 //   un essai de connexion. Réglée dans l'appli et gardée sur ce poste seulement, jamais sur le serveur
 //   (voir export/target.ts) ;
-// - Templates : l'habillage de l'appli, un par dossier themes/<id>/ (src/sdk/themes.ts). L'accès à chacun sera décidé plus tard ;
+// - Templates : l'habillage de l'appli, un par dossier themes/<id>/ (src/sdk/themes.ts). Une adresse réservée à un thème
+//   (« hostOnly » de theme.json) ferme les autres : cadenas à la place du bouton « Utiliser » ;
 // - Plugins : ajouter, activer et retirer des extensions (.arplugin), voir PluginsTab.tsx.
 
-import { Check as CheckIcon, Cloud, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
+import { Check as CheckIcon, Cloud, Lock, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { PluginTargetSettings } from "./targetPlugins.tsx";
 import { PluginsTab } from "./PluginsTab.tsx";
@@ -53,7 +54,7 @@ function TemplatesTab() {
       <p className="muted">
         L'habillage de l'appli : couleurs, polices, logo de l'accueil et pages publiées. Changer de template recharge l'appli : faites-le depuis l'accueil, projet fermé.
       </p>
-      {THEME_LOCKED ? <p className="status status--info small">Cette adresse impose le template {THEME.label} : il ne peut pas être changé ici.</p> : null}
+      {THEME_LOCKED ? <p className="status status--info small">Cette adresse est réservée au template {THEME.label} : les autres templates n'y sont pas accessibles.</p> : null}
       <ul className="template-list">
         {THEMES.map((c) => {
           const current = c.id === THEME.id;
@@ -67,8 +68,12 @@ function TemplatesTab() {
                 <span className="template-choice__current">
                   <CheckIcon size={16} /> Utilisé
                 </span>
+              ) : THEME_LOCKED ? (
+                <span className="template-choice__current muted" title="Non accessible à cette adresse">
+                  <Lock size={16} aria-hidden="true" /> Non accessible
+                </span>
               ) : (
-                <button type="button" className="btn btn--ghost btn--small" disabled={THEME_LOCKED} onClick={() => switchTheme(c.id)}>
+                <button type="button" className="btn btn--ghost btn--small" onClick={() => switchTheme(c.id)}>
                   Utiliser
                 </button>
               )}
