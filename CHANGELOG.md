@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.29.2 — 2026-11-24
+
+- **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
+  flow », comme dans le lecteur depuis la 0.26.1 (`themes/sonar/public/logo.svg`, texte du logo dans `theme.json`).
+- **Notes de la 0.28.0** : 3 nouveaux tests (et non 4) ; en ligne, vérifications au vert (eslint, tsc, 50 tests), choix
+  de la miniature vérifié à l'écran en AiR à 800 et 390 px.
+
 ## 0.29.1 — 2026-11-23
 
 **AiR sur air.interface-media.com** : à cette adresse, l'éditeur est toujours en AiR (comme sonar.* pour Sonar), et le
@@ -102,7 +109,7 @@ l'annuaire AiR, la liste « World », le cartel et l'aperçu des liens partagés
 - **Lecteur** : la miniature en haut du cartel (bouton « i »). Page de scan, mode **Image** : bouton **Images** dans
   la barre du haut, qui montre les images repères à chercher avec le nom de leur projet (projets publiés à partir de
   cette version : `catalog.json` donne l'image).
-- **Aide** : page Publier, section « La miniature » et bouton Images. 4 nouveaux tests (lecture du réglage, choix par
+- **Aide** : page Publier, section « La miniature » et bouton Images. 3 nouveaux tests (lecture du réglage, choix par
   défaut, copie de la miniature avec Exporter).
 - **Vérifié** (en local) : tests (36 sur les fichiers testés ici) ; lecteur construit, téléphone simulé à 375 px en
   Sonar : miniature en haut du cartel ; page de scan d'essai : bouton Images, liste des images à chercher, auteurs dans
