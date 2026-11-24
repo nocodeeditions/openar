@@ -2,6 +2,23 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.0 — 2026-11-24
+
+**Templates selon l'adresse** (demande de Rudy, après la décision avec Oktopod : l'éditeur reste une PWA en ligne, dans
+Chrome, aux adresses air.interface-media.com et sonar.nocode-editions.com ; plus d'extraction Mac/PC).
+
+- **air.interface-media.com : AiR seulement.** Dans Réglages › Templates, les autres templates ont un cadenas
+  « Non accessible » à la place du bouton « Utiliser » ; message « Cette adresse est réservée au template AiR ».
+- **sonar.nocode-editions.com : tous les templates.** L'adresse ouvre sur Sonar, et les autres restent au choix
+  (Réglages › Templates ou `?template=<id>`, retenu par le navigateur).
+- **Nouveau réglage `hostOnly`** dans `theme.json` (`src/sdk/manifest.ts`, `src/sdk/themes.ts`) : `true` (par défaut)
+  réserve l'adresse du thème à ce thème, `false` la laisse ouverte aux autres. AiR : `true` ; Sonar : `false`. Expliqué
+  dans `themes/README.md`. 1 nouveau test.
+- **Non fait** : relier les deux adresses à l'appli. okto.it ne propose pas encore d'adresse personnalisée pour une appli
+  avec serveur, et interface-media.com n'est pas un domaine de l'espace NoCode : à faire par Oktopod.
+- **Vérifié** (en local) : lecture des fiches AiR et Sonar, adresse réservée ou non ; en ligne, 0.29.3 : vérifications
+  au vert (eslint, tsc, 59 tests), gris de Sonar et AiR à l'écran.
+
 ## 0.29.3 — 2026-11-24
 
 - **Sonar et AiR plus nuancés** (demande de Rudy, d'après le template Okto.it) : trois tons au lieu du noir presque
