@@ -1,5 +1,6 @@
 # Règles pour les agents
 
+- Avant de reprendre le travail : lire `SUIVI.md` (état du projet, décisions, suite) et le tenir à jour.
 - Réponses, textes de l'interface, commentaires et docs : en français. Code, identifiants, chemins : en anglais.
   Exception : les champs de `project.json` gardent les noms de Studio AR (snake_case) pour rester compatibles.
 - TypeScript strict + `noUncheckedIndexedAccess` : pas de `any`, pas de `@ts-ignore`, pas de cast ni de `!` pour
