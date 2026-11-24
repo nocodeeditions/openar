@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.29.3 — 2026-11-24
+
+- **Sonar et AiR plus nuancés** (demande de Rudy, d'après le template Okto.it) : trois tons au lieu du noir presque
+  uniforme. Le fond et la vue 3D restent noirs ; les panneaux passent à un noir moins profond (#121212) ; un gris clair
+  (#2a2a2a) pour les tuiles des formes, les boutons, les comportements et les blocs ; traits un peu plus visibles
+  (#3d3d3d) ; halo gris discret en haut de l'accueil, comme celui d'Okto.it (`themes/sonar/editor.css`, repris par AiR).
+- **Vérifié** (en ligne, couleurs essayées dans la 0.29.2 avant l'envoi) : accueil et éditeur en Sonar ; 0.29.2 :
+  vérifications au vert (eslint, tsc, 59 tests), logo SONAR seul à l'écran.
+
 ## 0.29.2 — 2026-11-24
 
 - **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
