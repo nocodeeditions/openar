@@ -2,6 +2,19 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.2 — 2026-11-24
+
+**Finitions.**
+
+- **Clé de test retirée** de la fenêtre « Tester » : plus besoin de la saisir. Le serveur se protège par la taille de
+  l'envoi (`MAX_UPLOAD`) et le nombre de tests actifs (`MAX_TESTS = 100`).
+- **Taille en Ko sous 1 Mo** : les fenêtres « Tester » et « Exporter » affichent par exemple « 342 Ko » au lieu de
+  « 0,3 Mo » (`fileSize`, `src/editor/media-import.ts`).
+- **Réglages › Publication** : la description de la clé de l'appli ne mentionne plus les tests (elle sert uniquement
+  au relais de diffusion S3/FTP).
+- **Vérifié** (relecture du code) : aucun nouveau test ; les 60 tests existants ne couvrent pas ces chemins.
+  **Non vérifié** : en ligne (à déployer).
+
 ## 0.30.1 — 2026-11-24
 
 - **`SUIVI.md`** (demande de Rudy, pour reprendre le travail avec un autre compte Claude) : ce qu'est l'appli (PWA en
