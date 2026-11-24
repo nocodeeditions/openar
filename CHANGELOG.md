@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.1 — 2026-11-24
+
+- **`SUIVI.md`** (demande de Rudy, pour reprendre le travail avec un autre compte Claude) : ce qu'est l'appli (PWA en
+  ligne dans Chrome, deux adresses, plus d'extraction Mac/PC), ce qui est fait, ce qui attend Oktopod (adresses, plugin
+  okto.it à une appli par utilisateur), la suite (annuaire et page admin WordPress par template, lecteur par template,
+  dépôts S3 pas à pas, essais sur téléphone) et la manière de travailler. `AGENTS.md` demande de le lire d'abord.
+- **Vérifié** (en ligne, 0.30.0) : vérifications au vert (eslint, tsc, 60 tests) ; Réglages › Templates à l'adresse
+  okto.page : les quatre templates au choix.
+
 ## 0.30.0 — 2026-11-24
 
 **Templates selon l'adresse** (demande de Rudy, après la décision avec Oktopod : l'éditeur reste une PWA en ligne, dans
