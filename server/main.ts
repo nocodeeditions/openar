@@ -4,8 +4,9 @@
 // - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
-// - seule exception : « Tester sur mon téléphone » (POST /api/tests, même clé) garde la scène 10 minutes sur le disque,
-//   servie sous /test/<code>/, puis l'efface.
+// - seule exception : « Tester sur mon téléphone » (POST /api/tests) garde la scène 10 minutes sur le disque,
+//   servie sous /test/<code>/, puis l'efface. Pas de clé : le serveur se protège par la taille (MAX_UPLOAD) et
+//   le nombre de tests actifs (MAX_TESTS).
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -22,6 +23,8 @@ const ROOT = path.resolve(process.env.AR_DIST ?? "dist");
 const KEY = (process.env.AR_TEST_KEY ?? "").trim();
 const MAX_UPLOAD = 80 * 1024 * 1024;
 const MAX_FILES = 600;
+// Nombre maximum de tests actifs simultanément (protection contre le remplissage du disque).
+const MAX_TESTS = 100;
 const RUNTIME = path.join(ROOT, "runtime");
 // Tests (seule donnée gardée, 10 minutes) : volume persistant de la plateforme s'il existe, sinon le disque du conteneur.
 const DATA = path.resolve(process.env.AR_DATA ?? "/app/prisma");
@@ -163,8 +166,8 @@ async function readBody(req: http.IncomingMessage): Promise<Buffer | null> {
 
 /** En-tête de cache déposé avec chaque fichier : les fichiers sans empreinte dans leur nom sont revérifiés à chaque visite. */
 function cacheFor(file: string): string {
-  if (/(^|\/)chunks\//.test(file)) return "public, max-age=31536000, immutable";
-  if (/(^|\/)assets\//.test(file)) return "public, max-age=600";
+  if (/(^\/|\/)chunks\//.test(file)) return "public, max-age=31536000, immutable";
+  if (/(^\/|\/)assets\//.test(file)) return "public, max-age=600";
   return "no-cache";
 }
 
@@ -288,7 +291,10 @@ async function readMeta(code: string): Promise<TestMeta | null> {
 
 async function createTest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
   if (!KEY) return json(res, 503, { error: "Les tests en ligne ne sont pas activés sur ce serveur (AR_TEST_KEY)." });
-  if (!keyOk(req)) return json(res, 401, { error: "Clé de test refusée." });
+  // Pas de clé : le serveur se protège par la taille de l'envoi (MAX_UPLOAD) et le nombre de tests actifs (MAX_TESTS).
+  let activeCount = 0;
+  try { activeCount = (await fs.readdir(TESTS)).length; } catch { /* dossier absent */ }
+  if (activeCount >= MAX_TESTS) return json(res, 429, { error: "Trop de tests actifs. Réessayez dans quelques minutes." });
   const body = await readBody(req);
   if (!body) return json(res, 413, { error: `Envoi trop lourd (plus de ${MAX_UPLOAD / 1024 / 1024} Mo).` });
   let entries: Record<string, Uint8Array>;
