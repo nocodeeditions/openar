@@ -12,6 +12,12 @@ export const LIMITS = {
 
 export const mb = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
 
+/** Taille lisible : Ko sous 1 Mo, Mo au-dessus. */
+export const fileSize = (bytes: number): string =>
+  bytes < 1024 * 1024
+    ? `${Math.round(bytes / 1024)} Ko`
+    : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+
 export const canDecodeAnimations = typeof window !== "undefined" && "ImageDecoder" in window;
 
 export interface DecodedSheet {

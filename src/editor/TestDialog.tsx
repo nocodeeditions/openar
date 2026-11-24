@@ -5,20 +5,17 @@
 import { Smartphone } from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
-import { loadTarget, saveTarget } from "../export/target.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { buildExport, exportZip } from "../export/webar.ts";
 import { projectCover } from "./cover.ts";
-import { mb } from "./media-import.ts";
+import { fileSize } from "./media-import.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor } from "./state.ts";
-import { Field, Modal } from "./ui.tsx";
+import { Modal } from "./ui.tsx";
 
 type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "error"; msg: string } | { kind: "ready"; url: string; qr: string; expiresAt: string; size: number };
 
 export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; onClose: () => void }) {
-  // Même clé que la diffusion (AR_TEST_KEY sur le serveur).
-  const [key, setKey] = useState(() => loadTarget().key);
   const [state, setState] = useState<State>({ kind: "idle" });
 
   const run = async () => {
@@ -31,10 +28,10 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
       const { files } = await buildExport(ed.get().project, ed.store, { assetUrl: ed.assetUrl, quickLook: true, cover, onStep: step });
       const keep = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
       const zip = await exportZip(keep);
-      step(`Envoi (${mb(zip.size)})…`);
+      step(`Envoi (${fileSize(zip.size)})…`);
       const res = await fetch(new URL("api/tests", document.baseURI), {
         method: "POST",
-        headers: { authorization: `Bearer ${key.trim()}`, "content-type": "application/zip" },
+        headers: { "content-type": "application/zip" },
         body: zip,
       });
       const body: unknown = await res.json().catch(() => null);
@@ -47,8 +44,6 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
       const p = field("path");
       const expiresAt = field("expiresAt");
       if (typeof p !== "string" || typeof expiresAt !== "string") throw new Error("Réponse inattendue du serveur.");
-      const t = loadTarget();
-      if (t.key !== key.trim()) saveTarget({ ...t, key: key.trim() });
       const url = new URL(p, document.baseURI).href;
       const qr = await QRCode.toDataURL(url, { margin: 1, width: 320 });
       setState({ kind: "ready", url, qr, expiresAt, size: zip.size });
@@ -61,10 +56,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
   return (
     <Modal open={open} onClose={onClose} title="Tester sur mon téléphone">
       <p className="muted">La scène est envoyée sur le serveur de l'appli. Scannez le QR code avec le téléphone pour l'essayer en réalité augmentée ; le lien est valable 10 minutes, puis il s'efface tout seul.</p>
-      <Field label="Clé de test" hint="Donnée par l'administrateur de l'appli ; gardée sur cet ordinateur (la même que pour la diffusion).">
-        <input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-      </Field>
-      <button type="button" className="btn btn--primary" disabled={busy || !key.trim()} onClick={() => void run()}>
+      <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void run()}>
         <Smartphone size={18} /> {state.kind === "ready" ? "Créer un nouveau lien" : "Créer le lien de test"}
       </button>
       {state.kind === "busy" || state.kind === "error" ? (
@@ -80,7 +72,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
               {state.url}
             </a>
             <p className="muted small">
-              Valable 10 minutes, jusqu'à {new Date(state.expiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {mb(state.size)} envoyés.
+              Valable 10 minutes, jusqu'à {new Date(state.expiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {fileSize(state.size)} envoyés.
             </p>
             <p className="muted small">Une modification de la scène demande un nouveau lien.</p>
           </div>

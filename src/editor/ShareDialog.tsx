@@ -6,7 +6,7 @@ import { useState } from "react";
 import { buildProjectCopy, copyFolderName } from "../export/project-copy.ts";
 import { download, exportZip, writeExportToDir } from "../export/webar.ts";
 import { canUseFolders } from "../storage/store.ts";
-import { mb } from "./media-import.ts";
+import { fileSize } from "./media-import.ts";
 import type { Editor } from "./state.ts";
 import { Modal } from "./ui.tsx";
 
@@ -31,7 +31,7 @@ export function ShareDialog({ ed, open, onClose }: { ed: Editor; open: boolean; 
       const name = copyFolderName(project);
       const { files, missing } = await buildProjectCopy(project, ed.store);
       const total = files.reduce((n, f) => n + f.data.size, 0);
-      const warn = ` Poids : ${mb(total)}.` + (missing.length ? ` Fichiers introuvables, non copiés : ${missing.join(", ")}.` : "");
+      const warn = ` Poids : ${fileSize(total)}.` + (missing.length ? ` Fichiers introuvables, non copiés : ${missing.join(", ")}.` : "");
       if (parent) {
         let exists = true;
         try {

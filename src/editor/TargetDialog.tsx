@@ -171,7 +171,7 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
             onChange={(publicUrl) => setT({ ...t, publicUrl: publicUrl.trim() })}
           />
           {t.publicUrl && !base ? <p className="warn small">L'adresse publique doit commencer par https:// (obligatoire pour la caméra).</p> : null}
-          <Text label="Clé de l'appli" hint="Donnée par l'administrateur de l'appli (AR_TEST_KEY) : autorise le serveur de l'appli à relayer les envois. La même que pour les tests." type="password" value={t.key} onChange={(key) => setT({ ...t, key: key.trim() })} />
+          <Text label="Clé de l'appli" hint="Donnée par l'administrateur de l'appli (AR_TEST_KEY) : autorise le serveur de l'appli à relayer les envois vers la cible." type="password" value={t.key} onChange={(key) => setT({ ...t, key: key.trim() })} />
           <p className="muted small">Les identifiants restent sur ce poste ; ils passent par le serveur de l'appli à chaque envoi, sans y être gardés.</p>
           {problem ? <p className="status status--info small">{problem}</p> : null}
           {check.kind === "busy" ? <p className="status status--info">Connexion à la cible…</p> : null}
