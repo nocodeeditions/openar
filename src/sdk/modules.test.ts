@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseTheme } from "./manifest.ts";
 import { BUILTIN_PLUGINS, onByDefault } from "./plugins.ts";
 import { DEFAULT_THEME, THEMES, themeOfHost } from "./themes.ts";
 
@@ -39,6 +40,14 @@ describe("thèmes et plugins intégrés", () => {
   it("donne le thème réclamé par une adresse, sinon aucun", () => {
     for (const t of THEMES.filter((x) => x.host)) expect(themeOfHost(`${t.id}.exemple.fr`)?.id ?? t.id).toBe(t.id);
     expect(themeOfHost("adresse-sans-theme.invalid")).toBeNull();
+  });
+
+  it("réserve l'adresse d'un thème à ce thème, sauf « hostOnly: false »", () => {
+    const base = { label: "T", description: "d", name: "T", tagline: "t", themeColor: "#000000", viewport: { clear: "#000000", cells: ["#111111", "#222222"], meters: ["#333333", "#444444"] } };
+    expect(parseTheme("essai", { ...base, host: "^essai\\." }).hostOnly).toBe(true);
+    expect(parseTheme("essai", { ...base, host: "^essai\\.", hostOnly: false }).hostOnly).toBe(false);
+    expect(parseTheme("essai", base).hostOnly).toBe(false);
+    expect(() => parseTheme("essai", { ...base, hostOnly: "oui" })).toThrow();
   });
 
   it("laisse le cœur sans aucun nom de thème ni de plugin", () => {

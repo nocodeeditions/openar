@@ -3,6 +3,7 @@
   "description": "No Code éditions : noir et blanc, angles droits, police Jost.",
   "order": 10,
   "host": "^sonar\\.",
+  "hostOnly": false,
   "name": "SONAR",
   "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
   "themeColor": "#000000",

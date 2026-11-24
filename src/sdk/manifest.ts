@@ -41,8 +41,13 @@ export interface ThemeManifest {
   default: boolean;
   /** Thème dont celui-ci reprend les styles et les polices (les siens s'y ajoutent) ; null : aucun. */
   extends: string | null;
-  /** Adresse qui impose ce thème : expression régulière sur le nom d'hôte (« ^demo\\. ») ; null : aucune. */
+  /** Adresse de ce thème : expression régulière sur le nom d'hôte (« ^demo\\. ») ; null : aucune. */
   host: string | null;
+  /**
+   * À son adresse, seul ce thème est accessible (les autres sont fermés, avec un cadenas dans Réglages › Templates) ;
+   * faux : l'adresse ouvre sur ce thème et les autres restent au choix. Toujours faux sans « host ».
+   */
+  hostOnly: boolean;
   /** Nom de l'appli (onglet, écran d'accueil du téléphone). */
   name: string;
   /** Phrase d'accroche de l'accueil (« \n » : retour à la ligne). */
@@ -131,6 +136,8 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
       fail("« host » : expression régulière illisible");
     }
   }
+  const hostOnlyRaw = o.hostOnly ?? true;
+  if (typeof hostOnlyRaw !== "boolean") fail("« hostOnly » : vrai ou faux");
   const pluginsRaw = o.plugins ?? [];
   const plugins = Array.isArray(pluginsRaw) ? pluginsRaw.map((p: unknown) => (typeof p === "string" && PLUGIN_ID.test(p) ? p : fail("« plugins » : identifiants de plugins"))) : fail("« plugins » : liste");
 
@@ -146,6 +153,7 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
     default: o.default === true,
     extends: typeof ext === "string" ? ext : null,
     host: typeof host === "string" ? host : null,
+    hostOnly: host !== null && hostOnlyRaw === true,
     name: str("name"),
     tagline: str("tagline"),
     themeColor,

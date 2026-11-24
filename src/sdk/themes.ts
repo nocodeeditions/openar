@@ -1,8 +1,9 @@
 // Thèmes de l'éditeur (« Templates » dans l'appli) : un seul éditeur et un seul lecteur, plusieurs habillages (nom,
 // logo, couleurs, polices, pied de page), chacun dans son dossier themes/<id>/ (voir themes/README.md). Le cœur n'en
 // nomme aucun : la liste vient des dossiers présents à la construction.
-// Le thème vient de l'adresse quand un thème la réclame (« host » de theme.json) ; sinon « ?template=<id> » le choisit
-// et ce navigateur s'en souvient (de quoi essayer un thème avant que son adresse existe), à défaut le thème par défaut.
+// Le thème vient de l'adresse quand un thème la réclame (« host » de theme.json) et la réserve (« hostOnly », vrai par
+// défaut : les autres thèmes y sont fermés). Sinon « ?template=<id> » le choisit et ce navigateur s'en souvient (de quoi
+// essayer un thème avant que son adresse existe), à défaut le thème de l'adresse, puis le thème par défaut.
 // Le serveur fait le même choix pour le manifeste et les icônes (server/main.ts, d'après dist/themes.json). Les pages
 // publiées gardent le thème de l'éditeur qui a créé le projet (`themePage`).
 
@@ -30,15 +31,17 @@ export const themeById = (id: string | undefined): ThemeManifest | undefined => 
 
 const STORE = "ar:template";
 
-/** Thème imposé par une adresse ; null si l'adresse laisse le choix. */
+/** Thème d'une adresse (« host ») ; null si aucun thème ne la réclame. */
 export function themeOfHost(host: string): ThemeManifest | null {
   return THEMES.find((t) => t.host !== null && new RegExp(t.host, "i").test(host)) ?? null;
 }
 
+/** Thème de l'adresse de cet éditeur ; null si aucun ne la réclame. */
+const HOST_THEME: ThemeManifest | null = typeof location === "undefined" ? null : themeOfHost(location.hostname);
+
 function detect(): ThemeManifest {
   if (typeof location === "undefined") return DEFAULT_THEME;
-  const fromHost = themeOfHost(location.hostname);
-  if (fromHost) return fromHost;
+  if (HOST_THEME?.hostOnly) return HOST_THEME;
   const asked = themeById(new URLSearchParams(location.search).get("template") ?? undefined);
   try {
     if (asked) localStorage.setItem(STORE, asked.id);
@@ -47,14 +50,14 @@ function detect(): ThemeManifest {
   } catch {
     // stockage indisponible : seul le paramètre de l'adresse compte
   }
-  return asked ?? DEFAULT_THEME;
+  return asked ?? HOST_THEME ?? DEFAULT_THEME;
 }
 
 /** Thème de cet éditeur. */
 export const THEME: ThemeManifest = detect();
 
-/** Vrai si l'adresse impose le thème : il ne peut pas être changé dans les réglages. */
-export const THEME_LOCKED = typeof location !== "undefined" && themeOfHost(location.hostname) !== null;
+/** Vrai si l'adresse réserve le thème (« hostOnly ») : les autres sont fermés, avec un cadenas dans les réglages. */
+export const THEME_LOCKED = HOST_THEME?.hostOnly === true;
 
 /** Thèmes appliqués (la base d'abord, le thème lui-même en dernier), sans le thème par défaut qui n'ajoute rien. */
 export const appliedThemes = (t: ThemeManifest = THEME): ThemeManifest[] => themeChain(t, THEMES).filter((x) => !x.default);
