@@ -7,7 +7,7 @@
   "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
   "themeColor": "#000000",
   "files": true,
-  "logo": { "file": "logo.svg", "alt": "Sonar — no code • just flow" },
+  "logo": { "file": "logo.svg", "alt": "Sonar" },
   "footer": { "href": "https://nocode-editions.com", "logo": "nocode.svg", "alt": "No Code", "text": "Studio d'édition et de création numérique" },
   "fonts": [
     {
