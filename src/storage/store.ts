@@ -161,6 +161,8 @@ export interface RecentProject {
   name: string;
   /** Auteur du projet (copie du fichier .ar, pour l'accueil). */
   author?: string;
+  /** Template de l'éditeur utilisé pour créer le projet (id du thème, copie du fichier .ar, pour l'accueil). */
+  template?: string;
   /** Mode dossier : la poignée du dossier. Mode navigateur : le nom du sous-dossier OPFS. */
   handle: FileSystemDirectoryHandle | string;
   opened: number;
@@ -236,7 +238,7 @@ export async function openFolder(): Promise<{ store: ProjectStore; project: Proj
   if (!(await hasProjectFile(dir))) throw new StoreError(`Le dossier « ${dir.name} » ne contient pas de projet (fichier .ar).`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
   const project = await store.readProject();
-  await remember({ key: store.key, kind: "folder", name: project.name, author: project.author, handle: dir, opened: Date.now() });
+  await remember({ key: store.key, kind: "folder", name: project.name, author: project.author, template: project.template, handle: dir, opened: Date.now() });
   return { store, project };
 }
 
@@ -276,7 +278,7 @@ export async function openRecent(r: RecentProject): Promise<{ store: ProjectStor
   } catch {
     throw new StoreError(`Projet illisible ou introuvable dans « ${store.label} ».`);
   }
-  await remember({ ...r, name: project.name, author: project.author, opened: Date.now() });
+  await remember({ ...r, name: project.name, author: project.author, template: project.template, opened: Date.now() });
   return { store, project };
 }
 
@@ -378,7 +380,7 @@ export async function duplicateRecent(r: RecentProject): Promise<RecentProject |
   delete p.publish.server_id;
   delete p.publish.published_at;
   await store.writeProject(p);
-  const copy: RecentProject = { key, kind: r.kind, name, author: p.author, handle, opened: Date.now() };
+  const copy: RecentProject = { key, kind: r.kind, name, author: p.author, template: p.template, handle, opened: Date.now() };
   await remember(copy);
   return copy;
 }

@@ -27,7 +27,7 @@ import {
 } from "../storage/store.ts";
 import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
-import { projectTheme, THEME, themeFile } from "../sdk/themes.ts";
+import { projectTheme, THEME, themeById, themeFile } from "../sdk/themes.ts";
 import { type CardDraft, CardForm, type CoverContext, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
 import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { VersionFooter } from "./Changelog.tsx";
@@ -377,6 +377,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
                 <span className="list__label">
                   {r.name}
                   {r.author ? <span className="list__meta">Par {r.author}</span> : null}
+                  {r.template ? <span className="list__meta">Template : {themeById(r.template)?.name ?? r.template}</span> : null}
                   <span className="list__meta">
                     {r.kind === "folder" ? `Dossier « ${typeof r.handle === "string" ? "" : r.handle.name} »` : "Dans ce navigateur"} · {new Date(r.opened).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </span>
