@@ -25,7 +25,7 @@ import {
 } from "../../core/model.ts";
 import { HelpLink } from "../../help/HelpDialog.tsx";
 import { type Editor, useEditor } from "../state.ts";
-import { Field, NumberInput, Segmented, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
+import { DropdownMenu, Field, NumberInput, Segmented, Select, TextInput, Toggle, Vec3Input } from "../ui.tsx";
 
 type Filter = "all" | "selected";
 const BACK_AND_FORTH: ReadonlySet<ActionKind> = new Set(["Move", "Rotate", "Scale"]);
@@ -74,27 +74,12 @@ export function BehaviorsPanel({ ed }: { ed: Editor }) {
         />
         <span className="spacer" />
         {sel ? (
-          <label className="add-trigger">
-            <Plus size={16} />
-            <span>Déclencheur</span>
-            <select
-              aria-label="Ajouter un déclencheur"
-              value=""
-              onChange={(e) => {
-                const k = TRIGGERS.find((t) => t === e.target.value);
-                if (k) addBehavior(k);
-              }}
-            >
-              <option value="" disabled>
-                Ajouter un déclencheur sur « {sel.name} »
-              </option>
-              {TRIGGERS.map((t) => (
-                <option key={t} value={t}>
-                  {TRIGGER_LABEL[t]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <DropdownMenu
+            className="add-trigger"
+            label={<><Plus size={16} /><span>Déclencheur</span></>}
+            options={TRIGGERS.map((t) => ({ value: t, label: TRIGGER_LABEL[t] }))}
+            onSelect={(k) => addBehavior(k)}
+          />
         ) : null}
       </div>
       <div className="behaviors__list">
@@ -159,28 +144,15 @@ function BehaviorCard({ ed, b, open, setOpen }: { ed: Editor; b: Behavior; open:
             </button>
           </span>
         ))}
-        <label className="chip chip--add">
-          <Plus size={14} /> Action
-          <select
-            aria-label="Ajouter une action"
-            value=""
-            onChange={(e) => {
-              const k = ACTIONS.find((x) => x === e.target.value);
-              if (!k) return;
-              edit((x) => x.actions.push(newAction(k)));
-              setOpen(b.actions.length);
-            }}
-          >
-            <option value="" disabled>
-              Ajouter une action
-            </option>
-            {ACTIONS.map((k) => (
-              <option key={k} value={k}>
-                {ACTION_LABEL[k]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DropdownMenu
+          className="chip chip--add"
+          label={<><Plus size={14} /> Action</>}
+          options={ACTIONS.map((k) => ({ value: k, label: ACTION_LABEL[k] }))}
+          onSelect={(k) => {
+            edit((x) => x.actions.push(newAction(k)));
+            setOpen(b.actions.length);
+          }}
+        />
       </div>
 
       {open === -1 ? (

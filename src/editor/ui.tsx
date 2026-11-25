@@ -1,5 +1,6 @@
 // Petits composants d'interface partagés (champs, interrupteurs, fenêtres de confirmation).
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -110,22 +111,119 @@ export function Vec3Input({ value, onChange, step, unit, digits, labels = ["X", 
   );
 }
 
+/**
+ * Logique commune aux déroulants personnalisés : position fixe (évite le découpage par les panneaux scrollables),
+ * fermeture au clic extérieur et à Échap.
+ */
+function useDropdown() {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const toggle = () => {
+    if (open) { setOpen(false); return; }
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const listH = 280;
+    const spaceBelow = window.innerHeight - r.bottom;
+    const top = spaceBelow >= 120 ? r.bottom + 2 : r.top - listH - 2;
+    const left = Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8);
+    setPos({ top, left, width: r.width });
+    setOpen(true);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!btnRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return { open, pos, btnRef, toggle, close: () => setOpen(false) };
+}
+
+/** Déroulant avec valeur courante — remplace le \<select\> natif, suit le thème de l'appli. */
 export function Select<T extends string | number>({ value, options, onChange }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const { open, pos, btnRef, toggle, close } = useDropdown();
+  const current = options.find((o) => o.value === value);
   return (
-    <select
-      className="input select"
-      value={String(value)}
-      onChange={(e) => {
-        const o = options.find((x) => String(x.value) === e.target.value);
-        if (o) onChange(o.value);
-      }}
-    >
-      {options.map((o) => (
-        <option key={String(o.value)} value={String(o.value)}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <div className="select">
+      <button ref={btnRef} type="button" className="select__btn input" onClick={toggle} aria-haspopup="listbox" aria-expanded={open}>
+        <span className="select__label">{current?.label ?? "—"}</span>
+        <ChevronDown size={14} className={`select__chev${open ? " is-open" : ""}`} />
+      </button>
+      {open && pos ? (
+        <div
+          className="select__list"
+          role="listbox"
+          style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {options.map((o) => (
+            <button
+              key={String(o.value)}
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
+              className={`select__opt${o.value === value ? " is-on" : ""}`}
+              onClick={() => { onChange(o.value); close(); }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Bouton déroulant de commandes (ajouter un déclencheur, une action…) : sans valeur courante,
+ * déclenche un callback à la sélection. Passe une className pour hériter du style du bouton parent.
+ */
+export function DropdownMenu<T extends string>({
+  label,
+  options,
+  onSelect,
+  className,
+}: {
+  label: ReactNode;
+  options: readonly { value: T; label: string }[];
+  onSelect: (v: T) => void;
+  className?: string;
+}) {
+  const { open, pos, btnRef, toggle, close } = useDropdown();
+  return (
+    <div className={className}>
+      <button ref={btnRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+        {label}
+        <ChevronDown size={12} className={`select__chev${open ? " is-open" : ""}`} />
+      </button>
+      {open && pos ? (
+        <div
+          className="select__list"
+          role="menu"
+          style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="menuitem"
+              className="select__opt"
+              onClick={() => { onSelect(o.value); close(); }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-/* AR — thème sombre d'atelier. Pensé ordinateur ET téléphone (bascule sous 860 px). */
+/* AR — thème sombre d'atelier. Pensé ordinateur ET téléphone (bascule sous 860 px). */
 :root {
   --bg: #17181b;
   --panel: #1f2125;
@@ -249,9 +249,71 @@ kbd {
 .input:focus {
   border-color: var(--accent);
 }
+
+/* Select personnalisé : remplace le <select> natif, s'intègre au thème. */
 .select {
-  appearance: auto;
+  position: relative;
+  min-width: 0;
+  width: 100%;
 }
+.select__btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  padding-right: 8px;
+}
+.select__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select__chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.select__chev.is-open {
+  transform: rotate(180deg);
+}
+.select__list {
+  position: fixed;
+  z-index: 100;
+  min-width: 160px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.select__opt {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.select__opt:hover {
+  background: var(--panel);
+}
+.select__opt.is-on {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .num {
   display: inline-flex;
   align-items: center;
@@ -946,26 +1008,29 @@ kbd {
   flex-direction: column;
   gap: 4px;
 }
+/* Boutons déroulants de commande (ajouter un déclencheur, une action) */
 .add-trigger,
 .chip--add {
-  position: relative;
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+  padding: 0;
+}
+.add-trigger > button,
+.chip--add > button {
+  flex: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
   padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
   border-radius: 999px;
-  border: 1px dashed var(--accent);
-  color: var(--accent);
-  cursor: pointer;
-}
-.add-trigger select,
-.chip--add select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  width: 100%;
+  white-space: nowrap;
 }
 .beh {
   border: 1px solid var(--line);
@@ -982,9 +1047,10 @@ kbd {
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Le Select du type de déclencheur ne prend que sa largeur naturelle dans le flex. */
 .beh__head .select {
   width: auto;
-  max-width: 100%;
+  flex: none;
 }
 .beh__actions {
   display: flex;
