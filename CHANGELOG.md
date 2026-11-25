@@ -2,14 +2,25 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.3 — 2026-11-25
+
+- **Dashboard** : les cartes de projets affichent maintenant le template d'origine (Sonar, AiR, Okto.it…), stocké
+  dans la liste des projets récents à chaque ouverture (`RecentProject.template`, `src/storage/store.ts`). Pour les
+  projets déjà enregistrés, il apparaît dès la prochaine ouverture.
+- **Éditeur mobile – scroll iOS corrigé** : déplier les comportements et ouvrir une action ne fait plus remonter
+  la barre de menus hors de l'écran. Double protection : `body { position: fixed }` empêche le navigateur de faire
+  défiler la page quand un champ reçoit le focus ; `interactive-widget=resizes-content` dans la balise viewport
+  réduit la zone de mise en page plutôt que de la faire défiler (Chrome et Safari 17.4+).
+- **Vérifié** (en local, TypeScript et eslint) : aucun nouveau test. **Non vérifié** : scroll iOS sur un vrai iPhone.
+
 ## 0.30.2 — 2026-11-24
 
 **Finitions.**
 
-- **Clé de test retirée** de la fenêtre « Tester » : plus besoin de la saisir. Le serveur se protège par la taille de
+- **Clé de test retirée** de la fenêtre « Tester » : plus besoin de la saisir. Le serveur se protège par la taille de
   l'envoi (`MAX_UPLOAD`) et le nombre de tests actifs (`MAX_TESTS = 100`).
-- **Taille en Ko sous 1 Mo** : les fenêtres « Tester » et « Exporter » affichent par exemple « 342 Ko » au lieu de
-  « 0,3 Mo » (`fileSize`, `src/editor/media-import.ts`).
+- **Taille en Ko sous 1 Mo** : les fenêtres « Tester » et « Exporter » affichent par exemple « 342 Ko » au lieu de
+  « 0,3 Mo » (`fileSize`, `src/editor/media-import.ts`).
 - **Réglages › Publication** : la description de la clé de l'appli ne mentionne plus les tests (elle sert uniquement
   au relais de diffusion S3/FTP).
 - **Vérifié** (relecture du code) : aucun nouveau test ; les 60 tests existants ne couvrent pas ces chemins.
@@ -52,8 +63,8 @@ Chrome, aux adresses air.interface-media.com et sonar.nocode-editions.com ; plus
 
 ## 0.29.2 — 2026-11-24
 
-- **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
-  flow », comme dans le lecteur depuis la 0.26.1 (`themes/sonar/public/logo.svg`, texte du logo dans `theme.json`).
+- **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
+  flow », comme dans le lecteur depuis la 0.26.1 (`themes/sonar/public/logo.svg`, texte du logo dans `theme.json`).
 - **Notes de la 0.28.0** : 3 nouveaux tests (et non 4) ; en ligne, vérifications au vert (eslint, tsc, 50 tests), choix
   de la miniature vérifié à l'écran en AiR à 800 et 390 px.
 
@@ -343,7 +354,7 @@ Retours de Rudy après l'essai sur iPhone (photo, vidéo, page d'accueil du lect
   rendus à la taille de la photo.
 - **Vidéo en 1080p** : côté long de 1920 px, 30 images/s, 10 Mbit/s ; MP4 (H.264) sur iPhone et Chrome récent, sinon
   WebM. Pendant le tournage, l'image de 8th Wall (caméra et objets) ou notre rendu passe à cette définition, et chaque
-  image est recopiée dans la vidéo. Pas de son.
+  image est recopiée dans la vidéo. Pas de son.
 - **8th Wall d'abord** sur tous les téléphones (comme Punchlines) : WebXR ne laisse pas filmer la caméra. WebXR ne sert
   plus que si 8th Wall échoue (sans photo ni vidéo), puis caméra + gyroscope. L'action « Prendre une photo » reste : la
   même photo, déclenchée par un comportement.
@@ -378,7 +389,7 @@ le visiteur, à garder ou à partager.
   objets de la scène, sans les boutons. Un éclair blanc, puis la photo s'affiche avec **Partager** (partage du
   téléphone, quand il le permet), **Enregistrer** et **Fermer**. Rien n'est envoyé ailleurs. Dans l'Aperçu de
   l'éditeur, un message remplace la photo.
-- **Lecteur** (`src/viewer/main.ts`) : suivi du sol 8th Wall (le canevas du moteur est recopié juste après son dessin,
+- **Lecteur** (`src/viewer/main.ts`) : suivi du sol 8th Wall (le canevas du moteur est recopié juste après son dessin,
   rappel `onRender`), caméra + gyroscope, image repère et vue 3D. WebXR ne donne pas l'image de la caméra : la page
   d'un projet qui contient une photo passe par 8th Wall, même sur un Android compatible WebXR ; sur la page de scan
   (World), une scène ouverte en WebXR affiche « Photo impossible dans ce mode : faites une capture d'écran ».

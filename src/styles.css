@@ -1,4 +1,4 @@
-/* AR — thème sombre d'atelier. Pensé ordinateur ET téléphone (bascule sous 860 px). */
+/* AR — thème sombre d'atelier. Pensé ordinateur ET téléphone (bascule sous 860 px). */
 :root {
   --bg: #17181b;
   --panel: #1f2125;
@@ -38,6 +38,10 @@ body,
 }
 body {
   overflow: hidden;
+  /* iOS : position fixed empêche le navigateur de faire défiler la page quand un champ reçoit le focus
+     (clavier mobile qui remontait la barre de menus de l'éditeur). */
+  position: fixed;
+  width: 100%;
   -webkit-font-smoothing: antialiased;
 }
 body.is-resizing-x,
