@@ -1,7 +1,7 @@
 // Petits composants d'interface partagés (champs, interrupteurs, fenêtres de confirmation).
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
@@ -13,17 +13,11 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-/** Champ texte validé à la sortie du champ ou avec Entrée. */
 export function TextInput({ value, onChange, placeholder, maxLength }: { value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number }) {
   const [draft, setDraft] = useState(value);
   const [prev, setPrev] = useState(value);
-  if (prev !== value) {
-    setPrev(value);
-    setDraft(value);
-  }
-  const commit = () => {
-    if (draft !== value) onChange(draft);
-  };
+  if (prev !== value) { setPrev(value); setDraft(value); }
+  const commit = () => { if (draft !== value) onChange(draft); };
   return (
     <input
       className="input"
@@ -40,31 +34,15 @@ export function TextInput({ value, onChange, placeholder, maxLength }: { value: 
   );
 }
 
-/** Nombre avec unité ; la molette et les flèches changent la valeur par pas. */
 export function NumberInput({
-  value,
-  onChange,
-  step = 1,
-  min,
-  max,
-  unit,
-  digits = 2,
+  value, onChange, step = 1, min, max, unit, digits = 2,
 }: {
-  value: number;
-  onChange: (v: number) => void;
-  step?: number;
-  min?: number;
-  max?: number;
-  unit?: string;
-  digits?: number;
+  value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; unit?: string; digits?: number;
 }) {
   const fmt = (v: number) => String(Number(v.toFixed(digits)));
   const [draft, setDraft] = useState(fmt(value));
   const [prev, setPrev] = useState(value);
-  if (prev !== value) {
-    setPrev(value);
-    setDraft(fmt(value));
-  }
+  if (prev !== value) { setPrev(value); setDraft(fmt(value)); }
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const commit = (raw: string) => {
     const v = Number(raw.replace(",", "."));
@@ -111,10 +89,6 @@ export function Vec3Input({ value, onChange, step, unit, digits, labels = ["X", 
   );
 }
 
-/**
- * Logique commune aux déroulants personnalisés : position fixe (évite le découpage par les panneaux scrollables),
- * fermeture au clic extérieur et à Échap.
- */
 function useDropdown() {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -123,10 +97,10 @@ function useDropdown() {
     if (open) { setOpen(false); return; }
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const listH = 280;
+    const listH = 320;
     const spaceBelow = window.innerHeight - r.bottom;
     const top = spaceBelow >= 120 ? r.bottom + 2 : r.top - listH - 2;
-    const left = Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8);
+    const left = Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8);
     setPos({ top, left, width: r.width });
     setOpen(true);
   };
@@ -146,7 +120,6 @@ function useDropdown() {
   return { open, pos, btnRef, toggle, close: () => setOpen(false) };
 }
 
-/** Déroulant avec valeur courante — remplace le \<select\> natif, suit le thème de l'appli. */
 export function Select<T extends string | number>({ value, options, onChange }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
   const { open, pos, btnRef, toggle, close } = useDropdown();
   const current = options.find((o) => o.value === value);
@@ -182,17 +155,15 @@ export function Select<T extends string | number>({ value, options, onChange }: 
 }
 
 /**
- * Bouton déroulant de commandes (ajouter un déclencheur, une action…) : sans valeur courante,
- * déclenche un callback à la sélection. Passe une className pour hériter du style du bouton parent.
+ * Bouton déroulant de commandes (ajouter un déclencheur, une action…).
+ * Les options peuvent être groupées : passez `group` et `groupColor` sur chaque option.
+ * Un séparateur titré apparaît à chaque changement de groupe.
  */
 export function DropdownMenu<T extends string>({
-  label,
-  options,
-  onSelect,
-  className,
+  label, options, onSelect, className,
 }: {
   label: ReactNode;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; icon?: ReactNode; group?: string; groupColor?: string }[];
   onSelect: (v: T) => void;
   className?: string;
 }) {
@@ -210,17 +181,29 @@ export function DropdownMenu<T extends string>({
           style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          {options.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              role="menuitem"
-              className="select__opt"
-              onClick={() => { onSelect(o.value); close(); }}
-            >
-              {o.label}
-            </button>
-          ))}
+          {options.map((o, i) => {
+            const showGroup = o.group !== undefined && (i === 0 || options[i - 1]?.group !== o.group);
+            const grpStyle: CSSProperties | undefined = o.groupColor
+              ? ({ "--grp-color": o.groupColor } as CSSProperties)
+              : undefined;
+            return (
+              <Fragment key={String(o.value)}>
+                {showGroup && o.group ? (
+                  <div className="select__group" style={grpStyle}>{o.group}</div>
+                ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="select__opt"
+                  style={grpStyle}
+                  onClick={() => { onSelect(o.value); close(); }}
+                >
+                  {o.icon ? <span className="select__opt-icon">{o.icon}</span> : null}
+                  {o.label}
+                </button>
+              </Fragment>
+            );
+          })}
         </div>
       ) : null}
     </div>
@@ -251,13 +234,6 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   );
 }
 
-/**
- * Fenêtre modale native (<dialog>) : centrée, fermée par Échap. Une fenêtre peut s'ouvrir par-dessus une autre
- * (Installer un plugin dans Réglages) : React fait remonter l'événement « close » de la fenêtre du dessus jusqu'à
- * celle du dessous, d'où le test sur la cible, pour que chacune ne réagisse qu'à sa propre fermeture. Et l'événement
- * « close » arrive un peu après la fermeture : si la fenêtre a été rouverte entre-temps (aide rouverte aussitôt par la
- * touche ?), cet événement en retard est ignoré.
- */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -270,9 +246,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     <dialog
       ref={ref}
       className={`modal${wide ? " modal--wide" : ""}`}
-      onClose={(e) => {
-        if (e.target === e.currentTarget && !e.currentTarget.open) onClose();
-      }}
+      onClose={(e) => { if (e.target === e.currentTarget && !e.currentTarget.open) onClose(); }}
       onClick={(e) => e.target === ref.current && onClose()}
     >
       <div className="modal__body">
@@ -288,12 +262,8 @@ export function Confirm({ open, title, message, confirmLabel, danger, onConfirm,
     <Modal open={open} onClose={onCancel} title={title}>
       <p className="muted">{message}</p>
       <div className="modal__actions">
-        <button type="button" className="btn btn--ghost" onClick={onCancel}>
-          Annuler
-        </button>
-        <button type="button" className={`btn ${danger ? "btn--danger" : "btn--primary"}`} onClick={onConfirm}>
-          {confirmLabel}
-        </button>
+        <button type="button" className="btn btn--ghost" onClick={onCancel}>Annuler</button>
+        <button type="button" className={`btn ${danger ? "btn--danger" : "btn--primary"}`} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </Modal>
   );
