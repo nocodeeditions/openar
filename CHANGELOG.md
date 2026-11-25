@@ -4,8 +4,8 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 
 ## 0.30.4 — 2026-11-25
 
-- **AiR – favicon et icône corrigés** : le favicon et l'icône de l'appli affichaient l'icône Sonar au lieu de
-  l'icône AiR (le « i » du logo, fourni par Rudy). Corrigé dans `themes/air/public/favicon.svg` et `icon.svg`.
+- **AiR – favicon et icône corrigés** : le favicon et l'icône de l'appli affichaient l'icône Sonar (la vague) au lieu
+  de l'icône AiR (le « i » du logo, fourni par Rudy). Corrigé dans `themes/air/public/favicon.svg` et `icon.svg`.
 - **Non vérifié** : en ligne (à déployer).
 
 ## 0.30.3 — 2026-11-25
@@ -200,7 +200,7 @@ visiteur lit dans le lecteur, comme pour une œuvre exposée. Elles serviront au
   `src/editor/CardForm.tsx`) : titre, **Projet personnel** ou **Projet de groupe** (8 auteurs au plus), le ou les
   auteurs avec leur pseudo Instagram, année (civile, l'année en cours proposée), **promo** MMI1 / MMI2 / MMI3 (template
   AiR seulement), site web (https), description (300 caractères) et crédits (musiques, modèles 3D, images d'autres
-  auteurs). Titre, auteur et année sont obligatoires sur les trois templates, la promo aussi en AiR. Pseudo Instagram
+  auteurs). Titre, auteur et année sont obligatoires sur les trois templates, la promo aussi en AiR. Titre, auteur et année sont obligatoires sur les trois templates, la promo aussi en AiR. Pseudo Instagram
   accepté avec « @ » ou en adresse de profil ; site complété en https://. Le dernier auteur saisi est proposé pour le
   projet suivant.
 - **Accord de publication** : « J'accepte que ces informations soient publiées avec le projet », obligatoire pour
