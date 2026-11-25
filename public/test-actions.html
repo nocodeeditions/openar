@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test 0.30.7 — Actions par catégories</title>
+<style>
+:root{
+  --bg:#17181b;--panel:#1f2125;--panel-2:#26292e;--line:#34373e;
+  --text:#ececef;--muted:#9a9ea8;--accent:#f4f4f6;--on-accent:#17181b;
+  --warn:#ffb547;--ok:#4cc38a;
+  color-scheme:dark;
+  font:13px/-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:13px;
+  color:var(--text);background:var(--bg);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;cursor:pointer}
+body{padding:24px;min-height:100vh}
+
+h1{font-size:16px;font-weight:700;margin-bottom:4px}
+.sub{font-size:11.5px;color:var(--muted);margin-bottom:24px}
+
+/* --- chip --- */
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  height:30px;padding:0 10px;
+  border-radius:999px;border:1px solid var(--line);
+  background:var(--bg);white-space:nowrap;
+  transition:border-color .12s;
+}
+.chip.is-on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.chip__dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--act-color,var(--muted));opacity:.55;flex:none;
+  transition:opacity .12s;
+}
+.chip:hover .chip__dot,.chip.is-on .chip__dot{opacity:1}
+.chip svg{flex:none;color:var(--act-color,var(--muted));opacity:.55;transition:opacity .12s}
+.chip:hover svg,.chip.is-on svg{opacity:1}
+.chip__meta{color:var(--muted);font-size:11px}
+.chip--add{
+  border-style:dashed;border-color:var(--accent);color:var(--accent);
+  background:transparent;padding:0;
+}
+.chip--add button{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:0 12px;height:30px;border:0;
+  background:transparent;color:inherit;
+  border-radius:999px;
+}
+.chip--link{color:var(--muted);display:inline-grid;place-items:center}
+
+/* --- beh card --- */
+.beh{
+  border:1px solid var(--line);border-radius:12px;
+  background:var(--panel-2);padding:10px 12px;
+  max-width:640px;margin-bottom:12px;
+}
+.beh__head{
+  display:flex;align-items:center;gap:8px;
+  font-size:11.5px;color:var(--muted);margin-bottom:10px;
+}
+.beh__head strong{color:var(--text)}
+.beh__actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+/* --- dropdown --- */
+.dd-wrap{position:relative;display:inline-flex}
+.dd-list{
+  position:fixed;z-index:100;
+  min-width:200px;max-height:340px;overflow-y:auto;
+  padding:4px;border-radius:10px;
+  background:var(--panel-2);border:1px solid var(--line);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  display:none;
+}
+.dd-list.is-open{display:block}
+.dd-group{
+  display:flex;align-items:center;gap:7px;
+  padding:7px 8px 3px;
+  font-size:10px;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--muted);
+}
+.dd-group:not(:first-child){border-top:1px solid var(--line);margin-top:2px;padding-top:9px}
+.dd-group::before{
+  content:"";display:block;width:7px;height:7px;border-radius:50%;
+  background:var(--grp-color,var(--muted));flex:none;
+}
+.dd-opt{
+  display:flex;align-items:center;gap:8px;
+  width:100%;padding:7px 10px;
+  border:0;border-radius:7px;background:transparent;
+  text-align:left;white-space:nowrap;color:var(--text);
+  transition:background .1s;
+}
+.dd-opt:hover{background:var(--panel)}
+.dd-opt-icon{flex:none;display:flex;align-items:center;color:var(--grp-color,var(--muted))}
+
+/* --- info box --- */
+.info{margin-top:24px;padding:12px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted);max-width:640px}
+.info strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<h1>Test 0.30.7 — Chips colorés &amp; dropdown groupé</h1>
+<p class="sub">Cliquez sur « + Action » pour voir le dropdown groupé. Cliquez sur un chip pour le sélectionner.</p>
+
+<!-- SVG sprites -->
+<svg style="display:none">
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-rotate-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-maximize-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></symbol>
+  <symbol id="i-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></symbol>
+  <symbol id="i-trending-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></symbol>
+  <symbol id="i-circle-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-navigation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>
+  <symbol id="i-navigation-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 21 12 17 5 21 12 2"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+</svg>
+
+<!-- Comportement de démo -->
+<div class="beh" id="beh">
+  <div class="beh__head">
+    <strong>Cube</strong>
+    <span>Tap</span>
+  </div>
+  <div class="beh__actions" id="actions">
+    <!-- chips injectés par JS -->
+    <div class="dd-wrap chip chip--add">
+      <button onclick="toggleDropdown(event)">
+        <svg width="14" height="14"><use href="#i-plus"/></svg> Action
+      </button>
+      <div class="dd-list" id="dd"></div>
+    </div>
+  </div>
+</div>
+
+<div class="info">
+  <strong>Ce que vérifie cette page</strong><br>
+  Chips : point coloré + icône par catégorie, opacité réduite au repos, pleine au survol/sélection.<br>
+  Dropdown : groupes titrés avec séparateur, point coloré, icône par action. Échap et clic extérieur ferment.<br>
+  Position fixe : le dropdown s'ouvre au-dessus si manque de place en bas.
+</div>
+
+<script>
+const CATS = [
+  { label:"Mouvement", color:"#6ba6ff", actions:[
+    {k:"Move",    l:"Déplacer",         icon:"i-arrow-right",  dur:"1.0 s"},
+    {k:"Rotate",  l:"Faire tourner",     icon:"i-rotate-cw",   dur:"1.0 s"},
+    {k:"Scale",   l:"Changer d'échelle", icon:"i-maximize-2",  dur:"1.0 s"},
+    {k:"Spin",    l:"Tourner en continu",icon:"i-refresh-cw",  dur:"2.0 s · ∞"},
+    {k:"Bounce",  l:"Rebondir",          icon:"i-trending-up", dur:"1.0 s"},
+    {k:"Orbit",   l:"Orbiter",           icon:"i-circle-dot",  dur:"3.0 s · ∞"},
+    {k:"MoveTo",  l:"Aller vers",        icon:"i-navigation",  dur:"1.0 s"},
+    {k:"Follow",  l:"Suivre",            icon:"i-navigation-2",dur:"—"},
+    {k:"Aim",     l:"Orienter vers",     icon:"i-crosshair",   dur:"—"},
+  ]},
+  { label:"Visibilité", color:"#ffd166", actions:[
+    {k:"Show",    l:"Afficher",          icon:"i-eye",         dur:"0.3 s"},
+    {k:"Hide",    l:"Masquer",           icon:"i-eye-off",     dur:"0.3 s"},
+  ]},
+  { label:"Son & Animation", color:"#4cc38a", actions:[
+    {k:"PlayAudio",    l:"Son",          icon:"i-volume-2",    dur:"—"},
+    {k:"PlayAnimation",l:"Animation",    icon:"i-play",        dur:"—"},
+  ]},
+  { label:"Navigation", color:"#d08fff", actions:[
+    {k:"OpenUrl",    l:"Ouvrir une URL", icon:"i-external-link",dur:"—"},
+    {k:"ChangeScene",l:"Changer de scène",icon:"i-layers",    dur:"—"},
+  ]},
+  { label:"Tempo", color:"#9a9ea8", actions:[
+    {k:"Wait",    l:"Attendre",          icon:"i-clock",       dur:"1.0 s"},
+  ]},
+];
+
+const svg = (id,size=12) => `<svg width="${size}" height="${size}"><use href="#${id}"/></svg>`;
+
+// Build dropdown
+const dd = document.getElementById('dd');
+CATS.forEach(cat => {
+  const h = document.createElement('div');
+  h.className = 'dd-group';
+  h.style.setProperty('--grp-color', cat.color);
+  h.textContent = cat.label;
+  dd.appendChild(h);
+  cat.actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'dd-opt';
+    b.style.setProperty('--grp-color', cat.color);
+    b.innerHTML = `<span class="dd-opt-icon">${svg(a.icon)}</span>${a.l}`;
+    b.addEventListener('click', () => { addChip(a, cat.color); closeDropdown(); });
+    dd.appendChild(b);
+  });
+});
+
+// Pre-populate 3 chips
+const DEMO = [
+  CATS[0].actions[0], // Déplacer
+  CATS[2].actions[0], // Son
+  CATS[1].actions[1], // Masquer
+];
+const DEMO_COLORS = ['#6ba6ff','#4cc38a','#ffd166'];
+DEMO.forEach((a,i) => addChip(a, DEMO_COLORS[i]));
+
+let selected = null;
+
+function addChip(action, color) {
+  const actionsEl = document.getElementById('actions');
+  const addBtn = actionsEl.querySelector('.chip--add');
+
+  if (actionsEl.querySelectorAll('.chip:not(.chip--add)').length > 0) {
+    const sep = document.createElement('span');
+    sep.className = 'chip--link';
+    sep.innerHTML = svg('i-chevron-right', 14);
+    actionsEl.insertBefore(sep, addBtn);
+  }
+
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.style.setProperty('--act-color', color);
+  chip.dataset.kind = action.k;
+  const dur = (action.dur && action.dur !== '—') ? `<span class="chip__meta">${action.dur}</span>` : '';
+  chip.innerHTML = `<span class="chip__dot"></span>${svg(action.icon)}${action.l}${dur}`;
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('is-on'));
+    chip.classList.add('is-on');
+    selected = action.k;
+  });
+  actionsEl.insertBefore(chip, addBtn);
+}
+
+function toggleDropdown(e) {
+  e.stopPropagation();
+  const list = document.getElementById('dd');
+  if (list.classList.contains('is-open')) { closeDropdown(); return; }
+  const btn = e.currentTarget;
+  const r = btn.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - r.bottom;
+  const listH = Math.min(340, list.scrollHeight + 8);
+  const top = spaceBelow >= 120 ? r.bottom + 2 : r.top - listH - 2;
+  const left = Math.min(r.left, window.innerWidth - 210);
+  list.style.top = top + 'px';
+  list.style.left = left + 'px';
+  list.classList.add('is-open');
+}
+
+function closeDropdown() {
+  document.getElementById('dd').classList.remove('is-open');
+}
+
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.dd-wrap')) closeDropdown();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDropdown();
+});
+</script>
+</body>
+</html>
