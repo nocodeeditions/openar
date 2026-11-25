@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.5 — 2026-11-25
+
+- **AiR – favicon recadré** : le `viewBox` de `favicon.svg` et `icon.svg` était calé sur le canevas entier
+  (`0 0 566.93 566.93`) alors que le dessin du « i » n'occupe qu'une petite zone. À 16–32 px (taille favicon), l'icône
+  était minuscule, presque invisible. Le `viewBox` est maintenant recadré serré autour du dessin (`236 229 100 100`).
+- **Non vérifié** : en ligne (à déployer) ; cache navigateur à vider si l'ancien favicon persiste (voir ci-dessous).
+
 ## 0.30.4 — 2026-11-25
 
 - **AiR – favicon et icône corrigés** : le favicon et l'icône de l'appli affichaient l'icône Sonar (la vague) au lieu
