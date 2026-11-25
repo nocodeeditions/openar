@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.4 — 2026-11-25
+
+- **AiR – favicon et icône corrigés** : le favicon et l'icône de l'appli affichaient l'icône Sonar au lieu de
+  l'icône AiR (le « i » du logo, fourni par Rudy). Corrigé dans `themes/air/public/favicon.svg` et `icon.svg`.
+- **Non vérifié** : en ligne (à déployer).
+
 ## 0.30.3 — 2026-11-25
 
 - **Dashboard** : les cartes de projets affichent maintenant le template d'origine (Sonar, AiR, Okto.it…), stocké
@@ -17,10 +23,10 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 
 **Finitions.**
 
-- **Clé de test retirée** de la fenêtre « Tester » : plus besoin de la saisir. Le serveur se protège par la taille de
+- **Clé de test retirée** de la fenêtre « Tester » : plus besoin de la saisir. Le serveur se protège par la taille de
   l'envoi (`MAX_UPLOAD`) et le nombre de tests actifs (`MAX_TESTS = 100`).
-- **Taille en Ko sous 1 Mo** : les fenêtres « Tester » et « Exporter » affichent par exemple « 342 Ko » au lieu de
-  « 0,3 Mo » (`fileSize`, `src/editor/media-import.ts`).
+- **Taille en Ko sous 1 Mo** : les fenêtres « Tester » et « Exporter » affichent par exemple « 342 Ko » au lieu de
+  « 0,3 Mo » (`fileSize`, `src/editor/media-import.ts`).
 - **Réglages › Publication** : la description de la clé de l'appli ne mentionne plus les tests (elle sert uniquement
   au relais de diffusion S3/FTP).
 - **Vérifié** (relecture du code) : aucun nouveau test ; les 60 tests existants ne couvrent pas ces chemins.
@@ -63,8 +69,8 @@ Chrome, aux adresses air.interface-media.com et sonar.nocode-editions.com ; plus
 
 ## 0.29.2 — 2026-11-24
 
-- **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
-  flow », comme dans le lecteur depuis la 0.26.1 (`themes/sonar/public/logo.svg`, texte du logo dans `theme.json`).
+- **Logo Sonar de l'éditeur** (demande de Rudy) : le mot « SONAR » seul en haut de l'accueil, sans « no code • just
+  flow », comme dans le lecteur depuis la 0.26.1 (`themes/sonar/public/logo.svg`, texte du logo dans `theme.json`).
 - **Notes de la 0.28.0** : 3 nouveaux tests (et non 4) ; en ligne, vérifications au vert (eslint, tsc, 50 tests), choix
   de la miniature vérifié à l'écran en AiR à 800 et 390 px.
 
@@ -203,7 +209,7 @@ visiteur lit dans le lecteur, comme pour une œuvre exposée. Elles serviront au
   projet jamais publié, ouvre aussi les infos s'il en manque.
 - **Lecteur** : bouton **i** en haut à droite de la page d'accueil et dans la barre du haut pendant l'expérience
   (44 px) ; il ouvre le cartel (titre, auteurs et Instagram, année, promo, site, description, crédits). Fermer, Échap
-  ou toucher le fond le referment. Aux couleurs de Sonar et AiR (noir, angles droits, titre sur fond blanc). Liste
+  ou toucher le fond le referment. Aux couleurs de Sonar et AiR (noir, angles droits, titre sur fond noir). Liste
   « World » : auteurs, année et promo sous le nom de chaque projet.
 - **Fichiers** : cartel dans le fichier `.ar` (`card`, `src/core/card.ts`) et dans `scene.json` ; dans `catalog.json`,
   un cartel public, sans description, crédits ni accord, pour l'annuaire. L'auteur affiché sur l'accueil suit la liste
@@ -354,7 +360,7 @@ Retours de Rudy après l'essai sur iPhone (photo, vidéo, page d'accueil du lect
   rendus à la taille de la photo.
 - **Vidéo en 1080p** : côté long de 1920 px, 30 images/s, 10 Mbit/s ; MP4 (H.264) sur iPhone et Chrome récent, sinon
   WebM. Pendant le tournage, l'image de 8th Wall (caméra et objets) ou notre rendu passe à cette définition, et chaque
-  image est recopiée dans la vidéo. Pas de son.
+  image est recopiée dans la vidéo. Pas de son.
 - **8th Wall d'abord** sur tous les téléphones (comme Punchlines) : WebXR ne laisse pas filmer la caméra. WebXR ne sert
   plus que si 8th Wall échoue (sans photo ni vidéo), puis caméra + gyroscope. L'action « Prendre une photo » reste : la
   même photo, déclenchée par un comportement.
@@ -389,7 +395,7 @@ le visiteur, à garder ou à partager.
   objets de la scène, sans les boutons. Un éclair blanc, puis la photo s'affiche avec **Partager** (partage du
   téléphone, quand il le permet), **Enregistrer** et **Fermer**. Rien n'est envoyé ailleurs. Dans l'Aperçu de
   l'éditeur, un message remplace la photo.
-- **Lecteur** (`src/viewer/main.ts`) : suivi du sol 8th Wall (le canevas du moteur est recopié juste après son dessin,
+- **Lecteur** (`src/viewer/main.ts`) : suivi du sol 8th Wall (le canevas du moteur est recopié juste après son dessin,
   rappel `onRender`), caméra + gyroscope, image repère et vue 3D. WebXR ne donne pas l'image de la caméra : la page
   d'un projet qui contient une photo passe par 8th Wall, même sur un Android compatible WebXR ; sur la page de scan
   (World), une scène ouverte en WebXR affiche « Photo impossible dans ce mode : faites une capture d'écran ».
@@ -397,59 +403,3 @@ le visiteur, à garder ou à partager.
   appui, la suite continue).
 - **Vérifié** (en ligne, 0.21.0) : vérifications au vert (eslint, tsc, 37 tests) ; tuile « Phrases », mur de 4 tours,
   montée et défilement en Aperçu, Propriétés du mur à 440 et 1440 px sans débordement.
-
-## 0.21.0 — 2026-11-22
-
-**Mur de phrases** (demande de Rudy, première étape pour faire entrer l'AR de Punchlines dans l'éditeur) : un nouvel
-objet qui affiche des phrases en bandes de texte qui défilent, disposées automatiquement en tours, et qui peut les lire
-en direct dans une source de données.
-
-- **Objet « Phrases »** (panneau Contenu, formes de départ ; `{ Wall: … }` dans le fichier `.ar`, `src/core/model.ts`) :
-  chaque phrase est une bande collée sur les quatre faces d'un prisme ; les bandes s'empilent depuis le sol, réparties
-  une à une sur les tours (quatre tours en carré par défaut, comme Punchlines). Couleurs alternées : la couleur de
-  l'objet avec le texte en noir, puis l'inverse ; sens du défilement alterné aussi. Ombre douce au pied de chaque tour.
-  En Aperçu et chez le visiteur, les bandes montent du sol à l'ouverture de la scène, puis défilent
-  (`src/core/wall.ts`, partagé par l'éditeur et le lecteur).
-- **Capitales en couleurs inversées** : les mots en CAPITALES du texte d'origine s'affichent dans un rectangle plein,
-  couleurs inversées, comme dans Punchlines.
-- **Source de données** : adresse d'une liste JSON (textes, ou objets dont on prend un champ, par exemple
-  `inputText`), relue en direct à chaque événement d'un flux SSE (noms d'événements au choix, par exemple
-  `new-punchline`) ou à intervalle régulier. Sans source, ou tant qu'elle ne répond pas : les phrases saisies dans les
-  Propriétés (une par ligne). Une adresse en `/chemin` vise le site qui publie l'expérience.
-- **Polices** : import de fichiers .otf, .ttf, .woff et .woff2 (nouveau type de fichier « police », jamais ajouté à la
-  scène) ; choisie dans les réglages du mur, publiée avec l'expérience. Retirer la police rend au mur celle de l'appli.
-- **Propriétés du mur** : disposition (Tours ; le globe et l'arbre viendront ici), phrases, source et mises à jour en
-  direct, police, capitales inversées, défilement (cm/s), nombre de tours, écart, largeur, nombre maximal de phrases.
-  Calques : « mur de phrases ». L'assistant IA voit les murs dans le projet.
-- **Aide** : page « Ajouter du contenu », nouvelle section « Le mur de phrases » et ligne Police dans le tableau des
-  formats. 4 nouveaux tests (lecture de la source, capitales, disposition des tours, relecture du fichier).
-- **Non fait** : globe, arbre et choix de la scène par le visiteur (plus tard) ; action « Prendre une photo » et
-  publication dans Punchlines (étapes suivantes).
-- **Vérifié** (en ligne, 0.20.0) : vérifications au vert (eslint, tsc, 33 tests) ; panneau Assistant avec un faux
-  serveur (cube et comportement créés, Annuler les défait) ; bouton masqué sur téléphone.
-
-## 0.20.0 — 2026-11-22
-
-**Assistant IA** dans l'éditeur (demande de Rudy) : une conversation avec Claude, l'IA d'Anthropic, qui agit sur le
-projet ouvert.
-
-- **Panneau Assistant** (`src/assistant/AssistantPanel.tsx`) : bouton ✨ dans la barre du haut, panneau à droite des
-  Propriétés (ordinateur seulement, masqué sous 860 px). Exemples de demandes, Envoyer (Entrée), Arrêter, Nouvelle
-  conversation, lien vers l'aide. Chaque modification faite par l'IA s'affiche avec un ✓.
-- **Clé API de l'utilisateur** (`src/assistant/settings.ts`) : Anthropic ne permet pas à une appli tierce de se
-  connecter avec un abonnement Claude ; l'utilisateur colle sa clé API (console d'Anthropic) et choisit le modèle :
-  Claude Opus 5.5 (par défaut), Sonnet 5.5 ou Haiku 5.5. La clé reste dans ce navigateur ; « Oublier la clé » l'efface.
-- **Appel de l'API** (`src/assistant/claude.ts`) : directement depuis le navigateur, sans passer par le serveur de
-  l'appli, sans nouvelle dépendance (le SDK d'Anthropic aurait demandé de refaire `package-lock.json`). Invite et
-  outils mis en cache par l'API, effort « medium », repli automatique sur un autre modèle en cas de refus (Opus et
-  Sonnet). Erreurs expliquées en français (clé refusée, trop de demandes, service surchargé) ; un tour qui échoue ne
-  laisse rien de cassé dans la conversation.
-- **Outils de l'IA** (`src/assistant/tools.ts`) : lire le projet ; ajouter, modifier, supprimer des objets (formes,
-  textes, fichiers importés), des scènes (ancrage, image repère, lieu GPS) et des comportements (déclencheur et
-  16 actions) ; afficher une scène. Tout passe par l'historique : **Annuler** défait ce que l'IA a fait. Chaque entrée
-  est vérifiée ; une entrée invalide est refusée avec une explication, sans rien modifier. L'IA ne crée pas de
-  fichiers et ne publie pas. 6 nouveaux tests (outils, conversation avec un faux serveur).
-- **Aide** : nouvelle page « Assistant IA » (clé, modèles, ce qu'il sait faire, données envoyées) ; la page Démarrer le
-  mentionne. Info-bulle du bouton Exporter mise à jour (copie du projet, plus de « dossier WebAR »).
-- **Vérifié** (en ligne, 0.19.1) : vérifications au vert (eslint, tsc, 27 tests), accueil sans débordement.
-  **Non vérifié** : une vraie demande à Claude (il faut la clé de Rudy).
