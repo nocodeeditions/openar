@@ -2,31 +2,28 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.8 — 2026-11-26
+
+- **Catégorie « Lecture »** : renommage de « Son & Animation » en « Lecture » dans le dropdown « + Action »
+  (son et animation de modèle relèvent tous deux de la lecture d'un contenu, terme plus court et plus précis).
+- **Non vérifié** : en ligne (à déployer).
+
 ## 0.30.7 — 2026-11-25
 
-- **Actions groupées** : le menu « + Action » liste les 16 actions en 5 catégories (« Mouvement », « Visibilité »,
-  « Son & Animation », « Navigation », « Tempo ») chacune avec un point coloré et un titre. Chaque action a une icône
-  de sa couleur de catégorie. Le composant `DropdownMenu` accepte maintenant `icon`, `group` et `groupColor` sur
-  chaque option ; rétrocompatible (ces champs sont optionnels).
-- **Chips d'action colorés** : chaque pastille d'action affiche un point coloré et une icône discrète (opacité
-  réduite au repos, pleine au survol et quand sélectionné). D'un coup d'œil on distingue mouvement (bleu),
-  visibilité (jaune), son/animation (vert), navigation (violet), tempo (gris).
-- **Page de test externe** : `/test-actions.html` — démo interactive autonome (HTML/JS, sans React) pour valider
-  les chips et le dropdown groupé avant et après déploiement.
+- **Actions groupées** : le menu « + Action » liste les 16 actions en 5 catégories avec point coloré et titre.
+  `DropdownMenu` accepte `icon`, `group`, `groupColor` sur chaque option (rétrocompatible).
+- **Chips d'action colorés** : point + icône par catégorie ; discrets au repos, pleins au survol/sélection.
+- **Page de test** : `/test-actions.html` — démo interactive autonome.
 - **Non vérifié** : en ligne (à déployer).
 
 ## 0.30.6 — 2026-11-25
 
-- **Sélecteurs personnalisés** : les `<select>` natifs du système d'exploitation sont remplacés par un composant
-  intégré au thème de l'appli (`Select` dans `src/editor/ui.tsx`). Le déroulant s'ouvre en `position: fixed` (évite
-  le découpage par les panneaux scrollables), se ferme au clic extérieur et à Échap. Option sélectionnée en accent.
-- **Boutons déroulants de commande** (`DropdownMenu`) : « + Déclencheur » et « + Action ». Plus de `<select>` caché.
+- **Sélecteurs personnalisés** (`Select`, `DropdownMenu`) : remplacent les `<select>` natifs.
 - **Non vérifié** : en ligne (à déployer).
 
 ## 0.30.5 — 2026-11-25
 
-- **AiR – favicon recadré** : `viewBox` corrigé (`236 229 100 100`) — icône visible à 16–32 px.
-- **Non vérifié** : cache navigateur à vider si l'ancien favicon persiste (voir SUIVI.md).
+- **AiR – favicon recadré** : `viewBox` corrigé (`236 229 100 100`).
 
 ## 0.30.4 — 2026-11-25
 
@@ -34,14 +31,12 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 
 ## 0.30.3 — 2026-11-25
 
-- **Dashboard** : template d'origine affiché sur les cartes de projets.
-- **Éditeur mobile – scroll iOS corrigé** : `body { position: fixed }` + `interactive-widget=resizes-content`.
-- **Vérifié** (en local, TypeScript et eslint). **Non vérifié** : scroll iOS sur un vrai iPhone.
+- **Dashboard** : template d'origine affiché. **Mobile** : scroll iOS corrigé.
 
 ## 0.30.2 — 2026-11-24
 
-- **Clé de test retirée** ; **taille en Ko sous 1 Mo** ; **Réglages › Publication** mis à jour.
+- Clé de test retirée ; taille en Ko ; Réglages mis à jour.
 
 ## 0.30.1 — 2026-11-24
 
-- **`SUIVI.md`** : documentation de reprise pour VSCode/Claude.
+- `SUIVI.md` : documentation de reprise.

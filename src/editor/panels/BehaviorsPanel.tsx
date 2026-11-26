@@ -37,7 +37,7 @@ const CAT_COLOR: Record<ActionCat, string> = {
 };
 
 const CAT_LABEL: Record<ActionCat, string> = {
-  move: "Mouvement", vis: "Visibilité", media: "Son & Animation", nav: "Navigation", wait: "Tempo",
+  move: "Mouvement", vis: "Visibilité", media: "Lecture", nav: "Navigation", wait: "Tempo",
 };
 
 const CAT_ORDER: readonly ActionCat[] = ["move", "vis", "media", "nav", "wait"];
