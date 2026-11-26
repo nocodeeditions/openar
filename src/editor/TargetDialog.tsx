@@ -142,10 +142,10 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
           />
           {t.kind === "s3" ? (
             <div className="target-grid">
-              <Text label="Adresse S3" hint="Garage : l'adresse de l'API S3, par exemple https://s3.garage.exemple.fr" value={t.s3.endpoint} placeholder="https://" onChange={(endpoint) => s3({ endpoint: endpoint.trim() })} />
-              <Text label="Région" hint="Celle du bucket : « garage » pour Garage, par exemple eu-west-3 chez AWS. Vide : « garage »." value={t.s3.region} onChange={(region) => s3({ region: region.trim() })} />
+              <Text label="Adresse S3" hint="URL de l'API S3, par exemple https://s3.amazonaws.com ou https://minio.monserveur.com" value={t.s3.endpoint} placeholder="https://" onChange={(endpoint) => s3({ endpoint: endpoint.trim() })} />
+              <Text label="Région" hint="La région du bucket, par exemple eu-west-3 (AWS) ou us-east-1 (MinIO)." value={t.s3.region} onChange={(region) => s3({ region: region.trim() })} />
               <Text label="Bucket" value={t.s3.bucket} onChange={(bucket) => s3({ bucket: bucket.trim() })} />
-              <Text label="Dossier dans le bucket" hint="Facultatif, par exemple ar" value={t.s3.prefix} onChange={(prefix) => s3({ prefix: prefix.trim() })} />
+              <Text label="Dossier dans le bucket" hint="Facultatif. Si renseigné, l'adresse publique doit inclure ce dossier." value={t.s3.prefix} onChange={(prefix) => s3({ prefix: prefix.trim() })} />
               <Text label="Identifiant de clé (Access key ID)" value={t.s3.accessKey} onChange={(accessKey) => s3({ accessKey: accessKey.trim() })} />
               <Text label="Clé secrète" type="password" value={t.s3.secretKey} onChange={(secretKey) => s3({ secretKey: secretKey.trim() })} />
             </div>
@@ -165,7 +165,7 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
           )}
           <Text
             label="Adresse publique"
-            hint={t.kind === "s3" ? "Le site web du bucket (ou du dossier), en https : c'est l'adresse de la page de scan. Garage : bucket ouvert en site web." : "L'adresse web de ce dossier, en https : c'est l'adresse de la page de scan."}
+            hint={t.kind === "s3" ? "L'adresse https:// publique du bucket ou du dossier (avec / final) : c'est l'adresse de la page de scan." : "L'adresse web de ce dossier, en https : c'est l'adresse de la page de scan."}
             value={t.publicUrl}
             placeholder="https://"
             onChange={(publicUrl) => setT({ ...t, publicUrl: publicUrl.trim() })}

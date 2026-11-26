@@ -2,10 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.9 — 2026-11-26
+
+- **Réglages S3** : libellés et infobulles génériques (MinIO, AWS) ; suppression des références à « Garage » ; hint « Dossier » précise que l'adresse publique doit inclure ce dossier.
+- **Non vérifié** : en ligne (à déployer).
+
 ## 0.30.8 — 2026-11-26
 
-- **Catégorie « Lecture »** : renommage de « Son & Animation » en « Lecture » dans le dropdown « + Action »
-  (son et animation de modèle relèvent tous deux de la lecture d'un contenu, terme plus court et plus précis).
+- **Catégorie « Lecture »** : renommage de « Son & Animation » en « Lecture » dans le dropdown « + Action ».
 - **Non vérifié** : en ligne (à déployer).
 
 ## 0.30.7 — 2026-11-25
