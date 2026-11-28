@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.17 — 2026-11-28
+
+- **Lecteur – retour en arrière sur la photo à pleine taille (régression de 0.30.16)** : sur iPhone, demander au capteur sa taille maximale (4032 × 3024) reconfigure la caméra et coupe le flux de 8th Wall (« InvalidStateError : Track has ended ») : photo noire avec les objets seuls, caméra de l'expérience arrêtée. La photo du capteur est de nouveau prise sans réglage, comme dans Punchlines (taille du flux de 8th Wall, 768 × 1024 sur iPhone).
+- **Essai réservé au diagnostic (`?debug&photohd`)** : la même demande de taille maximale, faite sur une copie de la piste vidéo (`track.clone()`), arrêtée juste après. Le panneau affiche l'état de la piste de 8th Wall après la photo. Les visiteurs ne sont pas concernés.
+- **Non vérifié** : sur iPhone (à déployer).
+
 ## 0.30.16 — 2026-11-28
 
 - **Lecteur – photo du capteur à pleine taille (iPhone)** : le diagnostic (`?debug`) a montré que Safari prenait bien la photo du capteur, mais à la taille du flux de 8th Wall (768 × 1024). La photo est maintenant demandée à la plus grande taille que le capteur permet (`getPhotoCapabilities()`, puis `takePhoto({ imageWidth, imageHeight })`) ; refusée : photo sans réglage, comme avant.

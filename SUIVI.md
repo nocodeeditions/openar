@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 28 novembre 2026, version 0.30.16.
+Dernière mise à jour : 28 novembre 2026, version 0.30.17.
 
 ## Ce qu'est l'appli
 
@@ -42,6 +42,9 @@ Dernière mise à jour : 28 novembre 2026, version 0.30.16.
   `takePhoto()` rend la taille du flux de 8th Wall (768 × 1024) si on ne demande pas la taille maximale
   (`getPhotoCapabilities`) ; pas de `focusMode` ni d'`exposureCompensation` dans Safari : mise au point et exposition
   impossibles sur iPhone (Android seulement).
+- 0.30.17 : **ne pas demander la taille maximale à `takePhoto()` sur la piste de 8th Wall** : sur iPhone, ça coupe
+  la caméra (« Track has ended »). Retour à `takePhoto()` sans réglage. Essai sur une copie de la piste avec
+  `?debug&photohd` : résultat à lire sur iPhone pour décider de la suite.
 
 ## En attente
 
