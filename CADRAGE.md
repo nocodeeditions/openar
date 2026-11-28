@@ -5,7 +5,7 @@ Créer des expériences de réalité augmentée sans coder, puis les publier sur
 lien ou un QR code sur leur téléphone, sans application à installer.
 
 ## Pour qui
-Rudy (No Code éditions) en premier, puis les créateurs de l'espace NoCode. L'éditeur s'utilise sur ordinateur
+Rudy (No code éditions) en premier, puis les créateurs de l'espace NoCode. L'éditeur s'utilise sur ordinateur
 (Chrome ou Edge conseillés), la page publiée sur téléphone.
 
 ## Ce que fait l'appli

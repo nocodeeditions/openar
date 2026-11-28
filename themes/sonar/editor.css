@@ -1,4 +1,4 @@
-/* Thème Sonar (No Code éditions), repris par AiR (themes/air, « extends »). Le noir et blanc de Punchlines, inversé
+/* Thème Sonar (No code éditions), repris par AiR (themes/air, « extends »). Le noir et blanc de Punchlines, inversé
    (fond noir, mieux pour la vue 3D), angles droits, boutons en capitales espacées, Jost pour tout le texte (fonts.css,
    construit d'après theme.json) ; Nofutura seulement dans le logo de Sonar (public/logo.svg).
    Tout est sous :root[data-theme~="sonar"] : sans effet sur les autres thèmes. */

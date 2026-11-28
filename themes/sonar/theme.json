@@ -1,6 +1,6 @@
 {
   "label": "Sonar",
-  "description": "No Code éditions : noir et blanc, angles droits, police Jost.",
+  "description": "No code éditions",
   "order": 10,
   "host": "^sonar\\.",
   "hostOnly": false,
@@ -9,7 +9,7 @@
   "themeColor": "#000000",
   "files": true,
   "logo": { "file": "logo.svg", "alt": "Sonar" },
-  "footer": { "href": "https://nocode-editions.com", "logo": "nocode.svg", "alt": "No Code", "text": "Studio d'édition et de création numérique" },
+  "footer": { "href": "https://nocode-editions.com", "logo": "nocode.svg", "alt": "No code", "text": "Studio d'édition et de création numérique" },
   "fonts": [
     {
       "family": "Jost",

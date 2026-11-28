@@ -182,9 +182,6 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     try {
       const r = await fn();
       if (!r) return;
-      // Le projet garde le template de l'éditeur qui l'a créé (ou, pour un ancien projet, qui l'ouvre le premier) :
-      // ses pages publiées et ses liens de test seront à ces couleurs.
-      r.project.template ??= THEME.id;
       onOpen(r.store, r.project);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -251,7 +248,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         await setPublished(target, entry.id, !entry.published);
       } else {
         setBusy(`Ouverture de « ${r.name} »…`);
-        const { store, project } = await openRecent(r);
+        const { store, project } = await openRecent(r, THEME.id);
         // Pas de publication sans le cartel complet et l'accord des auteurs.
         const missing = cardProblems(project.name, project.card, { promo: projectTheme(project).card.promo, publish: true });
         if (missing.length) {
@@ -330,7 +327,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <span>Dans un dossier de votre ordinateur</span>
         </button>
         {canUseFolders ? (
-          <button type="button" className="card-btn" onClick={() => void attempt(openFolder)}>
+          <button type="button" className="card-btn" onClick={() => void attempt(() => openFolder(THEME.id))}>
             <FolderOpen size={28} />
             <strong>Ouvrir un dossier</strong>
             <span>Un projet AR existant</span>
@@ -366,7 +363,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           const entry = entryOf(r);
           return (
             <li key={r.key} className="list__row">
-              <button type="button" className="list__main" onClick={() => void attempt(() => openRecent(r))}>
+              <button type="button" className="list__main" onClick={() => void attempt(() => openRecent(r, THEME.id))}>
                 {thumb ? (
                   <img className="home-thumb" src={thumb} alt="" />
                 ) : (
@@ -433,7 +430,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
               rememberAuthor(draft.authors[0]);
               const d = draft;
               void attempt(async () => {
-                const r = await createInFolder(d.name.trim(), draftToCard(d));
+                const r = await createInFolder(d.name.trim(), draftToCard(d), THEME.id);
                 const cover = r ? await coverToSave(d, NEW_COVER, null) : null;
                 if (r && cover) await r.store.writeCover(cover);
                 return r;

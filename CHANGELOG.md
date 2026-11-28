@@ -2,6 +2,28 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.13 — 2026-11-28
+
+- **Aide « Publier »** : champ **Clé de l'appli** des réglages et passage des identifiants par le serveur de l'appli ; l'interrupteur « Publié » de l'accueil publie aussi un projet jamais publié ; alerte « scène ancrée sur une image sans suivi préparé » au libellé exact.
+- **Descriptions des templates** : Sonar « No code éditions » (minuscule à « code » partout : logo, liens, docs), AiR « Pour la communauté MMI. ».
+- **Non vérifié** : en ligne (à déployer).
+
+## 0.30.12 — 2026-11-28
+
+- **Réglages > Publication** : l'onglet FTP passe avant Bucket S3 (et dans l'aide « Publier »).
+- **FTP par défaut** : sélectionné à la première visite. Ensuite, le type choisi s'affiche s'il a des réglages remplis ; sinon celui qui en a.
+- **Non vérifié** : en ligne (à déployer).
+
+## 0.30.11 — 2026-11-28
+
+- **Template du projet dès sa création** : enregistré dans le fichier `.ar` et dans la liste de l'accueil au moment où le projet est créé (« Template : … » visible tout de suite). Avant, il n'était attribué qu'après l'enregistrement dans la liste, et n'apparaissait qu'après une sauvegarde et une réouverture. Un ancien projet sans template prend celui de l'éditeur dès son ouverture.
+- **Non vérifié** : en ligne (à déployer).
+
+## 0.30.10 — 2026-11-28
+
+- **AiR – icône de la barre de l'éditeur** : l'icône AiR remplace celle de Sonar à côté du nom du projet. La règle `.brand` de Sonar, chargée après celle d'AiR (ordre alphabétique des `editor.css`), l'écrasait ; sélecteur d'AiR renforcé et taille ajustée à son icône recadrée.
+- **Non vérifié** : en ligne (à déployer).
+
 ## 0.30.9 — 2026-11-26
 
 - **Réglages S3** : libellés et infobulles génériques (MinIO, AWS) ; suppression des références à « Garage » ; hint « Dossier » précise que l'adresse publique doit inclure ce dossier.

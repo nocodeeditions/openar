@@ -40,7 +40,7 @@ const STORE = "ar:target";
 const OLD_KEY = "ar:test-key";
 
 export const DEFAULT_TARGET: TargetSettings = {
-  kind: "s3",
+  kind: "ftp",
   s3: { endpoint: "", region: "", bucket: "", accessKey: "", secretKey: "", prefix: "" },
   ftp: { host: "", port: 21, user: "", password: "", secure: true, dir: "" },
   publicUrl: "",
@@ -66,9 +66,13 @@ export function loadTarget(): TargetSettings {
   const s3 = obj(Reflect.get(o, "s3"));
   const ftp = obj(Reflect.get(o, "ftp"));
   const port: unknown = Reflect.get(ftp, "port");
+  // Type affiché : celui choisi s'il a des réglages remplis, sinon celui qui en a, sinon FTP (première visite).
+  // « server » (bucket réglé sur le serveur, 0.9.1) n'existe plus : il compte comme S3.
+  const filled = { s3: s(s3, "endpoint") !== "" || s(s3, "bucket") !== "", ftp: s(ftp, "host") !== "" };
+  const saved = s(o, "kind") === "ftp" ? "ftp" : s(o, "kind") === "" ? "" : "s3";
+  const kind: TargetSettings["kind"] = saved !== "" && filled[saved] ? saved : filled.ftp ? "ftp" : filled.s3 ? "s3" : "ftp";
   return {
-    // « server » (bucket réglé sur le serveur, 0.9.1) n'existe plus : on revient au S3 réglé ici.
-    kind: s(o, "kind") === "ftp" ? "ftp" : "s3",
+    kind,
     // « garage » était écrit d'office avant la 0.25 : vide revient au même (le serveur prend alors « garage »).
     s3: { endpoint: s(s3, "endpoint"), region: s(s3, "region") === "garage" ? "" : s(s3, "region"), bucket: s(s3, "bucket"), accessKey: s(s3, "accessKey"), secretKey: s(s3, "secretKey"), prefix: s(s3, "prefix") },
     ftp: { host: s(ftp, "host"), port: typeof port === "number" ? port : 21, user: s(ftp, "user"), password: s(ftp, "password"), secure: Reflect.get(ftp, "secure") !== false, dir: s(ftp, "dir") },

@@ -244,7 +244,7 @@ l'ordinateur, comme en 0.11.
 ## 0.12.0 — 2026-11-20
 
 Templates (demande de Rudy) : un seul éditeur et un seul lecteur, plusieurs habillages. Le standard reste « AR » ;
-premier template : **Sonar**, aux couleurs de No Code éditions (sonar.nocode-editions.com).
+premier template : **Sonar**, aux couleurs de No code éditions (sonar.nocode-editions.com).
 
 - **Choix du template** (`src/theme.ts`) : une adresse qui commence par `sonar.` donne Sonar. Sur une autre adresse,
   `?template=sonar` (ou `?template=ar`) le choisit et ce navigateur s'en souvient : de quoi essayer Sonar avant que son
@@ -260,7 +260,7 @@ premier template : **Sonar**, aux couleurs de No Code éditions (sonar.nocode-ed
   à côté du lecteur, chargées seulement par une page en Sonar (`<meta name="ar-root">` donne le chemin).
 - **Fichiers fabriqués à la construction** (`vite.sonar.ts`, le dépôt ne garde aucun fichier binaire) : Jost
   (SIL Open Font License, licence jointe) téléchargée depuis jsDelivr, version et empreinte figées, polices de repli
-  si le téléchargement échoue ; Nofutura (sous-ensemble latin, © No Code éditions) décodée de
+  si le téléchargement échoue ; Nofutura (sous-ensemble latin, © No code éditions) décodée de
   `src/themes/sonar/nofutura.woff2.b64`, construction arrêtée si elle est altérée ; icônes PNG 192 et 512 dessinées
   d'après `public/sonar/icon.svg`.
 - **Attention** : pour le navigateur, sonar.nocode-editions.com est un autre site que l'adresse actuelle. Les projets

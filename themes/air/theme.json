@@ -1,6 +1,6 @@
 {
   "label": "AiR",
-  "description": "Pour tous les étudiants MMI.",
+  "description": "Pour la communauté MMI.",
   "order": 20,
   "extends": "sonar",
   "host": "^air\\.interface-media\\.com$",

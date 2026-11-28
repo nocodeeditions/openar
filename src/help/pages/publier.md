@@ -5,11 +5,12 @@ Publier met votre projet en ligne pour de bon, sans date de fin, sur **votre pro
 ## La première fois : régler la publication
 
 1. Sur l'accueil, ouvrez **Réglages**, onglet **Publication**. Vous y accédez aussi par le bouton **Réglages** de la fenêtre Publier.
-2. Choisissez le type d'hébergement, **Bucket S3** ou **FTP**, et remplissez les champs avec les informations de votre hébergeur ou de votre enseignant.
+2. Choisissez le type d'hébergement, **FTP** ou **Bucket S3**, et remplissez les champs avec les informations de votre hébergeur ou de votre enseignant.
 3. **Adresse publique** : l'adresse web où vos projets seront visibles. Elle doit commencer par https://, sinon la caméra des téléphones ne s'ouvre pas.
-4. Cliquez sur **Tester la connexion**, puis **Enregistrer**.
+4. **Clé de l'appli** : donnée par l'administrateur de l'appli (votre enseignant, par exemple). Sans elle, le serveur de l'appli refuse de relayer vos envois vers votre hébergement.
+5. Cliquez sur **Tester la connexion**, puis **Enregistrer**.
 
-Ces réglages restent sur votre ordinateur. Vous ne les faites qu'une fois : ils servent pour tous vos projets.
+Ces réglages restent sur votre ordinateur. Les identifiants passent par le serveur de l'appli à chaque envoi, sans y être gardés. Vous ne les faites qu'une fois : ils servent pour tous vos projets.
 
 ## Publier un projet
 
@@ -56,13 +57,13 @@ Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien dire
 
 ## Masquer ou retirer un projet
 
-- **Masquer** : sur l'accueil, l'interrupteur **Publié** de chaque projet le retire de la page de scan, sans effacer ses fichiers. Rallumez l'interrupteur pour le remettre aussitôt.
+- **Masquer** : sur l'accueil, l'interrupteur **Publié** de chaque projet le retire de la page de scan, sans effacer ses fichiers. Rallumez l'interrupteur pour le remettre aussitôt. Sur un projet jamais publié, ce même interrupteur le publie en entier, sans ouvrir l'éditeur. Si les infos du projet sont incomplètes, elles s'ouvrent pour que vous les complétiez.
 - **Dépublier**, dans la fenêtre Publier : les fichiers sont effacés de l'hébergement. Le projet reste dans l'éditeur ; vous pouvez le republier, mais son lien direct changera.
 
 ## Les alertes à la publication
 
 - **Même image repère dans deux scènes** (du même projet ou de deux projets) : une seule des deux serait reconnue. Changez l'une des images.
-- **Scène ancrée sur une image sans image choisie** : cette scène ne pourra pas apparaître.
+- **Scène ancrée sur une image sans suivi préparé** : aucune image n'est choisie pour cette scène, ou son suivi n'a pas pu être préparé. Elle ne sera pas reconnue : choisissez une image repère (ou remplacez-la), puis publiez à nouveau.
 
 ## Exporter : envoyer ou garder une copie
 

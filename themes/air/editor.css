@@ -1,7 +1,9 @@
 /* Thème AiR : les styles de Sonar (extends), avec ses logos : réglages propres ci-dessous. */
-/* AiR : l'icône d'Interface, dessinée comme celle de Sonar (le dessin occupe 75 % de la hauteur du fichier). */
-:root[data-theme~="air"] .brand {
-  background-image: url("/air/icon.svg");
+/* AiR : son icône dans la barre de l'éditeur. Sélecteur renforcé ([data-template]) : les editor.css sont chargés par ordre
+   alphabétique, la règle .brand de Sonar (même spécificité) passerait sinon après celle-ci. L'icône est déjà recadrée serré
+   (viewBox 100×100) : affichée à 32 px, sans le zoom qui retire la marge de celle de Sonar. */
+:root[data-template="air"][data-theme~="air"] .brand {
+  background: url("/air/icon.svg") center / 32px 32px no-repeat;
 }
 /* AiR : logo presque carré, un peu moins large que celui de Sonar. */
 :root[data-theme~="air"] .home__brand h1 img {

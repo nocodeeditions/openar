@@ -227,8 +227,11 @@ async function hasProjectFile(dir: FileSystemDirectoryHandle): Promise<boolean> 
   return (await findProjectFile(dir)) !== null;
 }
 
-/** Ouvre un dossier de projet existant (avec un fichier .ar, ou project.json d'avant). Mode dossier uniquement. */
-export async function openFolder(): Promise<{ store: ProjectStore; project: Project } | null> {
+/**
+ * Ouvre un dossier de projet existant (avec un fichier .ar, ou project.json d'avant). Mode dossier uniquement.
+ * `template` : celui de l'éditeur, pris par un ancien projet qui n'en a pas (enregistré dans le fichier à la sauvegarde).
+ */
+export async function openFolder(template: string): Promise<{ store: ProjectStore; project: Project } | null> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await window.showDirectoryPicker({ id: "ar-project", mode: "readwrite" });
@@ -238,12 +241,13 @@ export async function openFolder(): Promise<{ store: ProjectStore; project: Proj
   if (!(await hasProjectFile(dir))) throw new StoreError(`Le dossier « ${dir.name} » ne contient pas de projet (fichier .ar).`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
   const project = await store.readProject();
+  project.template ??= template;
   await remember({ key: store.key, kind: "folder", name: project.name, author: project.author, template: project.template, handle: dir, opened: Date.now() });
   return { store, project };
 }
 
-/** Crée un projet dans un dossier choisi (vide ou nouveau), avec son cartel (auteurs, année…). */
-export async function createInFolder(name: string, card: ProjectCard): Promise<{ store: ProjectStore; project: Project } | null> {
+/** Crée un projet dans un dossier choisi (vide ou nouveau), avec son cartel (auteurs, année…) et le template de l'éditeur. */
+export async function createInFolder(name: string, card: ProjectCard, template: string): Promise<{ store: ProjectStore; project: Project } | null> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await window.showDirectoryPicker({ id: "ar-project", mode: "readwrite" });
@@ -253,13 +257,15 @@ export async function createInFolder(name: string, card: ProjectCard): Promise<{
   if (await hasProjectFile(dir)) throw new StoreError(`Le dossier « ${dir.name} » contient déjà un projet : utilisez « Ouvrir un dossier ».`);
   const store = new DirStore(`folder:${crypto.randomUUID()}`, "folder", dir.name, dir);
   const project = newProject(name);
+  project.template = template;
   setProjectCard(project, card);
   await store.writeProject(project);
-  await remember({ key: store.key, kind: "folder", name, author: project.author, handle: dir, opened: Date.now() });
+  await remember({ key: store.key, kind: "folder", name, author: project.author, template, handle: dir, opened: Date.now() });
   return { store, project };
 }
 
-export async function openRecent(r: RecentProject): Promise<{ store: ProjectStore; project: Project }> {
+/** Ouvre un projet de la liste ; `template` : comme pour openFolder. */
+export async function openRecent(r: RecentProject, template: string): Promise<{ store: ProjectStore; project: Project }> {
   let dir: FileSystemDirectoryHandle;
   if (typeof r.handle === "string") {
     try {
@@ -278,6 +284,7 @@ export async function openRecent(r: RecentProject): Promise<{ store: ProjectStor
   } catch {
     throw new StoreError(`Projet illisible ou introuvable dans « ${store.label} ».`);
   }
+  project.template ??= template;
   await remember({ ...r, name: project.name, author: project.author, template: project.template, opened: Date.now() });
   return { store, project };
 }

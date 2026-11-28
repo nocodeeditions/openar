@@ -135,8 +135,8 @@ export function TargetDialog({ open, onClose, tab: initialTab = "publication" }:
           <Segmented
             value={t.kind}
             options={[
-              { value: "s3", label: "Bucket S3", icon: <Cloud size={16} /> },
               { value: "ftp", label: "FTP", icon: <Server size={16} /> },
+              { value: "s3", label: "Bucket S3", icon: <Cloud size={16} /> },
             ]}
             onChange={(kind) => setT({ ...t, kind })}
           />
