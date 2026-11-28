@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 28 novembre 2026, version 0.30.17.
+Dernière mise à jour : 28 novembre 2026, version 0.30.18.
 
 ## Ce qu'est l'appli
 
@@ -44,7 +44,10 @@ Dernière mise à jour : 28 novembre 2026, version 0.30.17.
   impossibles sur iPhone (Android seulement).
 - 0.30.17 : **ne pas demander la taille maximale à `takePhoto()` sur la piste de 8th Wall** : sur iPhone, ça coupe
   la caméra (« Track has ended »). Retour à `takePhoto()` sans réglage. Essai sur une copie de la piste avec
-  `?debug&photohd` : résultat à lire sur iPhone pour décider de la suite.
+  `?debug&photohd` : la copie coupe aussi la caméra (« UnknownError »).
+- 0.30.18 : **décision (Rudy) : photo à la taille du flux de 8th Wall sur iPhone** (768 × 1024 agrandie), comme
+  Punchlines, dont les photos iPhone sont aussi agrandies. Écarté : arrêter 8th Wall le temps d'une photo HD (le
+  suivi du sol repartirait de zéro). Essai `photohd` retiré, diagnostic `?debug` gardé.
 
 ## En attente
 

@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.18 — 2026-11-28
+
+- **Lecteur – photo sur iPhone : décision** (option 1, avec Rudy) : photo du capteur sans réglage, comme Punchlines. Sur iPhone, Safari la rend à la taille du flux de 8th Wall (768 × 1024), agrandie à 4032 px ; demander la taille maximale, sur la piste (0.30.16) ou sur une copie (0.30.17, « UnknownError »), coupe la caméra de 8th Wall. Les photos de Punchlines sur iPhone sont dans le même cas (3024 × 3024 agrandies). Chrome sur Android rend la photo du capteur, la mise au point et l'exposition.
+- **Retiré** : l'essai `?debug&photohd`. Le diagnostic `?debug` reste.
+
 ## 0.30.17 — 2026-11-28
 
 - **Lecteur – retour en arrière sur la photo à pleine taille (régression de 0.30.16)** : sur iPhone, demander au capteur sa taille maximale (4032 × 3024) reconfigure la caméra et coupe le flux de 8th Wall (« InvalidStateError : Track has ended ») : photo noire avec les objets seuls, caméra de l'expérience arrêtée. La photo du capteur est de nouveau prise sans réglage, comme dans Punchlines (taille du flux de 8th Wall, 768 × 1024 sur iPhone).

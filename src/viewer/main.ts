@@ -113,8 +113,6 @@ function toast(msg: string): void {
 // Ajouter ?debug à l'adresse affiche, en haut de l'écran, la vidéo de la caméra trouvée, ce que la caméra permet de
 // régler et le résultat de la dernière photo : pour comprendre, sur un téléphone, pourquoi une photo est floue.
 const DEBUG = new URLSearchParams(location.search).has("debug");
-/** Essai (?debug&photohd) : photo du capteur à pleine taille sur une copie de la piste vidéo (voir cameraShot). */
-const PHOTO_HD_TEST = DEBUG && new URLSearchParams(location.search).has("photohd");
 const diagLines = new Map<string, string>();
 function diag(key: string, value: string): void {
   if (!DEBUG) return;
@@ -1191,30 +1189,9 @@ async function decodePhoto(blob: Blob): Promise<{ img: HTMLImageElement; close: 
   return { img, close: () => URL.revokeObjectURL(url) };
 }
 
-/** Plus grande taille de photo du capteur (getPhotoCapabilities) ; null si le navigateur ne la donne pas. */
-async function maxPhotoSettings(capture: object): Promise<{ imageWidth: number; imageHeight: number } | null> {
-  const get: unknown = Reflect.get(capture, "getPhotoCapabilities");
-  if (typeof get !== "function") return null;
-  try {
-    const caps: unknown = await Reflect.apply(get, capture, []);
-    const max = (k: string): number => {
-      const range: unknown = typeof caps === "object" && caps !== null ? Reflect.get(caps, k) : null;
-      const m: unknown = typeof range === "object" && range !== null ? Reflect.get(range, "max") : null;
-      return typeof m === "number" && Number.isFinite(m) ? m : 0;
-    };
-    const imageWidth = max("imageWidth");
-    const imageHeight = max("imageHeight");
-    diag("capteur max", imageWidth && imageHeight ? `${imageWidth}×${imageHeight}` : "inconnu");
-    return imageWidth > 0 && imageHeight > 0 ? { imageWidth, imageHeight } : null;
-  } catch (e) {
-    diag("capteur max", `erreur : ${e instanceof Error ? e.message : String(e)}`);
-    return null;
-  }
-}
-
 /**
- * Photo du capteur en pleine résolution (ImageCapture.takePhoto(), comme Punchlines : iPhone, Chrome sur Android) ;
- * sinon l'image en cours de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que
+ * Photo du capteur (ImageCapture.takePhoto(), comme Punchlines : iPhone, Chrome sur Android) ; sinon l'image en cours
+ * de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que
  * les objets tombent au bon endroit.
  */
 async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
@@ -1227,22 +1204,18 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
     diag("photo", `${vid} agrandie (${track ? "ImageCapture absent du navigateur" : "pas de piste vidéo"})`);
     return fromVideo;
   }
-  // Sans réglage, comme Punchlines : Safari (iPhone) rend alors la taille du flux vidéo (768 × 1024 avec 8th Wall).
-  // Lui demander la taille maximale du capteur (4032 × 3024) reconfigure la caméra et coupe le flux de 8th Wall
-  // (« Track has ended », vu en 0.30.16). Essai réservé au diagnostic (?debug&photohd) : la même demande sur une
-  // copie de la piste.
-  const hdTrack = PHOTO_HD_TEST ? track.clone() : null;
+  // Sans réglage, comme Punchlines. Sur iPhone, Safari rend alors la taille du flux de 8th Wall (768 × 1024) ; lui
+  // demander la taille maximale du capteur (4032 × 3024), sur la piste ou sur une copie, coupe la caméra de 8th Wall
+  // (« Track has ended », essais de 0.30.16 et 0.30.17) : la photo en pleine taille n'est pas possible pendant le
+  // suivi du sol. Chrome sur Android rend la photo du capteur.
   try {
-    const capture: unknown = Reflect.construct(IC, [hdTrack ?? track]);
+    const capture: unknown = Reflect.construct(IC, [track]);
     const take: unknown = typeof capture === "object" && capture !== null ? Reflect.get(capture, "takePhoto") : null;
     if (typeof capture !== "object" || capture === null || typeof take !== "function") {
       diag("photo", `${vid} agrandie (pas de takePhoto)`);
       return fromVideo;
     }
-    const settings = hdTrack ? await maxPhotoSettings(capture) : null;
-    diag("demandé", hdTrack ? `copie de la piste, ${settings ? `${settings.imageWidth}×${settings.imageHeight}` : "taille inconnue"}` : "taille du flux (sans réglage)");
-    const blob: unknown = await Reflect.apply(take, capture, settings ? [settings] : []);
-    diag("piste après photo", track.readyState);
+    const blob: unknown = await Reflect.apply(take, capture, []);
     if (!(blob instanceof Blob)) {
       diag("photo", `${vid} agrandie (takePhoto n'a pas rendu d'image)`);
       return fromVideo;
@@ -1263,9 +1236,6 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
     console.warn("photo du capteur impossible, image de la vidéo", e);
     diag("photo", `${vid} agrandie (erreur : ${e instanceof Error ? `${e.name} ${e.message}` : String(e)})`);
     return fromVideo;
-  } finally {
-    hdTrack?.stop();
-    if (hdTrack) diag("piste après copie arrêtée", track.readyState);
   }
 }
 
