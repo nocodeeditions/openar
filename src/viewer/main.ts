@@ -1189,6 +1189,27 @@ async function decodePhoto(blob: Blob): Promise<{ img: HTMLImageElement; close: 
   return { img, close: () => URL.revokeObjectURL(url) };
 }
 
+/** Plus grande taille de photo du capteur (getPhotoCapabilities) ; null si le navigateur ne la donne pas. */
+async function maxPhotoSettings(capture: object): Promise<{ imageWidth: number; imageHeight: number } | null> {
+  const get: unknown = Reflect.get(capture, "getPhotoCapabilities");
+  if (typeof get !== "function") return null;
+  try {
+    const caps: unknown = await Reflect.apply(get, capture, []);
+    const max = (k: string): number => {
+      const range: unknown = typeof caps === "object" && caps !== null ? Reflect.get(caps, k) : null;
+      const m: unknown = typeof range === "object" && range !== null ? Reflect.get(range, "max") : null;
+      return typeof m === "number" && Number.isFinite(m) ? m : 0;
+    };
+    const imageWidth = max("imageWidth");
+    const imageHeight = max("imageHeight");
+    diag("capteur max", imageWidth && imageHeight ? `${imageWidth}×${imageHeight}` : "inconnu");
+    return imageWidth > 0 && imageHeight > 0 ? { imageWidth, imageHeight } : null;
+  } catch (e) {
+    diag("capteur max", `erreur : ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
 /**
  * Photo du capteur en pleine résolution (ImageCapture.takePhoto(), comme Punchlines : iPhone, Chrome sur Android) ;
  * sinon l'image en cours de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que
@@ -1207,11 +1228,22 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
   try {
     const capture: unknown = Reflect.construct(IC, [track]);
     const take: unknown = typeof capture === "object" && capture !== null ? Reflect.get(capture, "takePhoto") : null;
-    if (typeof take !== "function") {
+    if (typeof capture !== "object" || capture === null || typeof take !== "function") {
       diag("photo", `${vid} agrandie (pas de takePhoto)`);
       return fromVideo;
     }
-    const blob: unknown = await Reflect.apply(take, capture, []);
+    // Sans réglage, Safari (iPhone) prend la photo à la taille du flux vidéo (768 × 1024 avec 8th Wall) : on demande
+    // la plus grande taille que le capteur permet (getPhotoCapabilities). Refusé : photo sans réglage.
+    const settings = await maxPhotoSettings(capture);
+    let blob: unknown = null;
+    try {
+      blob = await Reflect.apply(take, capture, settings ? [settings] : []);
+    } catch (e) {
+      if (!settings) throw e;
+      console.warn("photo du capteur à la taille maximale refusée, taille par défaut", e);
+      blob = await Reflect.apply(take, capture, []);
+    }
+    diag("demandé", settings ? `${settings.imageWidth}×${settings.imageHeight}` : "taille par défaut (getPhotoCapabilities absent)");
     if (!(blob instanceof Blob)) {
       diag("photo", `${vid} agrandie (takePhoto n'a pas rendu d'image)`);
       return fromVideo;

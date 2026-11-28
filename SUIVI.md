@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 28 novembre 2026, version 0.30.14.
+Dernière mise à jour : 28 novembre 2026, version 0.30.16.
 
 ## Ce qu'est l'appli
 
@@ -38,6 +38,10 @@ Dernière mise à jour : 28 novembre 2026, version 0.30.14.
   (comme Punchlines), cadrage de l'écran gardé (choix de Rudy). Ajouts repris de Punchlines : mise au point au toucher,
   curseur d'exposition, position GPS (seulement si la localisation est déjà autorisée) et date écrites dans l'EXIF du fichier JPEG, rien n'est envoyé (`src/viewer/exif.ts`). Réglages repris de Punchlines, rien de plus : pas de lien avec la carte de Punchlines. Vidéo inchangée
   (choix de Rudy). **À essayer sur iPhone et Android.**
+- 0.30.15-16 : version affichée sur l'accueil du lecteur, diagnostic `?debug`. Constaté sur iPhone (Safari) :
+  `takePhoto()` rend la taille du flux de 8th Wall (768 × 1024) si on ne demande pas la taille maximale
+  (`getPhotoCapabilities`) ; pas de `focusMode` ni d'`exposureCompensation` dans Safari : mise au point et exposition
+  impossibles sur iPhone (Android seulement).
 
 ## En attente
 

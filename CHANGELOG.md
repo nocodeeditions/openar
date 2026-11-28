@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.16 — 2026-11-28
+
+- **Lecteur – photo du capteur à pleine taille (iPhone)** : le diagnostic (`?debug`) a montré que Safari prenait bien la photo du capteur, mais à la taille du flux de 8th Wall (768 × 1024). La photo est maintenant demandée à la plus grande taille que le capteur permet (`getPhotoCapabilities()`, puis `takePhoto({ imageWidth, imageHeight })`) ; refusée : photo sans réglage, comme avant.
+- **Mise au point et exposition sur iPhone : impossibles dans Safari.** La caméra n'y propose ni `focusMode`, ni `exposureCompensation`, ni point de mise au point (seulement `focusDistance`, `zoom`, `torch`, `whiteBalanceMode`…) : rien ne s'affiche, comme prévu. Elles restent actives là où le navigateur les propose (Chrome sur Android).
+- **Diagnostic** : panneau plus compact et plus coupé en haut ; taille maximale du capteur et taille demandée affichées.
+- **Non vérifié** : sur iPhone (à déployer).
+
 ## 0.30.15 — 2026-11-28
 
 - **Lecteur – numéro de version** : discret, en bas à droite de l'accueil (`v0.30.15`), et dans la balise `<meta name="ar-version">` de la page : on sait quel lecteur a été publié.
