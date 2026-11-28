@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.14 — 2026-11-28
+
+- **Lecteur – photos en haute définition depuis le capteur (iPhone)** : la photo du capteur (`ImageCapture.takePhoto()`, comme dans Punchlines) est maintenant décodée par une balise `<img>`, qui suit l'orientation EXIF. `createImageBitmap` l'ignorait sur iPhone : la photo paraissait tournée par rapport à la vidéo, et le lecteur reprenait l'image de la vidéo (1080p), agrandie et floue. Cadrage inchangé (celui de l'écran).
+- **Mise au point et exposition (comme Punchlines)** : toucher l'image fait la mise au point à cet endroit (anneau), puis l'autofocus continu reprend après 3 s ; un curseur vertical à droite règle l'exposition (double toucher : exposition normale). Les deux n'apparaissent que si la caméra le permet ; toucher l'image garde son effet habituel.
+- **Position GPS et date dans les photos** : la position lue dans la photo du capteur, sinon celle du téléphone **seulement si la localisation est déjà autorisée** (aucune demande d'autorisation), est écrite avec la date de prise de vue dans les métadonnées EXIF du fichier JPEG (`src/viewer/exif.ts`). Rien n'est envoyé ni enregistré ailleurs.
+- **Vidéo** : inchangée.
+- **Non vérifié** : sur iPhone et Android (à déployer).
+
 ## 0.30.13 — 2026-11-28
 
 - **Aide « Publier »** : champ **Clé de l'appli** des réglages et passage des identifiants par le serveur de l'appli ; l'interrupteur « Publié » de l'accueil publie aussi un projet jamais publié ; alerte « scène ancrée sur une image sans suivi préparé » au libellé exact.

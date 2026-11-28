@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 25 novembre 2026, version 0.30.3.
+Dernière mise à jour : 28 novembre 2026, version 0.30.14.
 
 ## Ce qu'est l'appli
 
@@ -32,6 +32,12 @@ Dernière mise à jour : 25 novembre 2026, version 0.30.3.
 - 0.30.0 : templates selon l'adresse (réglage `hostOnly`).
 - 0.30.3 : template affiché sur les cartes du dashboard (`RecentProject.template`) ; scroll iOS corrigé dans l'éditeur
   (`body { position: fixed }` + `interactive-widget=resizes-content`).
+- 0.30.14 : **photo du capteur en HD sur iPhone** (lecteur). Il n'y avait pas d'exclusion d'iOS : la photo de
+  `takePhoto()` était décodée par `createImageBitmap`, qui ignore l'orientation EXIF sur iPhone ; elle paraissait
+  tournée par rapport à la vidéo et le lecteur reprenait l'image de la vidéo agrandie. Décodée maintenant par `<img>`
+  (comme Punchlines), cadrage de l'écran gardé (choix de Rudy). Ajouts repris de Punchlines : mise au point au toucher,
+  curseur d'exposition, position GPS (seulement si la localisation est déjà autorisée) et date écrites dans l'EXIF du fichier JPEG, rien n'est envoyé (`src/viewer/exif.ts`). Réglages repris de Punchlines, rien de plus : pas de lien avec la carte de Punchlines. Vidéo inchangée
+  (choix de Rudy). **À essayer sur iPhone et Android.**
 
 ## En attente
 
@@ -66,29 +72,6 @@ Dernière mise à jour : 25 novembre 2026, version 0.30.3.
 6. **Fin de développement** : retirer la clé de test de la fenêtre « Tester » (garder « Créer un lien de test » ; le
    serveur se protège par taille et nombre de liens) ; afficher la taille envoyée en Ko sous 1 Mo ; retirer les
    réglages du bucket de test.
-
-## Photo capteur iPhone — reste à faire (nécessite VSCode / accès Git)
-
-**Contexte :** `ImageCapture.takePhoto()` fonctionne sur iOS 17+ (confirmé dans Punchlines), mais le code actuel de
-`src/viewer/main.ts` l'exclut avec un check iOS (`/iPhone|iPad|iPod/` ou équivalent). Sur iPhone, la photo utilise
-donc le frame vidéo agrandi à 4032 px (arrière-plan flou), au lieu du capteur pleine résolution.
-
-**Correction à faire dans `src/viewer/main.ts` :**
-
-1. Chercher `isIOS` ou `/iPhone/` ou `iPad` ou le commentaire *« le navigateur ne donne pas le capteur photo »*.
-2. Retirer la condition qui exclut iOS du chemin `ImageCapture.takePhoto()`.
-3. Garder le `try/catch` autour de `takePhoto()` — il assure déjà le repli sur le frame vidéo en cas d'échec
-   (iOS < 17, appareil sans support).
-4. Mettre à jour le commentaire : *« iOS 17+ supporte ImageCapture.takePhoto() »*.
-5. Vérifier la taille finale : Punchlines vise 3 024 × 3 024 (carré, recadré au centre) ; AR vise 4 032 px côté long —
-   les deux approches sont valides, garder celle d'AR.
-
-**Résultat attendu :** photo capteur (~12 Mpx, arrière-plan net) sur iPhone 17+ au lieu du frame vidéo agrandi.
-
-**Pourquoi ce n'a pas pu être fait depuis app.okto.it :**  `src/viewer/main.ts` fait 74 992 caractères (1 898 lignes),
-au-delà de la limite de lecture de l'outil `project_read_file`. Sans voir le code exact, le fichier ne pouvait pas être
-modifié en toute sécurité (risque d'effacer le travail d'Oktopod). Depuis VSCode avec Git, un simple `grep -n
-"ImageCapture\|isIOS\|iPhone" src/viewer/main.ts` donne les lignes à toucher.
 
 ## Mis de côté
 

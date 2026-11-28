@@ -24,6 +24,7 @@ import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, scen
 import { FIT_SIZE, findAsset, geoHeading, geoRadius, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
+import { type Gps, readExifGps, writeExif } from "./exif.ts";
 import { mergeMindFiles } from "./mind-merge.ts";
 import { isXrScene, loadXR8, XR8_CREDIT, XR8_LICENSE, type XR8Api, type XR8Module } from "./xr8.ts";
 
@@ -79,6 +80,9 @@ const ui = {
   shootVideo: el("shoot-video", HTMLButtonElement),
   shootBtn: el("shoot-btn", HTMLButtonElement),
   shootTime: el("shoot-time", HTMLSpanElement),
+  focusRing: el("focus-ring", HTMLDivElement),
+  expo: el("expo", HTMLDivElement),
+  expoSlider: el("expo-slider", HTMLInputElement),
   infoOpen: el("info-open", HTMLButtonElement),
   info: el("info", HTMLButtonElement),
   infoCard: el("info-card", HTMLDivElement),
@@ -1148,20 +1152,35 @@ function cameraVideo(): HTMLVideoElement | null {
   return null;
 }
 
-/** Image de la caméra et la partie qui correspond à la vidéo. */
+/** Image de la caméra, la partie qui correspond à la vidéo, et la position GPS lue dans la photo du capteur. */
 interface CameraShot {
   src: CanvasImageSource;
   part: Rect;
+  gps: Gps | null;
   close: () => void;
 }
 
+/** Photo JPEG décodée par une balise <img>, qui suit l'orientation EXIF (createImageBitmap l'ignore sur iPhone). */
+async function decodePhoto(blob: Blob): Promise<{ img: HTMLImageElement; close: () => void }> {
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.src = url;
+  try {
+    await img.decode();
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw e;
+  }
+  return { img, close: () => URL.revokeObjectURL(url) };
+}
+
 /**
- * Photo du capteur en pleine résolution (ImageCapture : Chrome sur Android, iPhone récents) ; sinon l'image en cours
- * de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que les objets tombent au
- * bon endroit.
+ * Photo du capteur en pleine résolution (ImageCapture.takePhoto(), comme Punchlines : iPhone, Chrome sur Android) ;
+ * sinon l'image en cours de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que
+ * les objets tombent au bon endroit.
  */
 async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
-  const fromVideo: CameraShot = { src: video, part: { x: 0, y: 0, w: video.videoWidth, h: video.videoHeight }, close: () => undefined };
+  const fromVideo: CameraShot = { src: video, part: { x: 0, y: 0, w: video.videoWidth, h: video.videoHeight }, gps: null, close: () => undefined };
   const stream = video.srcObject;
   const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
   const IC: unknown = Reflect.get(window, "ImageCapture");
@@ -1172,13 +1191,15 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
     if (typeof take !== "function") return fromVideo;
     const blob: unknown = await Reflect.apply(take, capture, []);
     if (!(blob instanceof Blob)) return fromVideo;
-    const bmp = await createImageBitmap(blob);
-    // Photo tournée autrement que la vidéo (portrait / paysage) : les objets ne tomberaient pas au bon endroit.
-    if (bmp.width > bmp.height !== video.videoWidth > video.videoHeight) {
-      bmp.close();
+    const [photo, bytes] = await Promise.all([decodePhoto(blob), blob.arrayBuffer()]);
+    const { naturalWidth: w, naturalHeight: h } = photo.img;
+    // Photo encore tournée autrement que la vidéo (portrait / paysage) : les objets ne tomberaient pas au bon endroit.
+    if (!w || !h || w > h !== video.videoWidth > video.videoHeight) {
+      console.warn("photo du capteur tournée autrement que la vidéo, image de la vidéo", w, h, video.videoWidth, video.videoHeight);
+      photo.close();
       return fromVideo;
     }
-    return { src: bmp, part: coverRect(bmp.width, bmp.height, video.videoWidth / video.videoHeight), close: () => bmp.close() };
+    return { src: photo.img, part: coverRect(w, h, video.videoWidth / video.videoHeight), gps: readExifGps(new Uint8Array(bytes)), close: photo.close };
   } catch (e) {
     console.warn("photo du capteur impossible, image de la vidéo", e);
     return fromVideo;
@@ -1234,11 +1255,17 @@ function enlarge(src: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-/** La photo : caméra et objets, cadrés comme à l'écran ; null si ce mode ne le permet pas (WebXR). */
-async function capture(): Promise<HTMLCanvasElement | null> {
+/** La photo : caméra et objets, cadrés comme à l'écran, et la position lue dans la photo du capteur. */
+interface Capture {
+  canvas: HTMLCanvasElement;
+  gps: Gps | null;
+}
+
+/** La photo ; null si ce mode ne le permet pas (WebXR). */
+async function capture(): Promise<Capture | null> {
   if (mode === "xr") return null;
   const video = mode === "3d" ? null : cameraVideo();
-  if (mode === "8w" && !video) return enlarge(await screen8w());
+  if (mode === "8w" && !video) return { canvas: enlarge(await screen8w()), gps: null };
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
   const shot = video ? await cameraShot(video) : null;
   // Partie de l'image de la caméra visible à l'écran ; sans caméra (vue 3D), 3 fois la taille de l'écran.
@@ -1266,7 +1293,7 @@ async function capture(): Promise<HTMLCanvasElement | null> {
     g.fillRect(0, 0, w, h);
   }
   drawObjects(g, w, h);
-  return c;
+  return { canvas: c, gps: shot?.gps ?? null };
 }
 
 /** Nom du fichier d'une photo ou d'une vidéo : le projet et la date. */
@@ -1344,11 +1371,14 @@ async function takePhoto(): Promise<void> {
     // L'éclair d'abord : la photo du capteur peut prendre une seconde.
     ui.flash.classList.add("is-on");
     window.setTimeout(() => ui.flash.classList.remove("is-on"), 60);
+    const at = new Date();
     const c = await capture();
     if (!c) throw new Error("photo impossible");
-    const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.95));
-    if (!blob) throw new Error("photo vide");
-    showShot({ blob, ext: "jpg", video: false });
+    const jpeg = await new Promise<Blob | null>((resolve) => c.canvas.toBlob(resolve, "image/jpeg", 0.95));
+    if (!jpeg) throw new Error("photo vide");
+    // Le canevas n'a pas de métadonnées : date et position (celle de la photo du capteur, sinon celle du téléphone).
+    const bytes = writeExif(new Uint8Array(await jpeg.arrayBuffer()), at, c.gps ?? photoGps());
+    showShot({ blob: new Blob([bytes], { type: "image/jpeg" }), ext: "jpg", video: false });
   } catch (e) {
     console.warn("photo", e);
     toast("La photo n'a pas pu être prise");
@@ -1484,11 +1514,181 @@ function stopVideo(): void {
   updateShoot();
 }
 
+// ---------- mise au point, exposition, position (comme Punchlines) ----------
+// Toucher l'image fait la mise au point à cet endroit (sinon au centre), puis l'autofocus continu reprend après 3 s.
+// Le curseur à droite règle l'exposition. Les deux n'apparaissent que si la caméra le permet (getCapabilities) ;
+// sinon rien ne se passe. Toucher l'image garde son effet habituel (poser la scène, toucher un objet).
+
+/** Piste vidéo de la caméra arrière et ce qu'elle permet de régler. */
+interface CamControls {
+  track: MediaStreamTrack;
+  /** Nom de la contrainte du point de mise au point (« pointsOfInterest », ou l'ancien nom), "" si absente. */
+  points: string;
+  focusModes: string[];
+  exposure: { min: number; max: number; step: number } | null;
+}
+let cam: CamControls | null = null;
+let focusTimer = 0;
+let focusBack = 0;
+let tapFrom: { x: number; y: number; id: number } | null = null;
+
+/** Réglages de la caméra ({} si le navigateur ne les donne pas). */
+function capabilities(track: MediaStreamTrack): object {
+  const fn: unknown = Reflect.get(track, "getCapabilities");
+  if (typeof fn !== "function") return {};
+  try {
+    const c: unknown = Reflect.apply(fn, track, []);
+    return typeof c === "object" && c !== null ? c : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Applique un réglage à la caméra ; refusé : sans rien dire (comme Punchlines). */
+function constrain(set: Record<string, unknown>): void {
+  const t = cam?.track;
+  const fn: unknown = t ? Reflect.get(t, "applyConstraints") : null;
+  if (!t || typeof fn !== "function") return;
+  try {
+    const p: unknown = Reflect.apply(fn, t, [{ advanced: [set] }]);
+    if (p instanceof Promise) p.catch(() => undefined);
+  } catch {
+    // Réglage inconnu de ce navigateur.
+  }
+}
+
+/** Lit les réglages de la caméra en cours ; montre le curseur d'exposition s'il y a lieu. */
+function startCamControls(): void {
+  const video = mode === "3d" ? null : cameraVideo();
+  const stream = video?.srcObject;
+  const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
+  if (!track) return stopCamControls();
+  if (cam?.track === track) return;
+  const caps = capabilities(track);
+  const points = ["pointsOfInterest", "focusPointsOfInterest"].find((k) => Reflect.has(caps, k)) ?? "";
+  const focusModes = arr(Reflect.get(caps, "focusMode")).filter((m): m is string => typeof m === "string");
+  const ev: unknown = Reflect.get(caps, "exposureCompensation");
+  const num = (k: string): number | null => {
+    const n: unknown = typeof ev === "object" && ev !== null ? Reflect.get(ev, k) : null;
+    return typeof n === "number" && Number.isFinite(n) ? n : null;
+  };
+  const min = num("min");
+  const max = num("max");
+  const step = num("step");
+  const exposure = min !== null && max !== null && max > min ? { min, max, step: step !== null && step > 0 ? step : 0.1 } : null;
+  cam = { track, points, focusModes, exposure };
+  ui.expo.hidden = !exposure;
+  if (exposure) {
+    ui.expoSlider.min = String(exposure.min);
+    ui.expoSlider.max = String(exposure.max);
+    ui.expoSlider.step = String(exposure.step);
+    ui.expoSlider.value = "0";
+  }
+}
+
+function stopCamControls(): void {
+  cam = null;
+  ui.expo.hidden = true;
+  ui.focusRing.classList.remove("is-on");
+  window.clearTimeout(focusBack);
+}
+
+/** Mise au point au point touché de l'écran (x, y en pixels). */
+function focusAt(x: number, y: number): void {
+  const c = cam;
+  const video = cameraVideo();
+  if (!c || !video) return;
+  const set: Record<string, unknown> = {};
+  if (c.points) {
+    // La vidéo couvre l'écran (object-fit: cover) : le point est ramené dans l'image de la caméra.
+    const s = coverRect(video.videoWidth, video.videoHeight, window.innerWidth / Math.max(window.innerHeight, 1));
+    const px = (s.x + (x / window.innerWidth) * s.w) / video.videoWidth;
+    const py = (s.y + (y / window.innerHeight) * s.h) / video.videoHeight;
+    if (c.focusModes.includes("manual")) set.focusMode = "manual";
+    else if (c.focusModes.includes("single-shot")) set.focusMode = "single-shot";
+    set[c.points] = [{ x: Math.min(1, Math.max(0, px)), y: Math.min(1, Math.max(0, py)) }];
+  } else if (c.focusModes.includes("single-shot")) set.focusMode = "single-shot";
+  if (!Object.keys(set).length) return;
+  constrain(set);
+  ui.focusRing.style.left = `${x}px`;
+  ui.focusRing.style.top = `${y}px`;
+  ui.focusRing.classList.add("is-on");
+  window.clearTimeout(focusTimer);
+  focusTimer = window.setTimeout(() => ui.focusRing.classList.remove("is-on"), 1400);
+  window.clearTimeout(focusBack);
+  if (c.focusModes.includes("continuous")) focusBack = window.setTimeout(() => cam === c && constrain({ focusMode: "continuous" }), 3000);
+}
+
+window.addEventListener("pointerdown", (e) => (tapFrom = { x: e.clientX, y: e.clientY, id: e.pointerId }), { passive: true });
+window.addEventListener(
+  "pointerup",
+  (e) => {
+    const from = tapFrom;
+    tapFrom = null;
+    // Un toucher sur l'image (pas un glissé, pas un bouton), déclencheur affiché, aucune photo ouverte.
+    if (from?.id !== e.pointerId || ui.shoot.hidden || !ui.photo.hidden || !(e.target instanceof HTMLCanvasElement)) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 15) return;
+    focusAt(e.clientX, e.clientY);
+  },
+  { passive: true },
+);
+ui.expoSlider.addEventListener("input", () => {
+  const v = Number(ui.expoSlider.value);
+  if (cam?.exposure && Number.isFinite(v)) constrain({ exposureCompensation: v });
+});
+// Double toucher sur le curseur : exposition normale.
+ui.expo.addEventListener("dblclick", () => {
+  ui.expoSlider.value = "0";
+  if (cam?.exposure) constrain({ exposureCompensation: 0 });
+});
+
+/**
+ * Position du téléphone pour les photos, quand la photo du capteur n'en a pas : celle déjà suivie (scène
+ * géolocalisée), ou lue seulement si le visiteur l'a déjà autorisée. Jamais de demande d'autorisation pour une photo.
+ * Elle ne sert qu'aux métadonnées du fichier : rien n'est envoyé.
+ */
+let photoFix: { gps: Gps; at: number } | null = null;
+let photoFixAsked = 0;
+
+/** Localisation déjà autorisée ? (Navigateur qui ne le dit pas : non.) */
+async function geoGranted(): Promise<boolean> {
+  try {
+    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/** Lit la position (une fois toutes les 2 minutes au plus), sans attendre : prête pour la photo suivante. */
+function refreshPhotoGps(): void {
+  if (!("geolocation" in navigator) || !("permissions" in navigator) || Date.now() - photoFixAsked < 120_000) return;
+  photoFixAsked = Date.now();
+  void geoGranted().then((ok) => {
+    if (!ok) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => (photoFix = { gps: { lat: p.coords.latitude, lng: p.coords.longitude }, at: Date.now() }),
+      () => undefined,
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 30_000 },
+    );
+  });
+}
+
+function photoGps(): Gps | null {
+  if (geoWatch >= 0 && geoFix) return { lat: geoFix.at[0], lng: geoFix.at[1] };
+  refreshPhotoGps();
+  return photoFix && Date.now() - photoFix.at < 10 * 60_000 ? photoFix.gps : null;
+}
+
 // ---------- déclencheur ----------
 let shootVideo = false;
 
 function showShoot(on: boolean): void {
   if (!on) stopVideo();
+  if (on) {
+    startCamControls();
+    // Position lue dès que le déclencheur apparaît (si déjà autorisée), pour que la première photo l'ait.
+    if (mode !== "3d") refreshPhotoGps();
+  } else stopCamControls();
   ui.shoot.hidden = !on;
   document.body.classList.toggle("is-shooting", on);
   updateShoot();
@@ -1506,7 +1706,7 @@ function updateShoot(): void {
   ui.shootTime.hidden = !rec;
 }
 
-for (const b of [ui.shoot, ui.photo]) b.addEventListener("pointerup", (e) => e.stopPropagation());
+for (const b of [ui.shoot, ui.photo, ui.expo]) b.addEventListener("pointerup", (e) => e.stopPropagation());
 ui.shootPhoto.addEventListener("click", () => {
   shootVideo = false;
   updateShoot();
