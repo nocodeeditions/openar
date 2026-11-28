@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.30.15 — 2026-11-28
+
+- **Lecteur – numéro de version** : discret, en bas à droite de l'accueil (`v0.30.15`), et dans la balise `<meta name="ar-version">` de la page : on sait quel lecteur a été publié.
+- **Lecteur – diagnostic de la caméra (`?debug`)** : ajouter `?debug` à l'adresse affiche en haut de l'écran les vidéos trouvées, la caméra utilisée, ce qu'elle permet de régler (mise au point, exposition), la présence d'ImageCapture, l'autorisation de localisation et le résultat de la dernière photo (photo du capteur et sa taille, ou pourquoi l'image de la vidéo a été agrandie). Pour comprendre sur iPhone pourquoi les photos restent à 2250 × 4032 et sans mise au point ni exposition.
+- **Non vérifié** : sur iPhone (à déployer).
+
 ## 0.30.14 — 2026-11-28
 
 - **Lecteur – photos en haute définition depuis le capteur (iPhone)** : la photo du capteur (`ImageCapture.takePhoto()`, comme dans Punchlines) est maintenant décodée par une balise `<img>`, qui suit l'orientation EXIF. `createImageBitmap` l'ignorait sur iPhone : la photo paraissait tournée par rapport à la vidéo, et le lecteur reprenait l'image de la vidéo (1080p), agrandie et floue. Cadrage inchangé (celui de l'écran).

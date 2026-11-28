@@ -109,6 +109,21 @@ function toast(msg: string): void {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (ui.toast.style.display = "none"), 2500);
 }
+// ---------- diagnostic (?debug) ----------
+// Ajouter ?debug à l'adresse affiche, en haut de l'écran, la vidéo de la caméra trouvée, ce que la caméra permet de
+// régler et le résultat de la dernière photo : pour comprendre, sur un téléphone, pourquoi une photo est floue.
+const DEBUG = new URLSearchParams(location.search).has("debug");
+const diagLines = new Map<string, string>();
+function diag(key: string, value: string): void {
+  if (!DEBUG) return;
+  diagLines.set(key, value);
+  const box = document.getElementById("diag");
+  if (!box) return;
+  box.hidden = false;
+  box.textContent = [...diagLines].map(([k, v]) => `${k} : ${v}`).join("\n");
+}
+diag("version", meta("ar-version") || "?");
+
 function hint(msg: string): void {
   ui.hint.textContent = msg;
   ui.hint.style.display = msg ? "block" : "none";
@@ -1184,24 +1199,38 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
   const stream = video.srcObject;
   const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
   const IC: unknown = Reflect.get(window, "ImageCapture");
-  if (!track || typeof IC !== "function") return fromVideo;
+  const vid = `vidéo ${video.videoWidth}×${video.videoHeight}`;
+  if (!track || typeof IC !== "function") {
+    diag("photo", `${vid} agrandie (${track ? "ImageCapture absent du navigateur" : "pas de piste vidéo"})`);
+    return fromVideo;
+  }
   try {
     const capture: unknown = Reflect.construct(IC, [track]);
     const take: unknown = typeof capture === "object" && capture !== null ? Reflect.get(capture, "takePhoto") : null;
-    if (typeof take !== "function") return fromVideo;
+    if (typeof take !== "function") {
+      diag("photo", `${vid} agrandie (pas de takePhoto)`);
+      return fromVideo;
+    }
     const blob: unknown = await Reflect.apply(take, capture, []);
-    if (!(blob instanceof Blob)) return fromVideo;
+    if (!(blob instanceof Blob)) {
+      diag("photo", `${vid} agrandie (takePhoto n'a pas rendu d'image)`);
+      return fromVideo;
+    }
     const [photo, bytes] = await Promise.all([decodePhoto(blob), blob.arrayBuffer()]);
     const { naturalWidth: w, naturalHeight: h } = photo.img;
+    const gps = readExifGps(new Uint8Array(bytes));
     // Photo encore tournée autrement que la vidéo (portrait / paysage) : les objets ne tomberaient pas au bon endroit.
     if (!w || !h || w > h !== video.videoWidth > video.videoHeight) {
       console.warn("photo du capteur tournée autrement que la vidéo, image de la vidéo", w, h, video.videoWidth, video.videoHeight);
+      diag("photo", `${vid} agrandie (capteur ${w}×${h} tourné autrement que la vidéo)`);
       photo.close();
       return fromVideo;
     }
-    return { src: photo.img, part: coverRect(w, h, video.videoWidth / video.videoHeight), gps: readExifGps(new Uint8Array(bytes)), close: photo.close };
+    diag("photo", `capteur ${w}×${h} (${Math.round(blob.size / 1024)} Ko, ${blob.type || "?"}), ${vid}, GPS capteur : ${gps ? "oui" : "non"}`);
+    return { src: photo.img, part: coverRect(w, h, video.videoWidth / video.videoHeight), gps, close: photo.close };
   } catch (e) {
     console.warn("photo du capteur impossible, image de la vidéo", e);
+    diag("photo", `${vid} agrandie (erreur : ${e instanceof Error ? `${e.name} ${e.message}` : String(e)})`);
     return fromVideo;
   }
 }
@@ -1265,7 +1294,10 @@ interface Capture {
 async function capture(): Promise<Capture | null> {
   if (mode === "xr") return null;
   const video = mode === "3d" ? null : cameraVideo();
-  if (mode === "8w" && !video) return { canvas: enlarge(await screen8w()), gps: null };
+  if (mode === "8w" && !video) {
+    diag("photo", "écran de 8th Wall agrandi (aucune vidéo de caméra trouvée)");
+    return { canvas: enlarge(await screen8w()), gps: null };
+  }
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
   const shot = video ? await cameraShot(video) : null;
   // Partie de l'image de la caméra visible à l'écran ; sans caméra (vue 3D), 3 fois la taille de l'écran.
@@ -1562,9 +1594,21 @@ function startCamControls(): void {
   const video = mode === "3d" ? null : cameraVideo();
   const stream = video?.srcObject;
   const track = stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
+  if (DEBUG) {
+    const all = [...document.querySelectorAll("video")].map((v) => `${v.id || "sans id"} ${v.videoWidth}×${v.videoHeight}${v.srcObject ? " flux" : ""}${v.isConnected ? "" : " hors page"}`);
+    diag("mode", mode);
+    diag("vidéos", all.join(" | ") || "aucune");
+    diag("caméra", video ? `${video === ui.cam ? "lecteur" : "8th Wall"} ${video.videoWidth}×${video.videoHeight}, piste : ${track ? track.label || "oui" : "non"}` : "aucune vidéo trouvée");
+  }
   if (!track) return stopCamControls();
   if (cam?.track === track) return;
   const caps = capabilities(track);
+  if (DEBUG) {
+    diag("réglages", Object.keys(caps).join(", ") || "aucun (getCapabilities absent ou vide)");
+    diag("mise au point", `${JSON.stringify(Reflect.get(caps, "focusMode") ?? null)}, points : ${["pointsOfInterest", "focusPointsOfInterest"].filter((k) => Reflect.has(caps, k)).join(", ") || "non"}`);
+    diag("exposition", JSON.stringify(Reflect.get(caps, "exposureCompensation") ?? null));
+    diag("ImageCapture", typeof Reflect.get(window, "ImageCapture") === "function" ? "oui" : "non");
+  }
   const points = ["pointsOfInterest", "focusPointsOfInterest"].find((k) => Reflect.has(caps, k)) ?? "";
   const focusModes = arr(Reflect.get(caps, "focusMode")).filter((m): m is string => typeof m === "string");
   const ev: unknown = Reflect.get(caps, "exposureCompensation");
@@ -1664,6 +1708,7 @@ function refreshPhotoGps(): void {
   if (!("geolocation" in navigator) || !("permissions" in navigator) || Date.now() - photoFixAsked < 120_000) return;
   photoFixAsked = Date.now();
   void geoGranted().then((ok) => {
+    diag("localisation", ok ? "autorisée" : "pas autorisée (aucune position dans les photos)");
     if (!ok) return;
     navigator.geolocation.getCurrentPosition(
       (p) => (photoFix = { gps: { lat: p.coords.latitude, lng: p.coords.longitude }, at: Date.now() }),
