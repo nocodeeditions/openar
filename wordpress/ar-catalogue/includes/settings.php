@@ -5,7 +5,7 @@
 defined('ABSPATH') || exit;
 
 /**
- * @return array{name: string, template: string, reader: string, promo: bool}
+ * @return array{name: string, template: string, reader: string, promo: bool, app_admin: int}
  */
 function arcatalogue_settings(): array
 {
@@ -16,6 +16,8 @@ function arcatalogue_settings(): array
         'template' => isset($s['template']) && is_string($s['template']) ? $s['template'] : '',
         'reader' => isset($s['reader']) && is_string($s['reader']) ? $s['reader'] : '',
         'promo' => !empty($s['promo']),
+        // Seul compte qui peut administrer le catalogue depuis l'éditeur AR (0 : personne).
+        'app_admin' => isset($s['app_admin']) ? (int) $s['app_admin'] : 0,
     ];
 }
 
@@ -33,7 +35,14 @@ function arcatalogue_sanitize_settings($raw): array
         'template' => preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/', $template) ? $template : '',
         'reader' => $reader !== '' && arcatalogue_scheme_ok((string) wp_parse_url($reader, PHP_URL_SCHEME)) && filter_var($reader, FILTER_VALIDATE_URL) ? esc_url_raw($reader) : '',
         'promo' => !empty($raw['promo']),
+        'app_admin' => arcatalogue_sanitize_admin((int) ($raw['app_admin'] ?? 0)),
     ];
+}
+
+/** Compte autorisé à administrer depuis l'éditeur : un administrateur du site, sinon personne (0). */
+function arcatalogue_sanitize_admin(int $id): int
+{
+    return $id > 0 && user_can($id, 'manage_options') ? $id : 0;
 }
 
 /** Ce qui manque pour que le catalogue accepte des demandes ; '' si rien. */

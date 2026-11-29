@@ -62,7 +62,7 @@ Certains templates ont un **catalogue** : une vitrine de leurs projets, sur le s
 - il a été fait avec ce template ;
 - ses infos sont complètes (titre, auteurs, année, et profil si le template le demande) et les auteurs ont donné leur accord.
 
-Sinon, la fenêtre dit ce qui manque. Une fois accepté, le projet a son lien dans le lecteur du template. Après une mise à jour, refaites la demande pour actualiser ses infos. Le catalogue revérifie chaque jour ses projets : un projet qui n'est plus accessible disparaît, et revient dès qu'il l'est de nouveau.
+Sinon, la fenêtre dit ce qui manque. Sur l'accueil, le bouton **Catalogue** montre les projets du template en ligne, chacun avec son lien dans le lecteur. Une fois accepté, le projet a son lien dans le lecteur du template. Après une mise à jour, refaites la demande pour actualiser ses infos. Le catalogue revérifie chaque jour ses projets : un projet qui n'est plus accessible disparaît, et revient dès qu'il l'est de nouveau.
 
 <!-- plugins -->
 

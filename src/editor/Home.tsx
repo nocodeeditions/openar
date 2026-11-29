@@ -1,14 +1,16 @@
 // Accueil (tableau de bord) : projets récents (aperçu, auteur, interrupteur « Publié », modifier les infos du projet,
 // dupliquer, supprimer),
 // nouveau projet (dans un dossier de l'ordinateur, avec son cartel : auteurs, année, promo, miniature…), ouvrir un
-// dossier, réglages (publication, templates, plugins), aide ;
+// dossier, réglages (publication, templates, plugins), aide, catalogue du template (s'il en a un : projets en ligne,
+// administration réservée, CatalogueDialog.tsx) ;
 // lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée ; en pied de page, la
 // version de l'appli et ses nouveautés.
 
-import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
+import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Library, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cardProblems, type CoverShape, missingSentence } from "../core/card.ts";
 import type { Project } from "../core/model.ts";
+import { listCatalogue } from "../export/catalogue.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
 import {
@@ -29,6 +31,7 @@ import { openHelp } from "../help/HelpDialog.tsx";
 import { projectFileName } from "../storage/project-file.ts";
 import { projectTheme, THEME, themeById, themeFile } from "../sdk/themes.ts";
 import { type CardDraft, CardForm, type CoverContext, draftFrom, draftProblems, draftToCard } from "./CardForm.tsx";
+import { CatalogueDialog } from "./CatalogueDialog.tsx";
 import { coverContext, coverToSave, projectCover } from "./cover.ts";
 import { VersionFooter } from "./Changelog.tsx";
 import { prepareTargets } from "./prepare.ts";
@@ -113,6 +116,9 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const target = useTarget();
   const targetReady = targetProblem(target) === "";
   const [settings, setSettings] = useState(false);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  /** Nombre de projets en ligne dans le catalogue du template ; null : pas encore lu (ou pas de catalogue). */
+  const [catalogueCount, setCatalogueCount] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState("");
   const [switching, setSwitching] = useState<string | null>(null);
@@ -123,6 +129,18 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       .catch(() => setRecents([]));
   };
   useEffect(refresh, []);
+  useEffect(() => {
+    const url = THEME.catalogue;
+    if (!url || !online) return;
+    let live = true;
+    listCatalogue(url)
+      .then((r) => live && setCatalogueCount(r.total))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [online]);
+
   useEffect(() => {
     const on = () => setOnline(navigator.onLine);
     window.addEventListener("online", on);
@@ -343,7 +361,15 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           <strong>Aide</strong>
           <span>Comment créer, animer et publier</span>
         </button>
+        {THEME.catalogue ? (
+          <button type="button" className="card-btn" onClick={() => setCatalogueOpen(true)}>
+            <Library size={28} />
+            <strong>Catalogue</strong>
+            <span>{catalogueCount === null ? `Les projets ${THEME.label} en ligne` : `${catalogueCount} projet${catalogueCount > 1 ? "s" : ""} ${THEME.label} en ligne`}</span>
+          </button>
+        ) : null}
       </div>
+      {THEME.catalogue ? <CatalogueDialog theme={THEME} open={catalogueOpen} onClose={() => setCatalogueOpen(false)} onCount={setCatalogueCount} /> : null}
 
       {targetReady ? (
         <section className="home-scan">

@@ -47,6 +47,18 @@ function arcatalogue_settings_page(): void
                         <p class="description">Adresse du lecteur du template (https). Les projets doivent pouvoir être lus depuis cette adresse (CORS).</p></td>
                 </tr>
                 <tr>
+                    <th scope="row"><label for="arcatalogue-app-admin">Administration depuis l'éditeur</label></th>
+                    <td><select id="arcatalogue-app-admin" name="arcatalogue_settings[app_admin]">
+                            <option value="0">Personne</option>
+                            <?php foreach (get_users(['capability' => 'manage_options', 'fields' => ['ID', 'display_name', 'user_login']]) as $u) : ?>
+                                <option value="<?php echo (int) $u->ID; ?>" <?php selected($s['app_admin'], (int) $u->ID); ?>><?php echo esc_html($u->display_name . ' (' . $u->user_login . ')'); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="description">Seul ce compte peut masquer, afficher, revérifier ou supprimer des projets depuis l'éditeur AR, avec un
+                            <a href="<?php echo esc_url(admin_url('profile.php#application-passwords-section')); ?>">mot de passe d'application</a>
+                            créé dans son profil (révocable à tout moment). Les autres administrateurs gèrent le catalogue ici, dans WordPress.</p></td>
+                </tr>
+                <tr>
                     <th scope="row">Profil</th>
                     <td><label><input type="checkbox" name="arcatalogue_settings[promo]" value="1" <?php checked($s['promo']); ?>> Obligatoire dans le cartel</label></td>
                 </tr>

@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.34.0 — 2026-11-29
+
+Catalogue dans l'accueil de l'éditeur, et son administration réservée à Rudy (demande de Rudy).
+
+- **Accueil › Catalogue** (à droite d'Aide ; templates qui ont un catalogue : Sonar, AiR) : le nombre de projets en ligne, et une fenêtre avec les projets référencés et accessibles du catalogue du template (miniature, titre, auteurs, année, profil, date), chacun avec son lien dans le lecteur.
+- **Administration du catalogue**, dans cette fenêtre : tous les projets, masqués et plus accessibles compris (avec ce qui manquait à la dernière vérification), et les actions Masquer / Afficher, Revérifier, Supprimer (avec confirmation). **Un seul compte y a droit** : celui choisi dans les réglages du plugin (« Administration depuis l'éditeur », personne par défaut), avec un **mot de passe d'application** WordPress (révocable, créé dans son profil). C'est le catalogue qui vérifie chaque appel ; une session WordPress ouverte dans le navigateur ne suffit pas. Le mot de passe est gardé pour la session, ou sur l'appareil si on le demande (« Rester connecté sur cet appareil ») ; « Se déconnecter » l'efface.
+- **Plugin WordPress 1.1.0** (`wordpress/ar-catalogue/`) : réglage « Administration depuis l'éditeur », API `admin/` (`me`, `projects`, action sur un projet, suppression). À réinstaller sur les deux sites (le zip remplace l'ancienne version), puis choisir son compte et créer le mot de passe d'application (`wordpress/README.md`).
+- **Vérifié** : eslint, tsc, 69 tests ; WordPress 7.1 dans Docker avec deux administrateurs : sans identifiants, mauvais mot de passe, mot de passe de connexion (pas d'application) → 401 ; autre administrateur avec son propre mot de passe d'application, session WordPress ouverte (cookie et nonce) → 403 ; compte choisi → accès ; masquer (projet absent de la liste publique), afficher, action inconnue (400), préflight CORS depuis l'éditeur. Éditeur dans Chrome (appels au catalogue Sonar détournés vers ce WordPress) : tuile Catalogue (« 2 projets Sonar en ligne »), liste publique, mauvais mot de passe refusé avec son message, connexion, masquer et afficher, revérifier (projet retiré → « Plus accessible » et sa raison), supprimer avec confirmation, déconnexion (rien gardé sur l'appareil) ; 1440 et 390 px sans débordement (sur téléphone, le texte passe à la ligne et les boutons en dessous). **Non vérifié** : les vrais sites (plugin 1.1.0 à installer).
+
 ## 0.33.2 — 2026-11-29
 
 - **AiR a son catalogue** : plugin installé par Rudy sur le WordPress d'interface-media.com, adresse `https://www.interface-media.com/wp-json/ar-catalogue/v1/` dans `themes/air/theme.json`. Vérifié en ligne : fiche du catalogue (nom « AiR », template `air`, lecteur `https://air.interface-media.com/lecteur/`), CORS pour le lecteur, liste vide.

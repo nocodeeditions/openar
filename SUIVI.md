@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.33.2.
+Dernière mise à jour : 29 novembre 2026, version 0.34.0.
 
 ## Ce qu'est l'appli
 
@@ -62,6 +62,10 @@ Dernière mise à jour : 29 novembre 2026, version 0.33.2.
   catalogue » dans Publier. 0.33.1 : le plugin cohabite avec le « catalogue » déjà présent sur le WordPress de No code
   (identifiants `arcatalogue_`, API `ar-catalogue/v1`) ; dans les menus, il s'appelle Sonar ou AiR (nom réglé).
 
+- 0.34.0 : **accueil › Catalogue** (projets en ligne du template) et **administration du catalogue depuis l'éditeur**,
+  réservée au compte choisi dans le plugin (1.1.0), avec un mot de passe d'application WordPress. À faire par Rudy :
+  installer le plugin 1.1.0 sur les deux sites, s'y choisir comme administrateur, créer le mot de passe d'application.
+
 ## En attente
 
 - **Oktopod relie les deux adresses** à l'appli « ar ». okto.it refuse les adresses personnalisées pour une appli avec
@@ -82,8 +86,9 @@ Dernière mise à jour : 29 novembre 2026, version 0.33.2.
    CORS des hébergements (bucket S3 de Sonar) ; au premier vrai dépôt, vérifier le bouton « Demander à apparaître dans
    le catalogue » à 390 et 1440 px (la section, projet non publié, est vérifiée) ; renommer en interne le
    `catalog.json` des cibles ; retenir dans le projet qu'il est au catalogue.
-2. **Admin de chaque catalogue** : masquer, afficher, revérifier, supprimer (0.33). À décider : mettre en avant ?
-   qui y a accès (enseignants MMI pour AiR : un rôle WordPress dédié ?), qui installe le plugin sur les deux sites.
+2. **Admin de chaque catalogue** : dans WordPress (0.33) et depuis l'éditeur, réservée à Rudy (0.34). En attente
+   (Rudy et Oktopod) : sécurisation (garder ou non la page de scan sur l'hébergement ; acceptation automatique ou
+   validation par un enseignant pour AiR) ; mettre en avant ?
 3. **Lecteur, un par template** : fait (0.32, `?p=` en 0.33).
 4. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
    et la clé de l'appli dans Réglages › Publication. On ne fait passer que les valeurs non secrètes (adresse S3, bucket,

@@ -85,6 +85,24 @@ Paramètres : `page` (1 par défaut), `per_page` (50 par défaut, 100 au plus).
 `card` : le cartel public (`publicCard`), sans la description, les crédits ni l'accord. `thumb` : la miniature
 (`cover` de `scene.json`), ou `null`. `id` : 10 caractères (`a-z`, `0-9`), donné par le catalogue.
 
+## Administration
+
+Réservée à **un seul compte**, choisi dans les réglages du catalogue (WordPress : « Administration depuis
+l'éditeur », un administrateur du site ; par défaut personne). Authentification : en-tête `Authorization: Basic`
+avec l'identifiant et un **mot de passe d'application** WordPress de ce compte (créé dans son profil, révocable), en
+https. Une session WordPress ouverte dans le navigateur (cookie) ne suffit pas. Sinon : `401` (identifiants absents
+ou faux) ou `403` (autre compte, ou administration désactivée).
+
+- `GET <base>admin/me` : `{ "name": "<nom du compte>", "catalogue": "<nom du catalogue>" }`.
+- `GET <base>admin/projects` : `{ "projects": [<projet>…] }`, tous les projets (masqués et plus accessibles compris),
+  chacun avec `hidden`, `state` (`ok` ou `unreachable`) et `problems` (dernière vérification).
+- `POST <base>admin/projects/<id>` : `{ "action": "hide" | "show" | "recheck" }` → le projet mis à jour.
+- `DELETE <base>admin/projects/<id>` : retire le projet du catalogue (une nouvelle demande de l'auteur pourra l'y
+  remettre ; pour l'écarter durablement, le masquer).
+
+L'éditeur AR (accueil, bouton **Catalogue**) montre les projets en ligne à tout le monde et ces actions à
+l'administrateur connecté ; le mot de passe d'application est gardé pour la session, ou sur l'appareil s'il le demande.
+
 ## Lecteur
 
 `<lecteur>?p=<id>` : le lecteur demande `<catalogue>projects/<id>` à **son** catalogue, puis charge le projet à l'adresse

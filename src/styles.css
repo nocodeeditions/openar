@@ -220,6 +220,19 @@ kbd {
 .card-btn span { color: var(--muted); font-size: 12px; }
 .card-btn--primary { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
 .card-btn:disabled { opacity: 0.4; }
+.catalogue-admin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); }
+.catalogue-admin .small { display: inline-flex; align-items: center; gap: 6px; }
+.catalogue-list { max-height: min(60vh, 520px); overflow-y: auto; }
+.catalogue-list .list__main { cursor: default; }
+.catalogue-list .list__row { flex-wrap: wrap; padding-right: 4px; }
+.catalogue-list .list__main { flex: 1 1 260px; }
+.catalogue-list .list__label, .catalogue-list .list__meta { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  /* Téléphone : le texte sur toute la largeur, les boutons en dessous, à droite. */
+  .catalogue-list .list__main { flex-basis: 100%; }
+  .catalogue-list .list__row { justify-content: flex-end; padding-bottom: 4px; }
+}
+.catalogue-problem { color: var(--warn); }
 .status {
   display: flex; gap: 8px; align-items: flex-start;
   padding: 10px 12px; border-radius: 10px; margin: 10px 0;

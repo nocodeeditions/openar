@@ -10,7 +10,12 @@ d'interface-media.com. Sonar : WordPress de nocode-editions.com.
 3. Réglages › Catalogue : nom (**Sonar** sur nocode-editions.com, **AiR** sur interface-media.com ; il remplace « Catalogue » dans les menus de WordPress), template (`air` ou `sonar`), adresse du lecteur
    (`https://air.interface-media.com/lecteur/` ou `https://sonar.nocode-editions.com/lecteur/`), profil obligatoire
    (AiR : oui).
-4. Recopier l'**adresse du catalogue** affichée en bas de la page des réglages
+4. **Administration depuis l'éditeur** (facultatif) : dans les mêmes réglages, choisir le seul compte autorisé (le
+   sien), puis, connecté avec ce compte, Comptes › Profil › **Mots de passe d'application** : nom « Éditeur AR »,
+   Ajouter. Le mot de passe affiché (une seule fois) se saisit dans l'éditeur : accueil › Catalogue › Administration du
+   catalogue. Pour couper l'accès : révoquer ce mot de passe, ou choisir « Personne ». Certaines extensions de sécurité
+   désactivent les mots de passe d'application : il faut alors les autoriser.
+5. Recopier l'**adresse du catalogue** affichée en bas de la page des réglages
    (`https://<site>/wp-json/ar-catalogue/v1/`) dans le `theme.json` du template (`"catalogue"`), puis publier l'éditeur.
    Dès lors, le lecteur du template n'ouvre plus que les projets de ce catalogue (`/lecteur/?p=<id>`).
 
@@ -27,7 +32,9 @@ site qui a déjà un autre catalogue. Dans les menus, il porte le nom réglé (S
 ## Ce qu'il fait
 
 - API publique `/wp-json/ar-catalogue/v1/` : `info`, `requests` (demande, vérifiée aussitôt), `projects`, `projects/<id>`.
-- Menu **Catalogue** : la liste des projets (auteurs, année, état, dernière vérification) ; Masquer / Afficher,
+- API d'administration `/wp-json/ar-catalogue/v1/admin/` : un seul compte, avec un mot de passe d'application (voir
+  `docs/catalogue.md`, « Administration »).
+- Menu **Catalogue** (au nom réglé) : la liste des projets (auteurs, année, état, dernière vérification) ; Masquer / Afficher,
   Revérifier, Ouvrir dans le lecteur, Corbeille. Les infos ne se modifient pas ici : elles viennent du cartel du projet.
 - Revérification automatique (WP-Cron, toutes les heures, 20 projets vus il y a plus de 24 h).
 - 20 demandes par heure et par adresse IP.
