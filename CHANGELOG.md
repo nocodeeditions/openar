@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.35.1 — 2026-11-29
+
+- **Icône de la barre du haut de l'éditeur sans fond** (AiR et Sonar, demande de Rudy) : le « i » d'AiR et l'œil de Sonar se posent directement sur la couleur de la barre, sans carré plus sombre autour. Nouveau fichier `brand.svg` dans chaque thème (le dessin de `icon.svg`, en blanc, sans fond) ; `icon.svg` garde son fond pour l'appli installée.
+- **Vérifié** : construction, eslint, tsc, tests ; barre du haut d'AiR et de Sonar dans Chrome.
+
 ## 0.35.0 — 2026-11-29
 
 - **Template AiR aux couleurs d'interface-media.com** (demande de Rudy, piste A de la proposition) : nuit violacée (#120a1a), panneaux aubergine, texte lait et lilas, **ambre** (#ffba3b, texte aubergine dessus) pour l'action principale, la sélection et les onglets choisis, liens couleur miel. Orange des avertissements changé en saumon (#ff9a62) pour ne pas se confondre avec l'ambre. Contrastes vérifiés (texte 16,7:1, secondaire 7:1, ambre sur fond 11,4:1, aubergine sur ambre 10,4:1).

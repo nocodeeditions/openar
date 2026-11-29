@@ -65,7 +65,8 @@
 }
 
 /* Barre du haut : l'icône de Sonar à la place du nom de l'appli. L'œil occupe 99,93 des 133,23 unités du fichier : l'image
-   est agrandie pour que l'œil fasse 32 px de haut, comme le bouton « Modifier » (la marge noire est rognée). */
+   est agrandie pour que l'œil fasse 32 px de haut, comme le bouton « Modifier » (la marge est rognée). brand.svg : l'œil
+   sans fond, sur la couleur de la barre (icon.svg garde son fond noir pour l'appli installée). */
 :root[data-theme~="sonar"] .brand {
   display: inline-block;
   width: 32px;
@@ -73,7 +74,7 @@
   flex: none;
   overflow: hidden;
   color: transparent;
-  background: url("/sonar/icon.svg") center / calc(32px * 133.23 / 99.93) auto no-repeat;
+  background: url("/sonar/brand.svg") center / calc(32px * 133.23 / 99.93) auto no-repeat;
 }
 /* Nom du projet ouvert, à côté de l'icône. */
 :root[data-theme~="sonar"] .topbar__name {
