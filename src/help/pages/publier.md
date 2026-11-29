@@ -25,7 +25,7 @@ Le bouton du haut devient **Publié**. Après une modification, rouvrez la fenê
 Chaque projet publié a un cartel, comme une œuvre dans une exposition. Dans le lecteur, le visiteur touche le bouton **i** (en haut de la page d'accueil, puis dans la barre du haut pendant l'expérience) et lit :
 
 - le titre du projet, le ou les auteurs, avec leur pseudo Instagram s'il est donné ;
-- l'année et, quand le template la demande, la promo (MMI1, MMI2 ou MMI3) ;
+- l'année et, quand le template le demande, le profil (MMI1, MMI2, MMI3, Enseignant ou Ancien étudiant) ;
 - le site web, la description et les crédits, s'ils sont remplis.
 
 Dans la liste « World » de la page de scan, chaque projet affiche aussi ses auteurs, son année et sa promo.
@@ -40,7 +40,7 @@ La miniature présente le projet : en haut du cartel, dans la liste « World »,
 
 Et son format : **4:3** ou **Carrée**. L'image est recadrée au centre et allégée. Elle doit être la vôtre ou libre de droits. Dans un lien de test, la capture de la vue 3D n'apparaît pas (elle n'est faite qu'à la publication) ; l'image cible et l'image importée, si.
 
-Pour publier, le titre, au moins un auteur et l'année sont obligatoires (et la promo quand le template la demande). Il faut aussi cocher **J'accepte que ces informations et la miniature soient publiées avec le projet** : les noms et les comptes des auteurs deviennent visibles par tous. Si quelque chose manque, la fenêtre Publier le dit ; ouvrez **Infos du projet (cartel)** dans cette fenêtre pour le compléter. Sur l'accueil, le bouton crayon de chaque projet ouvre les mêmes infos.
+Pour publier, le titre, au moins un auteur et l'année sont obligatoires (et le profil quand le template le demande). Il faut aussi cocher **J'accepte que ces informations et la miniature soient publiées avec le projet** : les noms et les comptes des auteurs deviennent visibles par tous. Si quelque chose manque, la fenêtre Publier le dit ; ouvrez **Infos du projet (cartel)** dans cette fenêtre pour le compléter. Sur l'accueil, le bouton crayon de chaque projet ouvre les mêmes infos.
 
 Dans les crédits, citez les musiques, modèles 3D et images faits par d'autres, avec leur licence.
 

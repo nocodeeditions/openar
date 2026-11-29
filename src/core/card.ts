@@ -8,7 +8,7 @@
 // theme.json). Pour publier,
 // il faut en plus l'accord des auteurs (leurs noms et leurs comptes deviennent publics).
 
-export const PROMOS = ["MMI1", "MMI2", "MMI3"] as const;
+export const PROMOS = ["MMI1", "MMI2", "MMI3", "Enseignant", "Ancien étudiant"] as const;
 export type Promo = (typeof PROMOS)[number];
 export const MAX_AUTHORS = 8;
 export const NAME_MAX = 80;
@@ -157,7 +157,7 @@ export function cardProblems(name: string, c: ProjectCard | undefined, opts: { p
   if (!name.trim()) out.push("le titre du projet");
   if (!c || c.authors.length === 0) out.push(c?.group ? "au moins un auteur" : "l'auteur");
   if (c?.year === undefined) out.push("l'année");
-  if (opts.promo && !c?.promo) out.push("la promo");
+  if (opts.promo && !c?.promo) out.push("le profil");
   if (opts.publish && c?.consent !== true) out.push("l'accord pour publier ces informations");
   return out;
 }

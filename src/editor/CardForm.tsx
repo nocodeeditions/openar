@@ -173,7 +173,7 @@ export function CardForm({ value, onChange, promo, cover }: { value: CardDraft; 
           <input className="input" value={value.year} inputMode="numeric" maxLength={4} placeholder={thisYear()} onChange={(e) => set({ year: e.target.value.replace(/\D/g, "") })} />
         </Field>
         {promo ? (
-          <Field label="Promo *">
+          <Field label="Profil *">
             <Select<Promo | ""> value={value.promo} options={[{ value: "", label: "Choisir…" }, ...PROMOS.map((p) => ({ value: p, label: p }))]} onChange={(v) => set({ promo: isPromo(v) ? v : "" })} />
           </Field>
         ) : null}
