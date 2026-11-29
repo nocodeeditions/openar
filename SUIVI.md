@@ -63,8 +63,14 @@ Dernière mise à jour : 29 novembre 2026, version 0.34.0.
   (identifiants `arcatalogue_`, API `ar-catalogue/v1`) ; dans les menus, il s'appelle Sonar ou AiR (nom réglé).
 
 - 0.34.0 : **accueil › Catalogue** (projets en ligne du template) et **administration du catalogue depuis l'éditeur**,
-  réservée au compte choisi dans le plugin (1.1.0), avec un mot de passe d'application WordPress. À faire par Rudy :
-  installer le plugin 1.1.0 sur les deux sites, s'y choisir comme administrateur, créer le mot de passe d'application.
+  réservée au compte choisi dans le plugin (1.1.0), avec un mot de passe d'application WordPress. Plugin 1.1.0
+  installé par Rudy sur les deux WordPress ; connexion depuis l'accueil de l'éditeur vérifiée par Rudy (29 novembre).
+- 29 novembre : **premier projet au catalogue Sonar**, publié par FTP sur `https://cdn.nocode-editions.com/ar/`
+  (serveur openresty) avec un `.htaccess` déposé par Rudy dans `ar/` (`Header set Access-Control-Allow-Origin "*"`) :
+  demande acceptée, projet visible dans WordPress et dans le lecteur Sonar (`?p=`), CORS vérifié dans Chrome. À
+  surveiller : `scene.usdz` servi en `application/octet-stream` (l'`AddType` semble ignoré) et refusé en lecture
+  croisée ; Quick Look sur iPhone à essayer. Projet d'essai sans médias : modèles, images, sons et suivi d'image chez
+  cet hébergeur pas encore vérifiés.
 
 ## En attente
 
