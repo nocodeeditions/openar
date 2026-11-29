@@ -4,6 +4,7 @@
 // - relaie la diffusion (POST /api/target, clé AR_TEST_KEY) : l'éditeur envoie une archive et sa cible (bucket S3 ou
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
+// - sert le lecteur unique du template de l'adresse (/lecteur/), qui ouvre un projet où qu'il soit hébergé ;
 // - seule exception : « Tester sur mon téléphone » (POST /api/tests) garde la scène 10 minutes sur le disque,
 //   servie sous /test/<code>/, puis l'efface. Pas de clé : le serveur se protège par la taille (MAX_UPLOAD) et
 //   le nombre de tests actifs (MAX_TESTS).
@@ -337,12 +338,42 @@ async function createTest(req: http.IncomingMessage, res: http.ServerResponse): 
  * Page du lecteur (runtime/index.html) avec le titre donné, au thème du projet (sinon à celui de l'adresse) : posé dans
  * la page elle-même, le visiteur ne voit pas d'abord le thème par défaut le temps que scene.json arrive.
  */
-async function servePlayer(res: http.ServerResponse, title: string, template: string | null): Promise<void> {
+async function servePlayer(res: http.ServerResponse, title: string, template: string | null, meta: Record<string, string> = {}): Promise<void> {
   const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
   if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
-  const out = html.replaceAll("Expérience AR", escHtml(title));
+  const tags = Object.entries(meta)
+    .map(([k, v]) => `<meta name="${k}" content="${escAttr(v)}">`)
+    .join("");
+  const out = html.replaceAll("Expérience AR", escHtml(title)).replace(/<head>/, `<head>${tags}`);
   const theme = THEMES.find((t) => t.id === template);
   send(res, 200, !theme || theme.default ? out : out.replace(/<html\b/, `<html data-template="${theme.id}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+}
+
+/** Fichier du lecteur (viewer.js, chunks/, themes/), pris dans celui de l'appli. */
+async function serveRuntime(req: http.IncomingMessage, res: http.ServerResponse, file: string): Promise<void> {
+  const target = inside(RUNTIME, file);
+  const type = STATIC_TYPES[ext(file)];
+  if (target && type && (await serveFile(req, res, target, type, cacheFor(file)))) return;
+  send(res, 404, "introuvable");
+}
+
+/**
+ * Lecteur unique du template de l'adresse (sinon de ?template=, sinon le template par défaut) : /lecteur/. Il ouvre un
+ * projet fait avec ce template où qu'il soit hébergé (src/viewer/main.ts, page « reader » ; core/scene-doc.ts). Le
+ * serveur ne lit pas le projet : c'est le navigateur du visiteur qui le charge chez son hébergeur.
+ */
+async function serveReader(req: http.IncomingMessage, res: http.ServerResponse, url: URL, rest: string): Promise<void> {
+  if (rest === "") {
+    res.writeHead(301, { location: `/lecteur/${url.search}` });
+    res.end();
+    return;
+  }
+  const file = rest.replace(/^\//, "");
+  if (file !== "" && file !== "index.html") return serveRuntime(req, res, file);
+  const fallback = THEMES.find((t) => t.default) ?? null;
+  const theme = hostTheme(req) ?? THEMES.find((t) => t.id === url.searchParams.get("template")) ?? fallback;
+  if (!theme || !fallback) return page(res, 500, "Lecteur indisponible", "Les templates de l'appli sont absents de ce serveur.");
+  return servePlayer(res, theme.name, theme.id, { "ar-page": "reader", "ar-template": theme.id, "ar-default-template": fallback.id });
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -366,10 +397,7 @@ async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, co
     return send(res, 404, "introuvable");
   }
   // Lecteur : celui de l'appli (viewer.js, chunks/).
-  const target = inside(RUNTIME, file);
-  const type = STATIC_TYPES[ext(file)];
-  if (target && type && (await serveFile(req, res, target, type, cacheFor(file)))) return;
-  send(res, 404, "introuvable");
+  return serveRuntime(req, res, file);
 }
 
 async function cleanup(): Promise<void> {
@@ -476,6 +504,8 @@ const server = http.createServer((req, res) => {
     if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la diffusion passe maintenant par la cible réglée dans l'éditeur (S3 ou FTP)." });
     const t = /^\/test\/([^/]+)(\/.*)?$/.exec(p);
     if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
+    const r = /^\/lecteur(\/.*)?$/.exec(p);
+    if (r && read) return serveReader(req, res, url, r[1] ?? "");
     if (read) return serveEditor(req, res, p);
     send(res, 405, "méthode non permise");
   };

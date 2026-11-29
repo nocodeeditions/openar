@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.32.0 — 2026-11-29
+
+Premier pas vers l'annuaire (décision de Rudy) : **un lecteur unique par template**, qui reconnaît n'importe quel projet fait avec ce template, où qu'il soit hébergé. L'annuaire ne référencera que les projets **accessibles** (vérification automatique : en ligne, lisibles depuis le lecteur, bon template, infos obligatoires et accord des auteurs).
+
+- **Format de `scene.json` : un en-tête** (`src/core/scene-doc.ts`) : `format: "ar-scene"`, `version: 1`, `template` (celui du projet). Écrit à chaque publication, lien de test et export WebAR. Les `scene.json` d'avant n'en ont pas : version 0, template du projet (à défaut, le template par défaut), toujours lus.
+- **Lecteur unique : `/lecteur/`** sur le serveur de l'appli, au template de l'adresse (sinon `?template=`, sinon le template par défaut). Pour l'instant, `?src=<adresse du dossier du projet>` (ou de son `scene.json`), en https ; plus tard, l'annuaire donnera l'adresse des projets accessibles. Le serveur ne lit pas le projet : le navigateur du visiteur le charge chez son hébergeur, qui doit l'autoriser (CORS).
+- **Refus expliqués** : projet d'un autre template, format plus récent que le lecteur, lien incomplet, projet introuvable ou hébergeur qui n'autorise pas la lecture.
+- **Service worker** : `/lecteur/` n'est plus remplacé par l'éditeur.
+- **Vérifié** : eslint, tsc (appli et serveur), 69 tests au vert (dont 4 nouveaux sur l'en-tête) ; serveur en local, Chrome sans écran avec deux hébergeurs (l'un avec CORS, l'autre sans) : projet Sonar ouvert dans le lecteur Sonar (titre, thème), ancien projet sans en-tête ouvert, projet standard refusé par le lecteur Sonar et projet Sonar par le lecteur standard, hébergeur sans CORS, adresse introuvable et lien sans projet refusés avec leur message ; template choisi par l'adresse (air.interface-media.com → AiR). **Non vérifié** : projet avec médias (modèles, images, sons, polices, suivi d'image) chez un autre hébergeur, vrais téléphones, bucket S3 réel.
+
 ## 0.31.0 — 2026-11-28
 
 Réglage « Visite » des scènes (demande de Rudy) : sur iPhone, l'ancien mode caméra + gyroscope tenait mieux la scène que 8th Wall, mais on ne pouvait pas tourner autour. On choisit maintenant, scène par scène.

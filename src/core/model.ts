@@ -729,6 +729,10 @@ export function parseProject(raw: unknown): Project {
 
 /** Contenu de scene.json, la scène lue par le lecteur (lien de test, projet publié). */
 export interface SceneDocument {
+  /** En-tête (core/scene-doc.ts) : "ar-scene", version du format, template du projet. Absent avant la 0.32. */
+  format?: string;
+  version?: number;
+  template?: string;
   fit_size: number;
   project: Project;
   /** Version Quick Look de la première scène (fichier .usdz), si elle a été exportée. */

@@ -132,7 +132,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Les liens de test, les pages publiées dans le bucket NoCode et l'API sont toujours servis par le serveur, jamais
         // par la page de l'éditeur mise en cache. Les pages des plugins (retour d'une connexion, avec ?code=…) non plus.
-        navigateFallbackDenylist: [/^\/test\//, /^\/v\//, /^\/api\//, ...pluginPages(VERSION)],
+        navigateFallbackDenylist: [/^\/test\//, /^\/lecteur(\/|$)/, /^\/v\//, /^\/api\//, ...pluginPages(VERSION)],
       },
     }),
   ],

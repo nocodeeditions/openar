@@ -3,6 +3,10 @@
 // page il affiche :
 // - « project » (p/<id>/) ou « test » (t/<code>/), ou rien (export autonome) : un seul projet, ses fichiers à côté de
 //   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
+// - « reader » (/lecteur/ du serveur de l'appli) : le lecteur unique d'un template (meta ar-template). Il ouvre un projet
+//   fait avec ce template où qu'il soit hébergé, d'après l'en-tête de son scene.json (core/scene-doc.ts) ; l'hébergeur
+//   doit autoriser la lecture depuis ce lecteur (CORS). Pour l'instant : ?src=<adresse du dossier du projet> ; plus
+//   tard, l'annuaire du template donnera l'adresse d'un projet accessible ;
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
 //   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
 // Modes d'affichage : suivi du sol 8th Wall (téléphones ; voir xr8.ts), WebXR avec détection des surfaces (Android
@@ -21,6 +25,7 @@ import * as THREE from "three";
 import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
 import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
+import { sceneRefusal } from "../core/scene-doc.ts";
 import { FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
@@ -32,6 +37,7 @@ const DEG = Math.PI / 180;
 const meta = (name: string): string => document.querySelector(`meta[name="${name}"]`)?.getAttribute("content") ?? "";
 const PAGE = meta("ar-page");
 const SCAN = PAGE === "scan";
+const READER = PAGE === "reader";
 /** Page de scan (« Accueil », « Retour ») : celle où l'on est, sans paramètres. */
 const SCAN_HOME = location.pathname;
 
@@ -145,7 +151,8 @@ world.add(root);
 root.add(shadowFloor());
 
 // ---------- projet affiché ----------
-// `base` : dossier du projet affiché ("" sur la page d'un projet, "p/<id>/" sur la page de scan).
+// `base` : dossier du projet affiché ("" sur la page d'un projet, "p/<id>/" sur la page de scan, adresse complète du
+// dossier dans le lecteur unique).
 interface Doc {
   project: Project;
   quicklook: string | null;
@@ -161,6 +168,9 @@ const views = new Map<number, NodeView>();
 const fileUrl = (file: string): string => `${base}assets/${encodeURIComponent(file)}`;
 const assetUrl = async (file: string): Promise<string> => fileUrl(file);
 
+/** scene.json lisible, mais que ce lecteur n'ouvre pas (autre template, format plus récent) : le message dit pourquoi. */
+class Refused extends Error {}
+
 const docs = new Map<string, Promise<Doc>>();
 function loadDoc(dir: string): Promise<Doc> {
   let d = docs.get(dir);
@@ -169,6 +179,10 @@ function loadDoc(dir: string): Promise<Doc> {
       const res = await fetch(`${dir}scene.json`, { cache: "no-store" });
       if (!res.ok) throw new Error(`scene.json (${res.status})`);
       const raw: unknown = await res.json();
+      if (READER) {
+        const why = sceneRefusal(raw, meta("ar-template"), meta("ar-default-template"));
+        if (why) throw new Refused(why);
+      }
       const doc = typeof raw === "object" && raw !== null ? raw : {};
       const fit: unknown = Reflect.get(doc, "fit_size");
       if (typeof fit === "number" && fit !== FIT_SIZE) console.warn("taille d'ajustement différente", fit);
@@ -1124,7 +1138,7 @@ function projectTargets(p: Project): ImageTarget[] {
   return p.scenes.flatMap((sc): ImageTarget[] => {
     if (sc.anchor !== "Image") return [];
     const a = findAsset(p, sc.anchor_image);
-    return a?.target ? [{ dir: "", sceneId: sc.id, url: fileUrl(a.target) }] : [];
+    return a?.target ? [{ dir: base, sceneId: sc.id, url: fileUrl(a.target) }] : [];
   });
 }
 
@@ -1869,20 +1883,44 @@ async function publishedHere(id: string): Promise<boolean> {
   }
 }
 
+/**
+ * Lecteur unique : dossier du projet (?src=), adresse complète terminée par « / » ; en https (http seulement si le
+ * lecteur l'est aussi, en développement). null s'il manque ou n'est pas valide.
+ */
+function readerSource(): string | null {
+  const src = new URLSearchParams(location.search).get("src") ?? "";
+  try {
+    const u = new URL(src);
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && location.protocol === "http:")) return null;
+    u.search = "";
+    u.hash = "";
+    if (u.pathname.endsWith("/index.html")) u.pathname = u.pathname.slice(0, -"index.html".length);
+    if (u.pathname.endsWith("/scene.json")) u.pathname = u.pathname.slice(0, -"scene.json".length);
+    if (!u.pathname.endsWith("/")) u.pathname += "/";
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
 async function mainProject(): Promise<void> {
   if (PAGE === "test") {
     const until = Date.parse(meta("ar-expires"));
     if (Number.isFinite(until) && until < Date.now()) return closed("Ce lien de test a expiré. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
   }
   if (PAGE === "project" && !(await publishedHere(meta("ar-id")))) return closed("Cette expérience n'est pas (ou plus) publiée.");
+  const dir = READER ? readerSource() : "";
+  if (dir === null) return closed("Aucune expérience à ouvrir : ce lien est incomplet.");
   let doc: Doc;
   try {
-    doc = await loadDoc("");
-  } catch {
+    doc = await loadDoc(dir);
+  } catch (e) {
+    if (e instanceof Refused) return closed(e.message);
+    if (READER) return closed("Impossible de lire cette expérience : elle n'est plus en ligne, ou son hébergeur n'autorise pas sa lecture depuis ce lecteur.");
     ui.mode.textContent = "Impossible de lire la scène (scene.json). Ouvrez cette page depuis un serveur web.";
     return;
   }
-  setProject("", doc);
+  setProject(dir, doc);
   const p = doc.project;
   await loadScene(0);
   const quicklook = doc.quicklook;

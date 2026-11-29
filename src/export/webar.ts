@@ -5,11 +5,12 @@
 //   viewer.js    lecteur (three.js inclus) ; chunks/ : suivi d'image, seulement si une scène est ancrée sur une image
 //   themes/      thème du projet (styles, polices, logo), et ceux qu'il reprend ; rien pour le thème par défaut
 //   scene.usdz   version Quick Look de la première scène posée au sol ou au mur (AR native iPhone, sans comportements)
-//   scene.json   le projet
+//   scene.json   le projet, précédé de son en-tête (format, version, template : core/scene-doc.ts)
 //   assets/      modèles, images et sons utilisés, et la miniature du cartel (scene.json la nomme : `cover`)
 // Le lecteur est servi par l'appli elle-même (public/runtime/) et mis en cache : ces fichiers se préparent hors ligne.
 
 import { zipSync } from "fflate";
+import { sceneHeader } from "../core/scene-doc.ts";
 import { FIT_SIZE, findAsset, nodeAssetId, nodeFontId, type Project, type SceneDocument } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import { type ProjectStore, writeFile } from "../storage/store.ts";
@@ -80,7 +81,9 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
   const runtime = await runtimeFiles();
   const tracking = p.scenes.some((s) => s.anchor === "Image" && findAsset(p, s.anchor_image)?.target);
   const files: ExportFile[] = [];
-  const doc: SceneDocument & { cover?: string } = { fit_size: FIT_SIZE, project: p };
+  const theme = themeById(p.template) ?? THEME;
+  // En-tête (core/scene-doc.ts) : le lecteur unique du template reconnaît le projet, où qu'il soit hébergé.
+  const doc: SceneDocument & { cover?: string } = { ...sceneHeader(theme.id), fit_size: FIT_SIZE, project: p };
   // Même scène que celle que la page de scan ouvre dans « World » : la première qui n'est pas ancrée sur une image.
   const world = p.scenes.find((s) => s.anchor !== "Image");
   if (opts.quickLook && world?.nodes.some((n) => n.visible)) {
@@ -101,7 +104,6 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
     doc.cover = `assets/${name}`;
   }
   opts.onStep?.("Copie des fichiers…");
-  const theme = themeById(p.template) ?? THEME;
   const html = themePage((await (await runtimeFile("index.html")).text()).replaceAll("Expérience AR", escapeHtml(p.name)), theme);
   files.push({ path: "index.html", data: new Blob([html], { type: "text/html" }) });
   for (const f of [...runtime.core, ...(tracking ? runtime.tracking : []), ...(runtime.themes[theme.id] ?? [])]) files.push({ path: f, data: await runtimeFile(f) });
