@@ -2,6 +2,66 @@
    le cube dans la barre du haut, l'accueil centré comme Sonar et AiR (icône, nom, accroche).
    Le template par défaut n'est pas dans data-theme : tout est sous :root[data-template="ar"], posé par applyTheme. */
 
+/* Une pointe de bleu pétrole (variante « Touche », choix de Rudy) : les gris et les boutons blancs du cœur ne changent
+   pas ; le pétrole marque seulement ce qui est choisi, actif ou cliquable (sélection, champ actif, interrupteur, focus,
+   icônes des cartes, liens). Le point du logo est du même pétrole. « Publié » (vert) garde sa couleur d'état. */
+:root[data-template="ar"] {
+  --petrol: #4fb0bc;
+  --petrol-strong: #3a9aa6;
+  --petrol-soft: #1d2a2d;
+}
+:root[data-template="ar"] .input:focus {
+  border-color: var(--petrol);
+}
+:root[data-template="ar"] .toggle input:checked + .toggle__track {
+  background: var(--petrol-strong);
+}
+:root[data-template="ar"] .toggle input:checked + .toggle__track::after {
+  background: #f4f4f6;
+}
+:root[data-template="ar"] :is(.toggle input:focus-visible + .toggle__track, .choice-chips__choice:has(input:focus-visible), .pub-switch:focus-visible) {
+  outline-color: var(--petrol);
+}
+:root[data-template="ar"] .radio input {
+  accent-color: var(--petrol-strong);
+}
+:root[data-template="ar"] .card-btn svg {
+  color: var(--petrol);
+}
+:root[data-template="ar"] .card-btn--primary {
+  border-color: var(--petrol);
+  background: var(--petrol-soft);
+}
+:root[data-template="ar"] .list__row.is-selected {
+  background: color-mix(in srgb, var(--petrol) 18%, transparent);
+}
+:root[data-template="ar"] .chip.is-on {
+  border-color: var(--petrol);
+  background: color-mix(in srgb, var(--petrol) 14%, var(--bg));
+}
+:root[data-template="ar"] .choice-chips__choice:has(input:checked) {
+  border-color: var(--petrol);
+}
+:root[data-template="ar"] :is(.select__opt.is-on, .test-ready__link, .mobile-tabs button.is-on) {
+  color: var(--petrol);
+}
+:root[data-template="ar"] .tile:hover {
+  border-color: var(--petrol);
+}
+:root[data-template="ar"] :is(.split:hover, .split:focus-visible, .split.is-active)::after {
+  background: var(--petrol);
+}
+:root[data-template="ar"] .dropzone {
+  border-color: var(--petrol);
+  background: color-mix(in srgb, var(--petrol) 10%, transparent);
+}
+:root[data-template="ar"] .progress-bar progress::-webkit-progress-value {
+  background: var(--petrol);
+}
+:root[data-template="ar"] .progress-bar progress::-moz-progress-bar {
+  background: var(--petrol);
+}
+
 /* Barre du haut : le cube (public/brand.svg, sans fond) à la place du texte « AR ». */
 :root[data-template="ar"] .brand {
   display: inline-block;
@@ -22,7 +82,7 @@
 :root[data-template="ar"] .home__head {
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 0;
   text-align: center;
 }
 :root[data-template="ar"] .home__head .pill {
@@ -35,6 +95,7 @@
 }
 :root[data-template="ar"] .home__head h1 {
   font-size: 30px;
+  line-height: 1.15;
   letter-spacing: -0.01em;
 }
 :root[data-template="ar"] .home__head p {
@@ -42,6 +103,7 @@
   color: var(--text);
   font-size: 15px;
   line-height: 1.5;
+  white-space: pre-line;
 }
 @media (max-width: 860px) {
   :root[data-template="ar"] .home__logo img {

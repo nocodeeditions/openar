@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.3 — 2026-11-29
+
+- **Open AR : une pointe de bleu pétrole** (variante « Touche » choisie par Rudy) : les gris et les boutons blancs ne changent pas ; le pétrole marque ce qui est choisi ou actif (carte « Nouveau projet », champ actif, interrupteurs, focus au clavier, icônes des cartes de l'accueil, sélections, liens de test, barre de progression). L'interrupteur « Publié » garde son vert d'état.
+- **Logo cube** : arêtes intérieures en blanc plein (au lieu de grisées), point central plus gros (rayon 55 sur 512) et en bleu pétrole. Icône d'appli, onglet et barre du haut redessinés en formes pleines d'après le même dessin (`themes/ar/public/`), icône de l'appli (`public/icon.svg`) alignée.
+- **Accueil d'Open AR** : nom collé au logo, accroche sur deux lignes comme Sonar (« Créez des expériences de réalité augmentée, / publiez-les sur votre propre hébergement. »).
+
 ## 0.36.2 — 2026-11-29
 
 - **Lecteur installable comme une appli** (Sonar, AiR, et tout template) : `/lecteur/` a maintenant son propre manifeste (`/lecteur/manifest.webmanifest`, limité à `/lecteur/`), distinct de celui de l'éditeur. « Ajouter à l'écran d'accueil » (iPhone) ou « Installer l'appli » (Android) l'ouvre en plein écran, sans barre du navigateur. Hors de l'adresse du template, l'appli installée garde `?template=`.
