@@ -167,15 +167,18 @@ export function CatalogueDialog({ theme, open, onClose, onCount }: { theme: Them
         {projects?.map((p) => {
           const shown = p.state === "ok" && !p.hidden;
           return (
-            <li key={p.id} className={`list__row${shown ? "" : " is-muted"}`}>
+            // L'état se lit à la pastille et au mot : pas de ligne grisée, qui atténuerait la pastille rouge.
+            <li key={p.id} className="list__row">
               <div className="list__main">
                 {p.thumb ? <img className="home-thumb" src={p.thumb} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <span className="home-thumb" aria-hidden />}
                 <span className="list__label">
                   {p.name}
                   {p.card ? <span className="list__meta">{cardByline(p.card)}</span> : null}
-                  <span className="list__meta">
-                    {admin ? (p.hidden ? "Masqué · " : p.state === "ok" ? "Accessible · " : "Plus accessible · ") : ""}
-                    Mis à jour le {dateFr(p.updatedAt)}
+                  <span className="list__meta catalogue-state">
+                    {/* Pastille verte (accessible) ou rouge (plus accessible), toujours doublée du mot. */}
+                    <span className={`state-dot state-dot--${p.state === "ok" ? "ok" : "off"}`} aria-hidden />
+                    {p.state === "ok" ? "Accessible" : "Plus accessible"}
+                    {p.hidden ? " · Masqué" : ""} · Mis à jour le {dateFr(p.updatedAt)}
                   </span>
                   {admin && p.state !== "ok"
                     ? p.problems.map((pb) => (

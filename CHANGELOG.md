@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.34.2 — 2026-11-29
+
+- **Pastille d'état dans le catalogue** (demande de Rudy) : verte pour un projet accessible, rouge pour un projet qui ne l'est plus, toujours avec le mot (« Accessible », « Plus accessible ») et, pour l'administrateur, « Masqué » et la raison d'un projet plus accessible. Dans Accueil › Catalogue (vue publique et administration ; les lignes ne sont plus grisées, pour que la pastille reste nette) et dans la liste du **plugin WordPress 1.1.2** (colonne État ; « Masqué » s'ajoute maintenant à l'état au lieu de le remplacer). Les pastilles restent rondes avec le thème Sonar (et AiR), qui met des angles droits partout.
+- **Vérifié** : WordPress 7.1 dans Docker et éditeur dans Chrome, avec un projet accessible, un projet masqué et un projet retiré : bonnes pastilles et bons mots, 1440 et 390 px sans débordement. Eslint, tsc, 69 tests.
+
 ## 0.34.1 — 2026-11-29
 
 - **Catalogue : plus de liste périmée.** Le WordPress de nocode-editions.com a un cache devant lui (Souin, serveur openresty) qui gardait les réponses du catalogue plusieurs minutes : « test image », accepté, n'apparaissait pas dans Accueil › Catalogue, et un projet masqué serait resté visible. L'éditeur et le lecteur ajoutent maintenant un paramètre unique à chaque appel au catalogue ; le **plugin 1.1.1** interdit en plus tout cache sur son API (`Cache-Control: no-store, private`, `X-Accel-Expires: 0`). Les réponses de l'administration n'étaient pas gardées (le cache refuse les 401 et les requêtes identifiées).

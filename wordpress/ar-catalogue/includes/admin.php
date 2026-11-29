@@ -105,12 +105,13 @@ add_action('manage_' . ARCATALOGUE_POST_TYPE . '_posts_custom_column', function 
             if (!$p) {
                 break;
             }
+            // Pastille verte (accessible) ou rouge (plus accessible), toujours doublée du mot.
+            $ok = arcatalogue_is_ok($p);
+            printf('<span class="arcatalogue-dot arcatalogue-dot--%s" aria-hidden="true"></span>%s', $ok ? 'ok' : 'off', $ok ? 'Accessible' : '<strong style="color:#b32d2e">Plus accessible</strong>');
             if (arcatalogue_is_hidden($p)) {
-                echo '<strong>Masqué</strong>';
-            } elseif (arcatalogue_is_ok($p)) {
-                echo 'Accessible';
-            } else {
-                echo '<strong style="color:#b32d2e">Plus accessible</strong>';
+                echo '<br><strong>Masqué</strong>';
+            }
+            if (!$ok) {
                 $problems = json_decode((string) get_post_meta($id, '_arcatalogue_problems', true), true);
                 foreach (is_array($problems) ? $problems : [] as $pb) {
                     echo '<br><small>' . esc_html((string) $pb) . '</small>';
@@ -201,6 +202,10 @@ add_action('admin_notices', function (): void {
 add_action('admin_head-edit.php', function (): void {
     $screen = get_current_screen();
     if ($screen && $screen->post_type === ARCATALOGUE_POST_TYPE) {
-        echo '<style>.post-type-' . esc_attr(ARCATALOGUE_POST_TYPE) . ' a.row-title{pointer-events:none;color:inherit}</style>';
+        $t = '.post-type-' . esc_attr(ARCATALOGUE_POST_TYPE);
+        echo '<style>' . $t . ' a.row-title{pointer-events:none;color:inherit}'
+            . $t . ' .arcatalogue-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}'
+            . $t . ' .arcatalogue-dot--ok{background:#00a32a}'
+            . $t . ' .arcatalogue-dot--off{background:#d63638}</style>';
     }
 });

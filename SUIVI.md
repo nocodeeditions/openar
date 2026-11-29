@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.34.1.
+Dernière mise à jour : 29 novembre 2026, version 0.34.2.
 
 ## Ce qu'est l'appli
 
@@ -73,7 +73,9 @@ Dernière mise à jour : 29 novembre 2026, version 0.34.1.
   suivi d'image sur un vrai iPhone. Le `.htaccess` est expliqué dans Aide › Publier (0.34.1).
 - 0.34.1 : le WordPress de nocode-editions.com a un **cache (Souin) devant lui** : il gardait les réponses du
   catalogue (liste périmée). Corrigé par un paramètre unique côté éditeur et lecteur, et par le **plugin 1.1.1**
-  (`no-store`) : **à réinstaller sur les deux sites**.
+  (`no-store`).
+- 0.34.2 : pastille verte ou rouge (avec le mot) pour l'état des projets, dans Accueil › Catalogue et dans le
+  **plugin 1.1.2** : **à réinstaller sur les deux sites** (il contient aussi le correctif du cache de la 1.1.1).
 
 ## En attente
 

@@ -233,6 +233,10 @@ kbd {
   .catalogue-list .list__row { justify-content: flex-end; padding-bottom: 4px; }
 }
 .catalogue-problem { color: var(--warn); }
+.catalogue-state { display: block; }
+.state-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.state-dot--ok { background: var(--ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 25%, transparent); }
+.state-dot--off { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 25%, transparent); }
 .status {
   display: flex; gap: 8px; align-items: flex-start;
   padding: 10px 12px; border-radius: 10px; margin: 10px 0;

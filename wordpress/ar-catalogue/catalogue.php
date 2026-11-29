@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Catalogue
  * Description:       Catalogue des projets publiés avec un template de l'éditeur AR : l'auteur demande à y apparaître, le catalogue accepte les projets accessibles et les donne au lecteur du template.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Text Domain:       ar-catalogue
@@ -14,7 +14,7 @@
 
 defined('ABSPATH') || exit;
 
-const ARCATALOGUE_VERSION = '1.1.1';
+const ARCATALOGUE_VERSION = '1.1.2';
 /** Version de la spécification (docs/catalogue.md). */
 const ARCATALOGUE_API_VERSION = 1;
 /** Dernière version de l'en-tête de scene.json que ce catalogue sait lire (src/core/scene-doc.ts). */
