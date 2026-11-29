@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.33.1.
+Dernière mise à jour : 29 novembre 2026, version 0.33.2.
 
 ## Ce qu'est l'appli
 
@@ -76,11 +76,12 @@ Dernière mise à jour : 29 novembre 2026, version 0.33.1.
 
 ## À faire ensuite (avec Rudy)
 
-1. **Catalogue, un par template** : fait en 0.33 (voir `docs/catalogue.md`, `wordpress/README.md`). Reste, avec Rudy :
-   installer le plugin sur les WordPress d'interface-media.com (AiR, profil obligatoire) et de nocode-editions.com
-   (Sonar), puis renseigner `catalogue` dans `themes/air/theme.json` et `themes/sonar/theme.json` ; régler le CORS des
-   hébergements (bucket S3 de Sonar) ; vérifier la section Catalogue de Publier à 390 et 1440 px une fois une adresse
-   renseignée ; renommer en interne le `catalog.json` des cibles ; retenir dans le projet qu'il est au catalogue.
+1. **Catalogue, un par template** : fait en 0.33 (voir `docs/catalogue.md`, `wordpress/README.md`). En service depuis la
+   0.33.2 : Sonar `https://www.nocode-editions.com/wp-json/ar-catalogue/v1/`, AiR
+   `https://www.interface-media.com/wp-json/ar-catalogue/v1/` (plugins installés par Rudy). Reste, avec Rudy : régler le
+   CORS des hébergements (bucket S3 de Sonar) ; au premier vrai dépôt, vérifier le bouton « Demander à apparaître dans
+   le catalogue » à 390 et 1440 px (la section, projet non publié, est vérifiée) ; renommer en interne le
+   `catalog.json` des cibles ; retenir dans le projet qu'il est au catalogue.
 2. **Admin de chaque catalogue** : masquer, afficher, revérifier, supprimer (0.33). À décider : mettre en avant ?
    qui y a accès (enseignants MMI pour AiR : un rôle WordPress dédié ?), qui installe le plugin sur les deux sites.
 3. **Lecteur, un par template** : fait (0.32, `?p=` en 0.33).

@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.33.2 — 2026-11-29
+
+- **AiR a son catalogue** : plugin installé par Rudy sur le WordPress d'interface-media.com, adresse `https://www.interface-media.com/wp-json/ar-catalogue/v1/` dans `themes/air/theme.json`. Vérifié en ligne : fiche du catalogue (nom « AiR », template `air`, lecteur `https://air.interface-media.com/lecteur/`), CORS pour le lecteur, liste vide.
+- **Sonar a son catalogue** : plugin installé par Rudy sur le WordPress de nocode-editions.com, adresse `https://www.nocode-editions.com/wp-json/ar-catalogue/v1/` dans `themes/sonar/theme.json`. Vérifié en ligne : fiche du catalogue (template `sonar`, lecteur `https://sonar.nocode-editions.com/lecteur/`), CORS pour le lecteur, liste vide. Dès lors, le lecteur Sonar n'ouvre que les projets de ce catalogue (`?p=`) et Publier propose « Demander à apparaître dans le catalogue » aux projets Sonar. AiR (qui reprend Sonar) n'hérite pas de ce catalogue.
+
 ## 0.33.1 — 2026-11-29
 
 - **Plugin WordPress « Catalogue » : cohabite avec un autre catalogue** (le WordPress de nocode-editions.com en a déjà un). Le nom du plugin ne change pas ; dans les menus de WordPress, il porte le nom réglé dans le catalogue (« Sonar » sur nocode-editions.com, « AiR » sur interface-media.com). Tout le reste lui est propre : dossier `wordpress/ar-catalogue/`, fonctions et réglages `arcatalogue_`, page de réglages `arcatalogue`, type de contenu `arcatalogue_projet`, API **`/wp-json/ar-catalogue/v1/`** (spécification et aide mises à jour).

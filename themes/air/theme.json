@@ -14,5 +14,6 @@
   "fonts": [],
   "card": { "promo": true },
   "plugins": ["it.okto.publish"],
-  "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] }
+  "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] },
+  "catalogue": "https://www.interface-media.com/wp-json/ar-catalogue/v1/"
 }
