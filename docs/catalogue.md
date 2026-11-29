@@ -38,7 +38,7 @@ projet dans le catalogue : une nouvelle demande pour la même adresse met à jou
 
 ## API
 
-Adresse de base : celle du `theme.json` (WordPress : `https://<site>/wp-json/catalogue/v1/`). Tout est en JSON (UTF-8).
+Adresse de base : celle du `theme.json` (WordPress : `https://<site>/wp-json/ar-catalogue/v1/`). Tout est en JSON (UTF-8).
 Les réponses portent les en-têtes CORS : l'éditeur et le lecteur appellent le catalogue depuis le navigateur.
 
 ### `GET <base>info` — fiche du catalogue
@@ -93,4 +93,4 @@ catalogue accepte encore `?src=<adresse du projet>`.
 
 ## Implémentations
 
-- `wordpress/catalogue/` : plugin WordPress (PHP 8.0+, WordPress 6.0+).
+- `wordpress/ar-catalogue/` : plugin WordPress (PHP 8.0+, WordPress 6.0+).

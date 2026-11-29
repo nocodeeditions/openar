@@ -40,7 +40,7 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
   "viewport": { "clear": "#101820", "cells": ["#1c2733", "#18222c"], "meters": ["#3a4a5a", "#2c3a48"] },
   "plugins": [],
   "card": { "promo": false },
-  "catalogue": "https://exemple.fr/wp-json/catalogue/v1/"
+  "catalogue": "https://exemple.fr/wp-json/ar-catalogue/v1/"
 }
 ```
 

@@ -4,24 +4,24 @@
 
 defined('ABSPATH') || exit;
 
-const CATALOGUE_MAX_SCENE = 5 * 1024 * 1024;
-const CATALOGUE_MAX_AUTHORS = 8;
-const CATALOGUE_NAME_MAX = 80;
+const ARCATALOGUE_MAX_SCENE = 5 * 1024 * 1024;
+const ARCATALOGUE_MAX_AUTHORS = 8;
+const ARCATALOGUE_NAME_MAX = 80;
 
 /**
- * Adresses en http autorisées (développement seulement) : add_filter('catalogue_allow_http', '__return_true').
+ * Adresses en http autorisées (développement seulement) : add_filter('arcatalogue_allow_http', '__return_true').
  * En production, tout est en https.
  */
-function catalogue_scheme_ok(string $scheme): bool
+function arcatalogue_scheme_ok(string $scheme): bool
 {
-    return $scheme === 'https' || ($scheme === 'http' && apply_filters('catalogue_allow_http', false));
+    return $scheme === 'https' || ($scheme === 'http' && apply_filters('arcatalogue_allow_http', false));
 }
 
 /** Adresse du dossier du projet, ramenée à sa forme canonique ; null si elle n'est pas valide. */
-function catalogue_normalize_url(string $raw): ?string
+function arcatalogue_normalize_url(string $raw): ?string
 {
     $u = wp_parse_url(trim($raw));
-    if (!is_array($u) || empty($u['scheme']) || empty($u['host']) || !catalogue_scheme_ok(strtolower($u['scheme']))) {
+    if (!is_array($u) || empty($u['scheme']) || empty($u['host']) || !arcatalogue_scheme_ok(strtolower($u['scheme']))) {
         return null;
     }
     if (isset($u['user']) || isset($u['pass'])) {
@@ -37,7 +37,7 @@ function catalogue_normalize_url(string $raw): ?string
 }
 
 /** Texte sur une ligne, espaces réduits, coupé à $max caractères. */
-function catalogue_text($v, int $max): string
+function arcatalogue_text($v, int $max): string
 {
     if (!is_string($v)) {
         return '';
@@ -51,14 +51,14 @@ function catalogue_text($v, int $max): string
  *
  * @return array<string, mixed>
  */
-function catalogue_public_card(array $card): array
+function arcatalogue_public_card(array $card): array
 {
     $authors = [];
     foreach (is_array($card['authors'] ?? null) ? $card['authors'] : [] as $a) {
         if (!is_array($a)) {
             continue;
         }
-        $name = catalogue_text($a['name'] ?? '', CATALOGUE_NAME_MAX);
+        $name = arcatalogue_text($a['name'] ?? '', ARCATALOGUE_NAME_MAX);
         if ($name === '') {
             continue;
         }
@@ -68,7 +68,7 @@ function catalogue_public_card(array $card): array
             $author['instagram'] = $insta;
         }
         $authors[] = $author;
-        if (count($authors) >= CATALOGUE_MAX_AUTHORS) {
+        if (count($authors) >= ARCATALOGUE_MAX_AUTHORS) {
             break;
         }
     }
@@ -77,7 +77,7 @@ function catalogue_public_card(array $card): array
     if (is_int($year) && $year >= 1990 && $year <= 2100) {
         $out['year'] = $year;
     }
-    $promo = catalogue_text($card['promo'] ?? '', 40);
+    $promo = arcatalogue_text($card['promo'] ?? '', 40);
     if ($promo !== '') {
         $out['promo'] = $promo;
     }
@@ -93,23 +93,23 @@ function catalogue_public_card(array $card): array
  *
  * @return array{ok: bool, problems: string[], name?: string, card?: array, thumb?: ?string}
  */
-function catalogue_check(string $url): array
+function arcatalogue_check(string $url): array
 {
     $refuse = fn (string ...$p): array => ['ok' => false, 'problems' => $p];
-    $settings_problem = catalogue_settings_problem();
+    $settings_problem = arcatalogue_settings_problem();
     if ($settings_problem !== '') {
         return $refuse($settings_problem);
     }
-    $s = catalogue_settings();
-    $origin = catalogue_reader_origin();
+    $s = arcatalogue_settings();
+    $origin = arcatalogue_reader_origin();
 
     // 1. Adresse publique. wp_safe_remote_get refuse les adresses locales et privées.
     $res = wp_safe_remote_get($url . 'scene.json', [
         'timeout' => 10,
         'redirection' => 3,
-        'limit_response_size' => CATALOGUE_MAX_SCENE + 1,
+        'limit_response_size' => ARCATALOGUE_MAX_SCENE + 1,
         'headers' => ['Origin' => $origin, 'Accept' => 'application/json'],
-        'user-agent' => 'Catalogue/' . CATALOGUE_VERSION . ' (WordPress)',
+        'user-agent' => 'Catalogue/' . ARCATALOGUE_VERSION . ' (WordPress)',
     ]);
     if (is_wp_error($res)) {
         return $refuse('L\'adresse du projet ne répond pas (ou n\'est pas une adresse publique).');
@@ -119,7 +119,7 @@ function catalogue_check(string $url): array
         return $refuse(sprintf('Le fichier scene.json est introuvable à cette adresse (code %d) : vérifiez que le projet est bien publié.', $code));
     }
     $body = (string) wp_remote_retrieve_body($res);
-    if (strlen($body) > CATALOGUE_MAX_SCENE) {
+    if (strlen($body) > ARCATALOGUE_MAX_SCENE) {
         return $refuse('Le fichier scene.json est trop gros (5 Mo au plus).');
     }
     $doc = json_decode($body, true);
@@ -146,7 +146,7 @@ function catalogue_check(string $url): array
     if ($format !== 'ar-scene' || !is_int($version) || $version < 1) {
         return $refuse('Cette adresse ne mène pas à un projet de l\'éditeur AR.');
     }
-    if ($version > CATALOGUE_SCENE_VERSION) {
+    if ($version > ARCATALOGUE_SCENE_VERSION) {
         $problems[] = 'Ce projet utilise un format plus récent que ce catalogue : mettez à jour le plugin Catalogue.';
     }
     $template = is_string($doc['template'] ?? null) ? $doc['template'] : '';
@@ -157,8 +157,8 @@ function catalogue_check(string $url): array
     // 4. Infos obligatoires (cardProblems de src/core/card.ts, avec l'accord des auteurs).
     $project = is_array($doc['project'] ?? null) ? $doc['project'] : [];
     $card_raw = is_array($project['card'] ?? null) ? $project['card'] : [];
-    $name = catalogue_text($project['name'] ?? '', 120);
-    $card = catalogue_public_card($card_raw);
+    $name = arcatalogue_text($project['name'] ?? '', 120);
+    $card = arcatalogue_public_card($card_raw);
     $missing = [];
     if ($name === '') {
         $missing[] = 'le titre du projet';
@@ -176,7 +176,7 @@ function catalogue_check(string $url): array
         $missing[] = 'l\'accord des auteurs pour publier ces informations';
     }
     if ($missing) {
-        $problems[] = 'Il manque ' . catalogue_list($missing) . ' (cartel du projet, dans l\'éditeur), puis publiez de nouveau.';
+        $problems[] = 'Il manque ' . arcatalogue_list($missing) . ' (cartel du projet, dans l\'éditeur), puis publiez de nouveau.';
     }
 
     if ($problems) {
@@ -188,7 +188,7 @@ function catalogue_check(string $url): array
 }
 
 /** « a », « a et b », « a, b et c ». */
-function catalogue_list(array $items): string
+function arcatalogue_list(array $items): string
 {
     if (count($items) <= 1) {
         return (string) ($items[0] ?? '');

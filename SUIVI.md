@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.33.0.
+Dernière mise à jour : 29 novembre 2026, version 0.33.1.
 
 ## Ce qu'est l'appli
 
@@ -57,9 +57,10 @@ Dernière mise à jour : 29 novembre 2026, version 0.33.0.
   (format, version, template : `src/core/scene-doc.ts`). Le lecteur ouvre un projet de son template où qu'il soit
   hébergé (CORS obligatoire chez l'hébergeur) ; pour l'instant par `?src=<dossier du projet>`, en attendant l'annuaire.
 
-- 0.33.0 : **catalogue** : spécification (`docs/catalogue.md`), plugin WordPress (`wordpress/catalogue/`, essayé dans
+- 0.33.0 : **catalogue** : spécification (`docs/catalogue.md`), plugin WordPress (`wordpress/ar-catalogue/`, essayé dans
   un WordPress Docker), champ `catalogue` de `theme.json`, lecteur `?p=<id>`, bouton « Demander à apparaître dans le
-  catalogue » dans Publier.
+  catalogue » dans Publier. 0.33.1 : le plugin cohabite avec le « catalogue » déjà présent sur le WordPress de No code
+  (identifiants `arcatalogue_`, API `ar-catalogue/v1`) ; dans les menus, il s'appelle Sonar ou AiR (nom réglé).
 
 ## En attente
 

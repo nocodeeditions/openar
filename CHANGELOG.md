@@ -2,6 +2,10 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.33.1 — 2026-11-29
+
+- **Plugin WordPress « Catalogue » : cohabite avec un autre catalogue** (le WordPress de nocode-editions.com en a déjà un). Le nom du plugin ne change pas ; dans les menus de WordPress, il porte le nom réglé dans le catalogue (« Sonar » sur nocode-editions.com, « AiR » sur interface-media.com). Tout le reste lui est propre : dossier `wordpress/ar-catalogue/`, fonctions et réglages `arcatalogue_`, page de réglages `arcatalogue`, type de contenu `arcatalogue_projet`, API **`/wp-json/ar-catalogue/v1/`** (spécification et aide mises à jour).
+
 ## 0.33.0 — 2026-11-29
 
 **Catalogue des projets**, un par template (décision de Rudy et Oktopod) : AiR sur le WordPress d'interface-media.com, Sonar sur celui de nocode-editions.com. L'auteur demande à y apparaître ; le catalogue accepte automatiquement les projets **accessibles** ; le lecteur du template n'ouvre que les projets de son catalogue.
