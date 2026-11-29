@@ -1,17 +1,43 @@
-// Catalogue des projets du template (docs/catalogue.md) : l'auteur demande à y apparaître, depuis « Publier ». Le
-// catalogue lit lui-même le projet publié et l'accepte s'il est accessible ; sinon il dit ce qui manque.
+// Catalogue des projets du template (docs/catalogue.md) : l'éditeur y inscrit chaque projet à chaque publication (et
+// le signale quand il est masqué ou dépublié), sans rien demander à l'auteur. Le catalogue lit lui-même le projet
+// publié et l'accepte s'il est accessible ; sinon il dit ce qui manque.
 // Aussi : la liste de ses projets (accueil, bouton « Catalogue ») et son administration.
 
 import { parseCard, type ProjectCard } from "../core/card.ts";
 
-export type CatalogueAnswer = { accepted: true; reader: string | null; hidden: boolean } | { accepted: false; problems: string[] };
+export type CatalogueAnswer = { accepted: true; id: string; reader: string | null; hidden: boolean } | { accepted: false; problems: string[] };
 
 /** Paramètre unique : contourne un cache placé devant le catalogue (le plugin 1.1.1 l'interdit aussi lui-même). */
 export const fresh = (): string => `_=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const get = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined);
 
-/** Demande au catalogue (adresse de son API) d'accueillir le projet publié à `url` (dossier du projet). */
+const readers = new Map<string, Promise<string | null>>();
+
+/**
+ * Adresse du lecteur du template (fiche `info` du catalogue), sans paramètre : la seule adresse publique des projets du
+ * catalogue, et son QR code. null si le catalogue ne répond pas ou n'a pas de lecteur.
+ */
+export function catalogueReader(catalogue: string): Promise<string | null> {
+  let r = readers.get(catalogue);
+  if (!r) {
+    r = (async () => {
+      const res = await fetch(`${catalogue}info?${fresh()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      const reader = get(await res.json(), "reader");
+      return typeof reader === "string" && reader.startsWith("https://") ? reader : null;
+    })();
+    void r.catch(() => readers.delete(catalogue));
+    readers.set(catalogue, r);
+  }
+  return r.catch(() => null);
+}
+
+/**
+ * Inscrit (ou met à jour) le projet publié à `url` (dossier du projet) dans le catalogue, adresse de son API. Appelé
+ * après chaque publication ; aussi après un masquage ou un retrait : le catalogue constate alors que le projet n'est
+ * plus accessible et ne le montre plus.
+ */
 export async function requestListing(catalogue: string, url: string): Promise<CatalogueAnswer> {
   let res: Response;
   try {
@@ -23,11 +49,26 @@ export async function requestListing(catalogue: string, url: string): Promise<Ca
   if (res.ok && get(raw, "status") === "accepted") {
     const project = get(raw, "project");
     const reader = get(project, "reader");
-    return { accepted: true, reader: typeof reader === "string" && reader.startsWith("https://") ? reader : null, hidden: get(project, "hidden") === true };
+    const id = get(project, "id");
+    return { accepted: true, id: typeof id === "string" && /^[a-z0-9]{10}$/.test(id) ? id : "", reader: typeof reader === "string" && reader.startsWith("https://") ? reader : null, hidden: get(project, "hidden") === true };
   }
   const list = get(raw, "problems");
   const problems = Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
   return { accepted: false, problems: problems.length ? problems : [`Le catalogue a refusé la demande (code ${res.status}).`] };
+}
+
+/**
+ * Le projet `id` est-il montré par le catalogue (accessible et non masqué) ? null si le catalogue ne répond pas.
+ * Rouvrir la fenêtre Publier ne refait pas de demande : on demande seulement l'état.
+ */
+export async function catalogueShows(catalogue: string, id: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${catalogue}projects/${id}?${fresh()}`, { cache: "no-store" });
+    if (res.ok) return true;
+    return res.status === 404 || res.status === 410 ? false : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- projets du catalogue ----------

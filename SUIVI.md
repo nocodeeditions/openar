@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.35.1.
+Dernière mise à jour : 29 novembre 2026, version 0.36.0.
 
 ## Ce qu'est l'appli
 
@@ -16,7 +16,9 @@ Dernière mise à jour : 29 novembre 2026, version 0.35.1.
     cadenas dans Réglages › Templates (`"hostOnly": true` dans `themes/air/theme.json`).
   - `https://sonar.nocode-editions.com` : ouvre sur **Sonar**, et **tous les templates** restent accessibles
     (`"hostOnly": false` dans `themes/sonar/theme.json`).
-  - Les autres templates : standard (`themes/ar`) et Okto.it (`themes/okto`, fait par Oktopod).
+  - Les autres templates : **Open AR** (`themes/ar`, template par défaut, ouvert : chacun publie sur son hébergement, avec
+    une page de scan par cible ; nom choisi par Rudy le 29 novembre, ex-« Standard ») et Okto.it (`themes/okto`, fait par
+    Oktopod, qui prévoit de lui donner un catalogue).
 - Adresse technique actuelle : `https://zsv8zxxe.app.okto.page` (appli okto « ar », espace NoCode). On y choisit le
   template avec `?template=ar|sonar|air|okto`.
 
@@ -80,6 +82,19 @@ Dernière mise à jour : 29 novembre 2026, version 0.35.1.
   fond violacé, ambre pour l'action, angles arrondis (Sonar garde ses angles droits : sa règle exclut AiR), titres en
   Unbounded (Sequel, la police du site, est payante), vue 3D sur le même fond violet. À regarder sur un téléphone.
 
+- 0.36.0 : **publication de Sonar et AiR à la Artivive** (décisions de Rudy, 29 novembre) : un seul QR code, celui du
+  lecteur du template, qui reconnaît les images de tous les projets du catalogue (où qu'ils soient hébergés) et liste
+  les projets « World » ; filtre `?annee=` pour une exposition. Publié = listé : l'éditeur inscrit le projet au catalogue
+  à chaque publication (infos de référencement seulement), et le signale quand il est masqué ou dépublié. Lien du
+  projet dans le lecteur et lien autonome en option, sans QR code. Plus de page de scan pour ces templates (elle reste
+  déposée sur la cible : les autres templates s'en servent). `.htaccess` déposé par l'appli sur une cible FTP qui n'en
+  a pas. Images repères en double refusées par le catalogue (le premier projet garde l'image). Page de scan réservée au
+  template par défaut, renommé **Open AR** (plan B de Rudy). **Plugin 1.3.0 à réinstaller sur les deux sites.**
+- 29 novembre, 21 h : **`https://cdn.nocode-editions.com/ar/` n'applique plus son `.htaccess`** (ni CORS ni `AddType` :
+  `scene.usdz` en `application/octet-stream`), alors que le fichier est en place et inchangé. Ça marchait encore à
+  19 h 57. Message envoyé par Rudy à Oktopod (l'hébergeur). Sans CORS, le catalogue marquera les projets « plus
+  accessibles » à sa prochaine vérification.
+
 ## En attente
 
 - **Oktopod relie les deux adresses** à l'appli « ar ». okto.it refuse les adresses personnalisées pour une appli avec
@@ -97,12 +112,13 @@ Dernière mise à jour : 29 novembre 2026, version 0.35.1.
 1. **Catalogue, un par template** : fait en 0.33 (voir `docs/catalogue.md`, `wordpress/README.md`). En service depuis la
    0.33.2 : Sonar `https://www.nocode-editions.com/wp-json/ar-catalogue/v1/`, AiR
    `https://www.interface-media.com/wp-json/ar-catalogue/v1/` (plugins installés par Rudy). Reste, avec Rudy : régler le
-   CORS des hébergements (bucket S3 de Sonar) ; au premier vrai dépôt, vérifier le bouton « Demander à apparaître dans
-   le catalogue » à 390 et 1440 px (la section, projet non publié, est vérifiée) ; renommer en interne le
-   `catalog.json` des cibles ; retenir dans le projet qu'il est au catalogue.
+   CORS des hébergements (bucket S3 de Sonar) ; au premier vrai dépôt, vérifier l'inscription automatique (0.36) ;
+   renommer en interne le `catalog.json` des cibles. Fait en 0.36 : le projet retient son identifiant au catalogue.
+   Deux projets du catalogue avec la même image repère : refusé par le catalogue depuis le plugin 1.3.0. À mesurer :
+   le nombre d'images au-delà duquel la reconnaissance ralentit sur téléphone.
 2. **Admin de chaque catalogue** : dans WordPress (0.33) et depuis l'éditeur, réservée à Rudy (0.34). En attente
-   (Rudy et Oktopod) : sécurisation (garder ou non la page de scan sur l'hébergement ; acceptation automatique ou
-   validation par un enseignant pour AiR) ; mettre en avant ?
+   (Rudy et Oktopod) : mettre en avant ? Décidé le 29 novembre : publié = listé, sans validation (l'administrateur
+   masque ou retire après coup) ; plus de page de scan pour Sonar et AiR (0.36).
 3. **Lecteur, un par template** : fait (0.32, `?p=` en 0.33).
 4. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
    et la clé de l'appli dans Réglages › Publication. On ne fait passer que les valeurs non secrètes (adresse S3, bucket,

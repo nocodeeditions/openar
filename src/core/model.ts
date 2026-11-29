@@ -362,6 +362,8 @@ export interface PublishSettings {
   server_id?: string;
   /** Date de la dernière publication sur le serveur (ISO). */
   published_at?: string;
+  /** Identifiant du projet dans le catalogue du template, une fois accepté (lien du lecteur ?p=). */
+  catalogue_id?: string;
   /** Données des plugins de publication, par identifiant de plugin (chaque plugin lit et vérifie les siennes). */
   plugins?: Record<string, JsonValue>;
 }
@@ -688,6 +690,7 @@ function parsePublish(v: unknown): PublishSettings {
   const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
   if (isObj(v) && typeof v.published_at === "string" && v.published_at) p.published_at = v.published_at;
+  if (isObj(v) && typeof v.catalogue_id === "string" && /^[a-z0-9]{10}$/.test(v.catalogue_id)) p.catalogue_id = v.catalogue_id;
   const plugins = isObj(v) ? v.plugins : null;
   if (isObj(plugins)) {
     const kept: Record<string, JsonValue> = {};

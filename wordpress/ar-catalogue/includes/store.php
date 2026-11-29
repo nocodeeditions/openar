@@ -4,6 +4,10 @@
 //   _arcatalogue_url      adresse du dossier du projet (clé)
 //   _arcatalogue_card     cartel public (JSON)
 //   _arcatalogue_thumb    miniature (adresse) ou vide
+//   _arcatalogue_ar       images repères et scène « World » (JSON, arcatalogue_ar_summary) : lues par le lecteur
+//   _arcatalogue_year     année du cartel (filtre du lecteur, ?annee=)
+//   _arcatalogue_hash     empreinte (SHA-256) d'une image repère, une ligne par image : deux projets montrés n'ont
+//                         jamais la même image (check.php)
 //   _arcatalogue_state    « ok » (accessible) ou « unreachable » (plus accessible à la dernière vérification)
 //   _arcatalogue_problems ce qui manquait à la dernière vérification (JSON)
 //   _arcatalogue_checked  date de la dernière vérification (ISO 8601, UTC)
@@ -99,12 +103,29 @@ function arcatalogue_save(string $url, array $checked): array
     }
     update_post_meta($id, '_arcatalogue_url', $url);
     update_post_meta($id, '_arcatalogue_card', wp_slash(wp_json_encode($checked['card'])));
-    update_post_meta($id, '_arcatalogue_thumb', $checked['thumb'] ?? '');
+    arcatalogue_save_details($id, $checked);
     update_post_meta($id, '_arcatalogue_state', 'ok');
     update_post_meta($id, '_arcatalogue_problems', '[]');
     update_post_meta($id, '_arcatalogue_checked', $now);
     update_post_meta($id, '_arcatalogue_updated', $now);
     return ['post' => get_post($id), 'created' => $created];
+}
+
+/** Miniature, images repères, scène « World » et année d'un projet vérifié. */
+function arcatalogue_save_details(int $id, array $checked): void
+{
+    update_post_meta($id, '_arcatalogue_thumb', $checked['thumb'] ?? '');
+    update_post_meta($id, '_arcatalogue_ar', wp_slash(wp_json_encode($checked['ar'] ?? ['images' => [], 'world' => null])));
+    delete_post_meta($id, '_arcatalogue_hash');
+    foreach ($checked['hashes'] ?? [] as $h) {
+        add_post_meta($id, '_arcatalogue_hash', $h);
+    }
+    $year = $checked['card']['year'] ?? null;
+    if (is_int($year)) {
+        update_post_meta($id, '_arcatalogue_year', $year);
+    } else {
+        delete_post_meta($id, '_arcatalogue_year');
+    }
 }
 
 function arcatalogue_is_hidden(WP_Post $p): bool
@@ -123,6 +144,7 @@ function arcatalogue_project_json(WP_Post $p): array
     $card = json_decode((string) get_post_meta($p->ID, '_arcatalogue_card', true), true);
     $thumb = (string) get_post_meta($p->ID, '_arcatalogue_thumb', true);
     $reader = arcatalogue_settings()['reader'];
+    $ar = json_decode((string) get_post_meta($p->ID, '_arcatalogue_ar', true), true);
     $out = [
         'id' => $p->post_name,
         'url' => (string) get_post_meta($p->ID, '_arcatalogue_url', true),
@@ -130,6 +152,8 @@ function arcatalogue_project_json(WP_Post $p): array
         'name' => $p->post_title,
         'card' => is_array($card) ? $card : ['group' => false, 'authors' => []],
         'thumb' => $thumb !== '' ? $thumb : null,
+        'images' => is_array($ar['images'] ?? null) ? $ar['images'] : [],
+        'world' => is_array($ar['world'] ?? null) ? $ar['world'] : null,
         'createdAt' => mysql2date('Y-m-d\TH:i:s\Z', $p->post_date_gmt, false),
         'updatedAt' => (string) get_post_meta($p->ID, '_arcatalogue_updated', true),
         'checkedAt' => (string) get_post_meta($p->ID, '_arcatalogue_checked', true),
@@ -151,12 +175,31 @@ function arcatalogue_recheck(WP_Post $p): bool
             wp_update_post(wp_slash(['ID' => $p->ID, 'post_title' => $title]));
         }
         update_post_meta($p->ID, '_arcatalogue_card', wp_slash(wp_json_encode($r['card'])));
-        update_post_meta($p->ID, '_arcatalogue_thumb', $r['thumb'] ?? '');
+        arcatalogue_save_details($p->ID, $r);
     }
     update_post_meta($p->ID, '_arcatalogue_state', $r['ok'] ? 'ok' : 'unreachable');
     update_post_meta($p->ID, '_arcatalogue_problems', wp_slash(wp_json_encode($r['problems'])));
     update_post_meta($p->ID, '_arcatalogue_checked', arcatalogue_now());
     return $r['ok'];
+}
+
+/**
+ * Après une mise à jour du plugin : tous les projets sont revérifiés à la prochaine tâche planifiée, pour qu'ils aient
+ * les infos que cette version ajoute (1.2.0 : images repères, scène « World », année ; 1.3.0 : empreintes des images).
+ */
+function arcatalogue_maybe_upgrade(): void
+{
+    if (get_option('arcatalogue_version') === ARCATALOGUE_VERSION) {
+        return;
+    }
+    update_option('arcatalogue_version', ARCATALOGUE_VERSION, false);
+    $ids = get_posts(['post_type' => ARCATALOGUE_POST_TYPE, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids']);
+    foreach ($ids as $id) {
+        update_post_meta((int) $id, '_arcatalogue_checked', '2000-01-01T00:00:00Z');
+    }
+    if (!wp_next_scheduled(ARCATALOGUE_CRON)) {
+        wp_schedule_event(time() + 60, 'hourly', ARCATALOGUE_CRON);
+    }
 }
 
 /** Tâche planifiée (toutes les heures) : revérifie les projets vus il y a plus de 24 h, 20 à la fois. */

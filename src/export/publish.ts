@@ -1,15 +1,16 @@
 // Diffusion sur la cible (bucket S3 ou FTP réglés sur ce poste, voir target.ts) : publication des projets, liste
-// catalog.json lue par la page de scan (et, plus tard, par l'annuaire : chaque projet y a son cartel public),
-// interrupteur « publié ». Les liens de test, eux, restent sur le serveur de l'appli (10 minutes, TestDialog.tsx).
+// catalog.json lue par la page de scan (et par le catalogue du template : interrupteur « publié »), inscription au
+// catalogue du template après chaque envoi (docs/catalogue.md). Les liens de test, eux, restent sur le serveur de l'appli (10 minutes, TestDialog.tsx).
 // Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les fichiers.
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
 // les pages des projets le chargent depuis là (../../viewer.js).
 
 import { parseCard, type ProjectCard, publicCard } from "../core/card.ts";
+import { type CatalogueAnswer, requestListing } from "./catalogue.ts";
 import { findAsset, geoHeading, geoRadius, isFixedView, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
-import { themePage } from "../sdk/themes.ts";
+import { DEFAULT_THEME, projectTheme, type ThemeManifest, themePage } from "../sdk/themes.ts";
 import { publicBase, putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
 import { buildExport, runtimeList as filesOf, runtimeThemes } from "./webar.ts";
 
@@ -46,6 +47,11 @@ export interface CatalogEntry {
   source: string;
   /** Cartel public (auteurs, année, promo, liens ; sans la description ni les crédits) : liste « World », annuaire. */
   card?: ProjectCard;
+  /**
+   * Template du projet (absent avant la 0.36) : la page de scan ne montre que ceux du template par défaut, et le
+   * catalogue du template est prévenu quand le projet est masqué ou retiré.
+   */
+  template?: string;
 }
 
 export interface Catalog {
@@ -83,6 +89,7 @@ function parseCatalog(raw: unknown): Catalog {
       return typeof scene === "number" && str(x, "target") ? [{ scene, sceneName: str(x, "sceneName") || "Scène", target: str(x, "target"), hash: str(x, "hash"), ...(image ? { image } : {}) }] : [];
     });
     const card = parseCard(Reflect.get(e, "card"));
+    const template = str(e, "template");
     return [
       {
         id,
@@ -99,6 +106,7 @@ function parseCatalog(raw: unknown): Catalog {
         published: Reflect.get(e, "published") !== false,
         source: str(e, "source"),
         ...(card ? { card } : {}),
+        ...(template ? { template } : {}),
       },
     ];
   });
@@ -148,7 +156,7 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.ch
  * déposé à la racine (« ../../ » pour p/<id>/). `og` : aperçu du lien partagé (titre, miniature), lu par les messageries
  * et les réseaux sociaux.
  */
-export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}, og: Record<string, string> = {}): Promise<Blob> {
+export async function playerPage(title: string, page: "scan" | "project", root: string, meta: Record<string, string> = {}, og: Record<string, string> = {}, theme?: ThemeManifest): Promise<Blob> {
   const html = await (await runtimeFile("index.html")).text();
   // ar-root : chemin du lecteur, lu par la page pour charger son thème (src/viewer/index.html).
   const tags =
@@ -158,17 +166,21 @@ export async function playerPage(title: string, page: "scan" | "project", root: 
     Object.entries(og)
       .map(([k, v]) => `<meta property="${k}" content="${escapeHtml(v)}">`)
       .join("");
-  const out = themePage(html)
+  const out = themePage(html, theme)
     .replaceAll("Expérience AR", escapeHtml(title))
     .replace(/src="\.\/viewer\.js"/, `src="${root}viewer.js"`)
     .replace(/<head>/, `<head>${tags}`);
   return new Blob([out], { type: "text/html" });
 }
 
-/** Dépose le lecteur et la page de scan à la racine de la cible s'ils datent d'une autre version de l'appli. */
+/**
+ * Dépose le lecteur et la page de scan à la racine de la cible s'ils datent d'une autre version de l'appli. La page de
+ * scan appartient au template par défaut (le template ouvert, sans catalogue) : à ses couleurs, elle ne montre que ses
+ * projets (meta ar-template). Les templates avec catalogue ont leur lecteur (docs/catalogue.md).
+ */
 async function ensureRuntime(t: TargetSettings, c: Catalog, onStep?: (msg: string) => void): Promise<boolean> {
   const names = await runtimeList();
-  const files: PutFile[] = [{ path: "index.html", data: await playerPage("Scanner", "scan", "./") }];
+  const files: PutFile[] = [{ path: "index.html", data: await playerPage("Scanner", "scan", "./", { "ar-template": DEFAULT_THEME.id }, {}, DEFAULT_THEME) }];
   for (const n of names) files.push({ path: n, data: await runtimeFile(n) });
   let stamp = "";
   for (const f of files) stamp += await sha256(f.data);
@@ -178,6 +190,46 @@ async function ensureRuntime(t: TargetSettings, c: Catalog, onStep?: (msg: strin
   await putTargetFiles(t, "", files);
   c.runtime = stamp;
   return true;
+}
+
+// ---------- .htaccess (hébergement FTP) ----------
+
+/**
+ * Fichier .htaccess déposé à la racine d'une cible FTP (serveur Apache) : autorise le lecteur du template et le
+ * catalogue à lire les projets (CORS), donne leur type aux modèles 3D (Quick Look). Même contenu que dans Aide › Publier.
+ */
+export const HTACCESS = `# Déposé par l'éditeur AR : lecture des projets depuis le lecteur et le catalogue du template (CORS),
+# types des modèles 3D (Quick Look sur iPhone).
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>
+AddType model/vnd.usdz+zip .usdz
+AddType model/gltf-binary .glb
+`;
+
+/**
+ * Cible FTP : dépose le .htaccess s'il n'y en a pas. Un .htaccess déjà là n'est jamais remplacé (il peut contenir
+ * d'autres réglages) : s'il n'autorise pas la lecture par le lecteur, l'avertissement le dit.
+ */
+async function ensureHtaccess(t: TargetSettings): Promise<string | null> {
+  if (t.kind !== "ftp") return null;
+  const have = await readTargetFile(t, ".htaccess");
+  if (!have) {
+    await putTargetFiles(t, "", [{ path: ".htaccess", data: new Blob([HTACCESS], { type: "text/plain" }) }]);
+    return null;
+  }
+  return /Access-Control-Allow-Origin/i.test(await have.text())
+    ? null
+    : "Le fichier .htaccess de l'hébergement n'autorise pas la lecture des projets par le lecteur : ajoutez-y les lignes données dans Aide › Publier (« Hébergement FTP : le fichier .htaccess »).";
+}
+
+// ---------- catalogue du template ----------
+
+/** Prévient le catalogue du template (adresse de son API) : le projet `id` publié sur `t` est à jour, masqué ou retiré. */
+async function syncCatalogue(t: TargetSettings, id: string, catalogue: string | null | undefined): Promise<CatalogueAnswer | null> {
+  const base = publicBase(t);
+  if (!catalogue || !base) return null;
+  return requestListing(catalogue, `${base}p/${id}/`);
 }
 
 // ---------- projets ----------
@@ -195,6 +247,8 @@ export interface PublishOptions {
   thumb: Blob | null;
   /** Clé du projet dans les projets récents de l'éditeur. */
   source: string;
+  /** Catalogue du template (adresse de son API) : le projet y est inscrit après l'envoi. */
+  catalogue?: string | null;
   onStep?: (msg: string) => void;
 }
 
@@ -204,6 +258,8 @@ export interface PublishResult {
   images: number;
   world: boolean;
   warnings: string[];
+  /** Réponse du catalogue du template ; null sans catalogue. */
+  listing: CatalogueAnswer | null;
 }
 
 /**
@@ -251,14 +307,18 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     if (other) warnings.push(`Les scènes « ${other} » et « ${im.sceneName} » utilisent la même image repère : seule l'une des deux sera reconnue.`);
     else seen.set(im.hash, im.sceneName);
   }
+  const template = projectTheme(p).id;
   for (const e of cat.projects) {
-    if (e.id === id || !e.published) continue;
+    // Seulement les projets montrés ensemble : même template (la page de scan, ou le lecteur d'un catalogue).
+    if (e.id === id || !e.published || (e.template && e.template !== template)) continue;
     for (const im of e.images) {
       const mine = images.find((x) => x.hash === im.hash);
       if (mine) warnings.push(`L'image repère de « ${mine.sceneName} » est déjà utilisée par « ${e.name} » (scène « ${im.sceneName} ») : seule l'une des deux sera reconnue.`);
     }
   }
 
+  const htaccess = await ensureHtaccess(t);
+  if (htaccess) warnings.push(htaccess);
   await ensureRuntime(t, cat, step);
   const total = keep.reduce((n, f) => n + f.data.size, 0);
   step?.(`Envoi du projet (${(total / 1024 / 1024).toFixed(1).replace(".", ",")} Mo)…`);
@@ -281,15 +341,21 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     published: true,
     source: opts.source,
     ...(p.card ? { card: publicCard(p.card) } : {}),
+    template,
   };
   cat.projects = [entry, ...cat.projects.filter((e) => e.id !== id)];
   step?.("Mise à jour de la liste des projets…");
   await writeCatalog(t, cat);
-  return { id, updatedAt: now, images: images.length, world: world !== null, warnings };
+  if (opts.catalogue) step?.("Mise à jour du catalogue (il vérifie le projet en ligne)…");
+  const listing = await syncCatalogue(t, id, opts.catalogue);
+  return { id, updatedAt: now, images: images.length, world: world !== null, warnings, listing };
 }
 
-/** Interrupteur « publié » : le projet reste sur la cible, mais la page de scan et son lien direct ne l'ouvrent plus. */
-export async function setPublished(t: TargetSettings, id: string, on: boolean): Promise<void> {
+/**
+ * Interrupteur « publié » : le projet reste sur la cible, mais la page de scan et son lien direct ne l'ouvrent plus.
+ * `catalogueOf` : catalogue du template d'un projet (adresse de son API), prévenu du changement.
+ */
+export async function setPublished(t: TargetSettings, id: string, on: boolean, catalogueOf?: (template: string | undefined) => string | null | undefined): Promise<void> {
   const cat = await readCatalog(t);
   const e = cat.projects.find((x) => x.id === id);
   if (!e) throw new Error("Ce projet n'est plus sur la cible de diffusion : publiez-le à nouveau.");
@@ -297,12 +363,14 @@ export async function setPublished(t: TargetSettings, id: string, on: boolean): 
   // Le lecteur déposé doit savoir lire l'interrupteur.
   await ensureRuntime(t, cat);
   await writeCatalog(t, cat);
+  await syncCatalogue(t, id, catalogueOf?.(e.template));
 }
 
-/** Retire complètement un projet de la cible (fichiers et entrée du catalogue). */
-export async function removeProject(t: TargetSettings, id: string): Promise<void> {
+/** Retire complètement un projet de la cible (fichiers et entrée du catalogue) ; `catalogue` (son API) est prévenu. */
+export async function removeProject(t: TargetSettings, id: string, catalogue?: string | null): Promise<void> {
   const cat = await readCatalog(t);
   cat.projects = cat.projects.filter((e) => e.id !== id);
   await writeCatalog(t, cat);
   await removeTargetDir(t, `p/${id}`);
+  await syncCatalogue(t, id, catalogue);
 }

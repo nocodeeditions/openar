@@ -218,7 +218,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
       return json(res, 200, { ok: true });
     }
     if (op === "read") {
-      const file = safeRel(url.searchParams.get("path") ?? "");
+      const file = safeRel(url.searchParams.get("path") ?? "", true);
       if (!file) return json(res, 400, { error: "Fichier invalide." });
       const data = await client.read(file);
       if (!data) return json(res, 404, { error: "Fichier absent." });
@@ -229,7 +229,7 @@ async function relay(req: http.IncomingMessage, res: http.ServerResponse, url: U
       if (names.length > MAX_FILES) return json(res, 400, { error: "Trop de fichiers." });
       const files: { path: string; data: Uint8Array }[] = [];
       for (const n of names) {
-        const rel = safeRel(n);
+        const rel = safeRel(n, dir === "");
         const data = entries[n];
         if (!rel || !data) return json(res, 400, { error: `Nom de fichier refusé : ${n}` });
         files.push({ path: rel ? `${dir ? `${dir}/` : ""}${rel}` : dir, data });

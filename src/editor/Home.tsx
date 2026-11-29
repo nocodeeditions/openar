@@ -3,14 +3,15 @@
 // nouveau projet (dans un dossier de l'ordinateur, avec son cartel : auteurs, année, promo, miniature…), ouvrir un
 // dossier, réglages (publication, templates, plugins), aide, catalogue du template (s'il en a un : projets en ligne,
 // administration réservée, CatalogueDialog.tsx) ;
-// lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée ; en pied de page, la
+// lien et QR code de la page de scan (téléchargeable en SVG) une fois la publication réglée, ou, pour un template avec
+// catalogue, ceux de son lecteur (tous les projets du catalogue, ou ceux d'une année pour une exposition) ; en pied de page, la
 // version de l'appli et ses nouveautés.
 
 import { BookOpen, Copy, FolderOpen, FolderPlus, HardDrive, Library, Monitor, Pencil, Settings2, Trash, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cardProblems, type CoverShape, missingSentence } from "../core/card.ts";
 import type { Project } from "../core/model.ts";
-import { listCatalogue } from "../export/catalogue.ts";
+import { catalogueReader, listCatalogue } from "../export/catalogue.ts";
 import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
 import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
 import {
@@ -38,7 +39,7 @@ import { prepareTargets } from "./prepare.ts";
 import { LinkTools } from "./LinkTools.tsx";
 import { Editor } from "./state.ts";
 import { TargetDialog, useTarget } from "./TargetDialog.tsx";
-import { Confirm, Modal } from "./ui.tsx";
+import { Confirm, Field, Modal } from "./ui.tsx";
 
 /** Le cartel demande la promo quand le thème de l'éditeur le dit (« card.promo » de theme.json). */
 const PROMO = THEME.card.promo;
@@ -85,7 +86,7 @@ function PublishedSwitch({ name, on, disabled, busy, onToggle }: { name: string;
       role="switch"
       aria-checked={on}
       aria-label={`« ${name} » publié`}
-      title={on ? "Publié : visible sur la page de scan. Toucher pour le masquer." : "Non publié. Toucher pour le publier."}
+      title={on ? `Publié : visible ${THEME.catalogue ? `dans le lecteur ${THEME.label}` : "sur la page de scan"}. Toucher pour le masquer.` : "Non publié. Toucher pour le publier."}
       className={`pub-switch${on ? " is-on" : ""}${busy ? " is-busy" : ""}`}
       disabled={disabled}
       onClick={onToggle}
@@ -263,7 +264,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     try {
       if (entry) {
         setBusy(`${entry.published ? "Masquage" : "Publication"} de « ${r.name} »…`);
-        await setPublished(target, entry.id, !entry.published);
+        await setPublished(target, entry.id, !entry.published, (tpl) => (themeById(tpl) ?? THEME).catalogue);
       } else {
         setBusy(`Ouverture de « ${r.name} »…`);
         const { store, project } = await openRecent(r, THEME.id);
@@ -279,13 +280,15 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
           const step = (msg: string) => setBusy(`« ${r.name} » : ${msg}`);
           await prepareTargets(ed, step);
           const thumb = await projectCover(ed.get().project, store, () => readRecentThumb(r).catch(() => null));
-          const res = await publishProject(target, { project: ed.get().project, store, assetUrl: ed.assetUrl, thumb, source: r.key, onStep: step });
+          const res = await publishProject(target, { project: ed.get().project, store, assetUrl: ed.assetUrl, thumb, source: r.key, catalogue: projectTheme(project).catalogue, onStep: step });
           ed.update((p) => {
             p.publish.server_id = res.id;
             p.publish.published_at = res.updatedAt;
+            if (res.listing?.accepted && res.listing.id) p.publish.catalogue_id = res.listing.id;
           });
           await ed.saveNow();
-          if (res.warnings.length) setError(res.warnings.join(" "));
+          const problems = res.listing && !res.listing.accepted ? [`Pas encore dans le catalogue : ${res.listing.problems.join(" ")}`] : [];
+          if (res.warnings.length || problems.length) setError([...res.warnings, ...problems].join(" "));
         } finally {
           ed.dispose();
         }
@@ -371,7 +374,9 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       </div>
       {THEME.catalogue ? <CatalogueDialog theme={THEME} open={catalogueOpen} onClose={() => setCatalogueOpen(false)} onCount={setCatalogueCount} /> : null}
 
-      {targetReady ? (
+      {THEME.catalogue ? (
+        <ReaderSection catalogue={THEME.catalogue} label={THEME.label} />
+      ) : targetReady ? (
         <section className="home-scan">
           <h2 className="section-title">Page de scan</h2>
           <p className="muted small">Le lien et le QR code du lecteur, pour tous les projets publiés. Le bouton de téléchargement donne le QR code en SVG, net à toutes les tailles pour l'impression.</p>
@@ -503,5 +508,36 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
         }}
       />
     </div>
+  );
+}
+
+/**
+ * Template avec catalogue : le lien et le QR code de son lecteur, seule adresse publique des projets (on vise
+ * n'importe quelle image du catalogue, ou on choisit dans la liste « World »). Pour une exposition, le même lecteur
+ * limité aux projets d'une année (?annee=).
+ */
+function ReaderSection({ catalogue, label }: { catalogue: string; label: string }) {
+  const [reader, setReader] = useState<string | null>(null);
+  const [year, setYear] = useState("");
+  useEffect(() => {
+    let live = true;
+    void catalogueReader(catalogue).then((r) => live && setReader(r));
+    return () => {
+      live = false;
+    };
+  }, [catalogue]);
+  if (!reader) return null;
+  const y = Number(year);
+  const yearOk = /^\d{4}$/.test(year) && y >= 1990 && y <= 2100;
+  return (
+    <section className="home-scan">
+      <h2 className="section-title">Lecteur {label}</h2>
+      <p className="muted small">Un seul lien et un seul QR code pour tous les projets du catalogue {label} : on vise n'importe quelle image, ou on choisit un projet dans la liste « World ». Le bouton de téléchargement donne le QR code en SVG, net à toutes les tailles pour l'impression.</p>
+      <LinkTools url={reader} label={`du lecteur ${label}`} file={`qrcode-lecteur-${label.toLowerCase()}.svg`} />
+      <Field label="Pour une exposition : seulement les projets d'une année" hint="Le lecteur ne reconnaît alors que les images des projets de cette année (cartel), et ne liste qu'eux.">
+        <input className="input" type="text" inputMode="numeric" maxLength={4} placeholder={String(new Date().getFullYear())} value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} />
+      </Field>
+      {yearOk ? <LinkTools url={`${reader}?annee=${y}`} label={`du lecteur ${label} (${y})`} file={`qrcode-lecteur-${label.toLowerCase()}-${y}.svg`} /> : null}
+    </section>
   );
 }

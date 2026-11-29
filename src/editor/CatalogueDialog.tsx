@@ -142,7 +142,7 @@ export function CatalogueDialog({ theme, open, onClose, onCount }: { theme: Them
   return (
     <Modal open={open} onClose={onClose} title={`Catalogue ${name}`} wide>
       <p className="muted">
-        Les projets {name} référencés et accessibles en ligne. Chacun s'ouvre dans le lecteur {name}. Pour y apparaître : fenêtre Publier, « Demander à apparaître dans le catalogue ».
+        Les projets {name} référencés et accessibles en ligne. Chacun s'ouvre dans le lecteur {name}. Chaque projet publié avec ce template y est inscrit automatiquement.
       </p>
       {admin ? (
         <div className="catalogue-admin">

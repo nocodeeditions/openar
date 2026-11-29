@@ -1,9 +1,9 @@
 {
-  "label": "Standard",
-  "description": "Le thème sombre d'origine de l'appli.",
+  "label": "Open AR",
+  "description": "Le template ouvert : publiez vos projets sur votre propre hébergement, avec une page de scan (un seul QR code) pour tous vos projets Open AR.",
   "order": 0,
   "default": true,
-  "name": "AR",
+  "name": "Open AR",
   "tagline": "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
   "themeColor": "#17181b",
   "files": false,

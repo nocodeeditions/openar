@@ -31,13 +31,19 @@ site qui a déjà un autre catalogue. Dans les menus, il porte le nom réglé (S
 
 ## Ce qu'il fait
 
-- API publique `/wp-json/ar-catalogue/v1/` : `info`, `requests` (demande, vérifiée aussitôt), `projects`, `projects/<id>`.
+- API publique `/wp-json/ar-catalogue/v1/` : `info`, `requests` (envoyée par l'éditeur à chaque publication, vérifiée
+  aussitôt), `projects` (filtre `year`), `projects/<id>`. Chaque projet porte ses images repères et sa scène « World » :
+  le lecteur reconnaît toutes les images du catalogue (1.2.0).
 - API d'administration `/wp-json/ar-catalogue/v1/admin/` : un seul compte, avec un mot de passe d'application (voir
   `docs/catalogue.md`, « Administration »).
 - Menu **Catalogue** (au nom réglé) : la liste des projets (auteurs, année, état, dernière vérification) ; Masquer / Afficher,
   Revérifier, Ouvrir dans le lecteur, Corbeille. Les infos ne se modifient pas ici : elles viennent du cartel du projet.
 - Revérification automatique (WP-Cron, toutes les heures, 20 projets vus il y a plus de 24 h).
-- 20 demandes par heure et par adresse IP.
+- 10 demandes par heure pour un même projet, 300 par adresse IP (une classe partage souvent la même connexion).
+- Projet désactivé par l'auteur (interrupteur « Publié » de l'éditeur, lu dans le `catalog.json` de la cible) : refusé.
+- Deux projets montrés n'ont jamais la même image repère (empreinte du fichier, 1.3.0) : le premier entré la garde,
+  le second est refusé tant que le premier est montré.
+- Après une mise à jour du plugin, tous les projets sont revérifiés (20 par heure).
 
 ## Essais en local
 

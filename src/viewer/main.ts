@@ -10,6 +10,8 @@
 //   du projet> ;
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
 //   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
+//   Le lecteur unique d'un template avec catalogue fait de même, sans ?p= : avec tous les projets du catalogue, où
+//   qu'ils soient hébergés (un seul QR code pour une exposition), ou ceux d'une année (?annee=2026).
 // Modes d'affichage : suivi du sol 8th Wall (téléphones ; voir xr8.ts), WebXR avec détection des surfaces (Android
 // Chrome, si 8th Wall échoue), caméra + gyroscope (scène en « Point de vue fixe », ou en dernier recours), vue 3D
 // (ordinateur, ou ?vue3d), image repère (MindAR, tous les téléphones).
@@ -37,10 +39,14 @@ import { isXrScene, loadXR8, XR8_CREDIT, XR8_LICENSE, type XR8Api, type XR8Modul
 const DEG = Math.PI / 180;
 const meta = (name: string): string => document.querySelector(`meta[name="${name}"]`)?.getAttribute("content") ?? "";
 const PAGE = meta("ar-page");
-const SCAN = PAGE === "scan";
 const READER = PAGE === "reader";
-/** Page de scan (« Accueil », « Retour ») : celle où l'on est, sans paramètres. */
-const SCAN_HOME = location.pathname;
+/** Accueil du lecteur d'un template avec catalogue (sans ?p=) : la page de scan de tout le catalogue. */
+const READER_HOME = READER && meta("ar-catalogue") !== "" && !new URLSearchParams(location.search).has("p");
+const SCAN = PAGE === "scan" || READER_HOME;
+/** Template dont la page de scan d'une cible montre les projets (le template par défaut) ; "" : tous (avant la 0.36). */
+const SCAN_TEMPLATE = PAGE === "scan" ? meta("ar-template") : "";
+/** Page de scan (« Accueil », « Retour ») : celle où l'on est, sans paramètres (le lecteur garde son ?annee=). */
+const SCAN_HOME = location.pathname + (READER_HOME ? location.search : "");
 
 function el<T extends HTMLElement>(id: string, type: new () => T): T {
   const e = document.getElementById(id);
@@ -2030,6 +2036,10 @@ function parseCatalog(raw: unknown): Entry[] {
     });
     // Projet désactivé dans le tableau de bord de l'éditeur : ni reconnu, ni listé.
     if (Reflect.get(o, "published") === false) return [];
+    // Page de scan : seulement les projets de son template (le template par défaut). Projet publié avant la 0.36 :
+    // template inconnu, il reste montré jusqu'à sa prochaine publication.
+    const template = str(o, "template");
+    if (SCAN_TEMPLATE && template && template !== SCAN_TEMPLATE) return [];
     const g: unknown = Reflect.get(o, "geo");
     const num = (k: string): number | null => {
       const v: unknown = typeof g === "object" && g !== null ? Reflect.get(g, k) : null;
@@ -2042,6 +2052,82 @@ function parseCatalog(raw: unknown): Entry[] {
     // Chemins relatifs à la page de scan (racine de la cible).
     return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, fixed: Reflect.get(o, "fixed") === true, images, geo, byline }];
   });
+}
+
+/** Adresse https (http seulement si le lecteur l'est aussi, en développement) ; null sinon. */
+function webUrl(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  return v.startsWith("https://") || (v.startsWith("http://") && location.protocol === "http:") ? v : null;
+}
+
+/**
+ * Projets d'une page de la liste du catalogue (docs/catalogue.md, « Projet ») : adresses complètes, chez l'hébergeur de
+ * chaque projet. Les images repères et la scène « World » viennent du catalogue (plugin 1.2.0), qui les lit dans
+ * scene.json : le lecteur n'ouvre un projet qu'une fois son image reconnue ou sa carte touchée.
+ */
+function parseCatalogue(raw: unknown): Entry[] {
+  const list = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null);
+  const get = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined);
+  return list.flatMap((o: unknown): Entry[] => {
+    const id = get(o, "id");
+    const url = get(o, "url");
+    const dir = typeof url === "string" ? projectDir(url) : null;
+    if (typeof id !== "string" || !dir) return [];
+    const images = arr(get(o, "images")).flatMap((i: unknown) => {
+      const scene = get(i, "scene");
+      const target = webUrl(get(i, "target"));
+      return typeof scene === "number" && target ? [{ scene, target, image: webUrl(get(i, "image")) }] : [];
+    });
+    const w = get(o, "world");
+    const ws = get(w, "scene");
+    const g = get(w, "geo");
+    const num = (k: string): number | null => {
+      const v = get(g, k);
+      return typeof v === "number" && Number.isFinite(v) ? v : null;
+    };
+    const lat = num("lat");
+    const lng = num("lng");
+    const geo = lat !== null && lng !== null ? { at: [lat, lng] satisfies [number, number], radius: num("radius") ?? 30, heading: num("heading") ?? 0 } : null;
+    const name = get(o, "name");
+    return [
+      {
+        id,
+        name: typeof name === "string" && name ? name : "Expérience AR",
+        dir,
+        thumb: webUrl(get(o, "thumb")),
+        world: typeof ws === "number" ? ws : null,
+        quicklook: get(w, "quicklook") === true && !geo,
+        fixed: get(w, "fixed") === true,
+        images,
+        geo,
+        byline: cardByline(parseCard(get(o, "card"))),
+      },
+    ];
+  });
+}
+
+/** Année demandée dans le lien du lecteur (?annee=2026, pour une exposition) ; null : tout le catalogue. */
+function readerYear(): number | null {
+  const y = new URLSearchParams(location.search).get("annee") ?? "";
+  return /^\d{4}$/.test(y) && Number(y) >= 1990 && Number(y) <= 2100 ? Number(y) : null;
+}
+
+/** Tous les projets montrés par le catalogue du lecteur (ou ceux d'une année), 100 par page, 2 000 au plus. */
+async function catalogueEntries(year: number | null): Promise<Entry[]> {
+  const catalogue = meta("ar-catalogue");
+  const out: Entry[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const q = new URLSearchParams({ per_page: "100", page: String(page), _: Date.now().toString(36) });
+    if (year !== null) q.set("year", String(year));
+    const res = await fetch(`${catalogue}projects?${q.toString()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const raw: unknown = await res.json();
+    const n = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null).length;
+    out.push(...parseCatalogue(raw));
+    const total: unknown = typeof raw === "object" && raw !== null ? Reflect.get(raw, "total") : null;
+    if (n < 100 || (typeof total === "number" && page * 100 >= total)) break;
+  }
+  return out;
 }
 
 let worldEntries: Entry[] = [];
@@ -2161,15 +2247,21 @@ function openWorld(e: Entry): void {
 
 async function mainScan(): Promise<void> {
   ui.start.hidden = true;
-  ui.title.textContent = "Scanner";
-  document.title = "Scanner";
+  const year = READER_HOME ? readerYear() : null;
+  if (!READER_HOME) {
+    ui.title.textContent = "Scanner";
+    document.title = "Scanner";
+  }
   let entries: Entry[];
   try {
-    const res = await fetch("catalog.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(String(res.status));
-    entries = parseCatalog(await res.json());
+    if (READER_HOME) entries = await catalogueEntries(year);
+    else {
+      const res = await fetch("catalog.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      entries = parseCatalog(await res.json());
+    }
   } catch {
-    ui.mode.textContent = "Impossible de lire la liste des expériences. Vérifiez la connexion puis rechargez la page.";
+    ui.mode.textContent = READER_HOME ? "Le catalogue ne répond pas. Vérifiez la connexion puis rechargez la page." : "Impossible de lire la liste des expériences. Vérifiez la connexion puis rechargez la page.";
     return;
   }
   device = await detect();
@@ -2180,7 +2272,7 @@ async function mainScan(): Promise<void> {
   ui.goWorld.textContent = `World${worldEntries.length ? ` · ${worldEntries.length}` : ""}`;
   ui.goImage.disabled = images.length === 0;
   ui.goWorld.disabled = worldEntries.length === 0;
-  ui.note.textContent = !images.length && !worldEntries.length ? "Aucune expérience publiée pour l'instant." : "";
+  ui.note.textContent = !images.length && !worldEntries.length ? (year !== null ? `Aucune expérience de ${year} dans le catalogue.` : "Aucune expérience publiée pour l'instant.") : year !== null ? `Expériences de ${year}.` : "";
   ui.choose.hidden = false;
   ui.projects.hidden = false;
   ui.home.hidden = false;

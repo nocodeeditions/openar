@@ -274,7 +274,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
         <button type="button" className="btn btn--ghost topbar__share" onClick={() => setShare(true)} title={`Exporter une copie du projet, fichier .ar et médias (${MOD}E)`}>
           <Share2 size={16} /> <span>Exporter</span>
         </button>
-        <button type="button" className={`btn btn--primary topbar__publish${published ? " is-published" : ""}`} onClick={() => setPublishing(true)} title={published ? "Publié sur le serveur : mettre à jour ou dépublier" : "Publier sur le serveur (page de scan)"}>
+        <button type="button" className={`btn btn--primary topbar__publish${published ? " is-published" : ""}`} onClick={() => setPublishing(true)} title={published ? "Publié sur le serveur : mettre à jour ou dépublier" : "Publier sur votre hébergement"}>
           <CloudUpload size={16} /> <span>{published ? "Publié" : "Publier"}</span>
         </button>
       </header>

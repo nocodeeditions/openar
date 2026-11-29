@@ -1,6 +1,6 @@
 # Publier
 
-Publier met votre projet en ligne pour de bon, sans date de fin, sur **votre propre hébergement**. Les visiteurs le trouvent ensuite par la **page de scan**.
+Publier met votre projet en ligne pour de bon, sans date de fin, sur **votre propre hébergement**. Les visiteurs le trouvent ensuite par le **lecteur du template**, quand le template a un catalogue (voir « Le catalogue et le lecteur du template »), sinon par la **page de scan** de votre hébergement.
 
 ## La première fois : régler la publication
 
@@ -14,7 +14,7 @@ Ces réglages restent sur votre ordinateur. Les identifiants passent par le serv
 
 ## Hébergement FTP : le fichier .htaccess
 
-Avec un hébergement **FTP** (serveur Apache : o2switch, OVH, la plupart des hébergements mutualisés), déposez une fois un fichier nommé **.htaccess** dans le dossier de publication, à côté de la page de scan (`index.html`). Il contient :
+Avec un hébergement **FTP** (serveur Apache : o2switch, OVH, la plupart des hébergements mutualisés), il faut un fichier nommé **.htaccess** dans le dossier de publication, à côté de la page de scan (`index.html`). **L'appli le dépose elle-même** à la première publication s'il n'y en a pas. S'il y en a déjà un, elle n'y touche pas (il peut contenir d'autres réglages) ; s'il n'autorise pas la lecture des projets, la fenêtre Publier vous prévient : ajoutez-y ces lignes.
 
 ```
 <IfModule mod_headers.c>
@@ -27,7 +27,7 @@ AddType model/gltf-binary .glb
 - La première partie autorise le **lecteur du template** et le **catalogue** à lire vos projets. Sans elle, le catalogue refuse la demande (« L'hébergeur du projet n'autorise pas sa lecture depuis le lecteur ») et le lien du lecteur ne s'ouvre pas.
 - Les deux lignes `AddType` donnent le bon type aux modèles 3D, pour que l'iPhone ouvre la version simple (Quick Look).
 
-Écrivez-le dans un éditeur de texte brut (TextEdit en « Format › Convertir au format texte », ou VS Code) et enregistrez-le sous le nom exact `.htaccess` : un point au début, sans extension (pas `.htaccess.txt` ni `.htaccess.html`). Si votre ordinateur refuse ce nom, déposez-le sous `htaccess.txt` puis renommez-le sur le serveur. Les fichiers qui commencent par un point sont souvent masqués : affichez les fichiers cachés pour le voir. Un seul fichier suffit pour tous les projets publiés dans ce dossier.
+Pour l'écrire vous-même : utilisez un éditeur de texte brut (TextEdit en « Format › Convertir au format texte », ou VS Code) et enregistrez-le sous le nom exact `.htaccess` : un point au début, sans extension (pas `.htaccess.txt` ni `.htaccess.html`). Si votre ordinateur refuse ce nom, déposez-le sous `htaccess.txt` puis renommez-le sur le serveur. Les fichiers qui commencent par un point sont souvent masqués : affichez les fichiers cachés pour le voir. Un seul fichier suffit pour tous les projets publiés dans ce dossier.
 
 Avec un **bucket S3**, rien à déposer : l'autorisation (CORS) se règle dans la configuration du bucket, par son administrateur.
 
@@ -35,7 +35,7 @@ Avec un **bucket S3**, rien à déposer : l'autorisation (CORS) se règle dans l
 
 1. Dans l'éditeur, cliquez sur **Publier**, en haut.
 2. Cliquez sur **Publier** dans la fenêtre. L'appli prépare le suivi des images repères, puis envoie le projet.
-3. Le résultat s'affiche : combien d'images repères la page de scan reconnaîtra, et si le projet apparaît dans la liste « World ».
+3. Le résultat s'affiche : combien d'images repères seront reconnues, et si le projet apparaît dans la liste « World ». Avec un template qui a un catalogue, le projet y est inscrit dans la foulée (voir plus bas).
 
 Le bouton du haut devient **Publié**. Après une modification, rouvrez la fenêtre et cliquez sur **Mettre à jour** : vos changements ne sont en ligne qu'à ce moment-là. Le lien ne change pas.
 
@@ -47,7 +47,7 @@ Chaque projet publié a un cartel, comme une œuvre dans une exposition. Dans le
 - l'année et, quand le template le demande, le profil (MMI1, MMI2, MMI3, Enseignant ou Ancien étudiant) ;
 - le site web, la description et les crédits, s'ils sont remplis.
 
-Dans la liste « World » de la page de scan, chaque projet affiche aussi ses auteurs, son année et sa promo.
+Dans la liste « World » du lecteur (ou de la page de scan), chaque projet affiche aussi ses auteurs, son année et sa promo.
 
 ### La miniature
 
@@ -63,32 +63,42 @@ Pour publier, le titre, au moins un auteur et l'année sont obligatoires (et le 
 
 Dans les crédits, citez les musiques, modèles 3D et images faits par d'autres, avec leur licence.
 
-## La page de scan
+## Le catalogue et le lecteur du template
 
-C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos projets publiés. Copiez-le ou affichez son QR code depuis la fenêtre Publier, ou depuis l'accueil (section **Page de scan**, une fois la publication réglée). Le bouton de téléchargement donne le QR code en **SVG** : net à toutes les tailles, pour l'imprimer sur vos affiches. Le visiteur y trouve deux boutons :
+Certains templates ont un **catalogue** : il répertorie tous les projets faits avec ce template, où qu'ils soient hébergés, et les ouvre dans le **lecteur du template**. Le lecteur est alors la **seule adresse publique** de vos projets : un seul lien et un seul QR code, le même pour tous.
 
-- **Image** : il vise n'importe laquelle de vos images repères, et la bonne scène apparaît. Le bouton **Images**, en haut, montre les images à chercher.
-- **World** : la liste de vos projets posés au sol, au mur ou géolocalisés. Il en touche un pour l'ouvrir.
+**Chaque projet publié est inscrit au catalogue**, sans rien demander : à chaque publication et à chaque mise à jour, l'appli prévient le catalogue, qui vérifie le projet en ligne et met ses infos à jour (titre, cartel, miniature, images repères). Le contenu, lui, reste sur votre hébergement : le lecteur le lit en direct. La fenêtre Publier affiche **« Ce projet est accessible dans le catalogue du lecteur … »**, avec le lien et le QR code du lecteur. Le bouton de téléchargement donne le QR code en **SVG** : net à toutes les tailles, pour l'imprimer sur vos affiches.
 
-Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien direct vers ce projet (option)**.
+Le visiteur scanne le QR code du lecteur et trouve deux boutons :
 
-## Apparaître dans le catalogue
+- **Image** : il vise n'importe quelle image repère d'un projet du catalogue, et la bonne scène apparaît. Le bouton **Images**, en haut, montre les images à chercher.
+- **World** : la liste des projets posés au sol, au mur ou géolocalisés. Il en touche un pour l'ouvrir.
 
-Certains templates ont un **catalogue** : une vitrine de leurs projets, sur le site du template. Un projet publié n'y apparaît pas tout seul : dans la fenêtre Publier, touchez **Demander à apparaître dans le catalogue**. Le catalogue vérifie aussitôt le projet en ligne et l'accepte s'il est **accessible** :
+Pour une exposition, mettez à l'entrée une affiche qui explique cela, avec le QR code du lecteur : il suffit pour toutes les œuvres. Pour limiter le lecteur aux projets d'**une année** (celle du cartel), utilisez sur l'accueil la section **Lecteur**, champ **Pour une exposition** : il donne le lien et le QR code du lecteur pour cette année seulement.
 
-- il est publié et son adresse répond ;
-- son hébergement autorise sa lecture depuis le lecteur du template ;
+Le catalogue accepte un projet s'il est **accessible** :
+
+- il est publié, son adresse répond et il n'est pas masqué par l'interrupteur **Publié** ;
+- son hébergement autorise sa lecture depuis le lecteur du template (le fichier .htaccess, en FTP) ;
 - il a été fait avec ce template ;
 - ses infos sont complètes (titre, auteurs, année, et profil si le template le demande) et les auteurs ont donné leur accord.
 
-Sinon, la fenêtre dit ce qui manque. Sur l'accueil, le bouton **Catalogue** montre les projets du template en ligne, chacun avec son lien dans le lecteur. Une fois accepté, le projet a son lien dans le lecteur du template. Après une mise à jour, refaites la demande pour actualiser ses infos. Le catalogue revérifie chaque jour ses projets : un projet qui n'est plus accessible disparaît, et revient dès qu'il l'est de nouveau.
+Sinon, la fenêtre Publier dit ce qui manque : corrigez-le, puis cliquez sur **Mettre à jour**. Le catalogue revérifie aussi chaque jour ses projets : un projet qui n'est plus accessible disparaît du lecteur, et revient dès qu'il l'est de nouveau. L'administrateur du catalogue peut masquer ou retirer un projet. Sur l'accueil, le bouton **Catalogue** montre les projets du template en ligne.
+
+En option, **Liens directs vers ce projet** donne, sans QR code, le lien du projet seul dans le lecteur, et son **lien autonome** sur votre hébergement, qui s'ouvre sans le lecteur ni le catalogue.
+
+## La page de scan (template sans catalogue)
+
+C'est l'adresse publique du template par défaut, le template ouvert : un seul lien et un seul QR code pour **tous** vos projets de ce template publiés sur votre hébergement (les projets des templates qui ont un catalogue n'y apparaissent pas : ils sont dans leur lecteur). Copiez-le ou affichez son QR code depuis la fenêtre Publier, ou depuis l'accueil (section **Page de scan**, une fois la publication réglée). Le visiteur y trouve les mêmes boutons **Image** et **World**, pour vos projets seulement.
+
+Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien direct vers ce projet (option)**.
 
 <!-- plugins -->
 
 ## Masquer ou retirer un projet
 
-- **Masquer** : sur l'accueil, l'interrupteur **Publié** de chaque projet le retire de la page de scan, sans effacer ses fichiers. Rallumez l'interrupteur pour le remettre aussitôt. Sur un projet jamais publié, ce même interrupteur le publie en entier, sans ouvrir l'éditeur. Si les infos du projet sont incomplètes, elles s'ouvrent pour que vous les complétiez.
-- **Dépublier**, dans la fenêtre Publier : les fichiers sont effacés de l'hébergement. Le projet reste dans l'éditeur ; vous pouvez le republier, mais son lien direct changera.
+- **Masquer** : sur l'accueil, l'interrupteur **Publié** de chaque projet le retire de la page de scan et du catalogue, sans effacer ses fichiers. Rallumez l'interrupteur pour le remettre aussitôt. Sur un projet jamais publié, ce même interrupteur le publie en entier, sans ouvrir l'éditeur. Si les infos du projet sont incomplètes, elles s'ouvrent pour que vous les complétiez.
+- **Dépublier**, dans la fenêtre Publier : les fichiers sont effacés de l'hébergement, et le projet quitte le catalogue. Le projet reste dans l'éditeur ; vous pouvez le republier, mais ses liens directs changeront.
 
 ## Les alertes à la publication
 

@@ -41,10 +41,14 @@ const str = (o: unknown, k: string): string => {
   return typeof v === "string" ? v.trim() : "";
 };
 
-/** Chemin relatif sûr (pas de .., pas de chemin absolu, pas de fichier caché). "" : la racine de la cible. */
-export function safeRel(p: string): string | null {
+/**
+ * Chemin relatif sûr (pas de .., pas de chemin absolu, pas de fichier caché). "" : la racine de la cible.
+ * `htaccess` : accepte aussi le fichier « .htaccess » de la racine (déposé par l'éditeur sur une cible FTP).
+ */
+export function safeRel(p: string, htaccess = false): string | null {
   const clean = p.replace(/^\/+|\/+$/g, "");
   if (clean === "") return "";
+  if (htaccess && clean === ".htaccess") return clean;
   if (clean.length > 400 || clean.split("/").some((s) => s === "" || s === "." || s === ".." || s.startsWith(".") || /[\\\0\r\n]/.test(s))) return null;
   return clean;
 }

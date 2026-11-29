@@ -11,8 +11,11 @@ export async function downloadQrSvg(url: string, file: string): Promise<void> {
   download(new Blob([svg], { type: "image/svg+xml" }), file);
 }
 
-/** Lien à ouvrir, copier, montrer en QR code ou télécharger en QR code SVG (`file` : nom du fichier). */
-export function LinkTools({ url, label, file = "qrcode.svg" }: { url: string; label: string; file?: string }) {
+/**
+ * Lien à ouvrir, copier, montrer en QR code ou télécharger en QR code SVG (`file` : nom du fichier). `withQr` false :
+ * ouvrir et copier seulement (lien secondaire, qui ne doit pas concurrencer le QR code principal).
+ */
+export function LinkTools({ url, label, file = "qrcode.svg", withQr = true }: { url: string; label: string; file?: string; withQr?: boolean }) {
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -40,12 +43,16 @@ export function LinkTools({ url, label, file = "qrcode.svg" }: { url: string; la
         <button type="button" className="icon-btn" aria-label={`Copier le lien ${label}`} title={copied ? "Copié" : "Copier le lien"} onClick={() => void copy()}>
           <Copy size={16} />
         </button>
+        {withQr ? (
+          <>
         <button type="button" className="icon-btn" aria-pressed={qr !== ""} aria-label={`QR code ${label}`} title="QR code" onClick={() => void toggleQr()}>
           <QrCode size={16} />
         </button>
         <button type="button" className="icon-btn" aria-label={`Télécharger le QR code ${label} (SVG)`} title="Télécharger le QR code (SVG)" onClick={() => void downloadQrSvg(url, file)}>
           <Download size={16} />
         </button>
+          </>
+        ) : null}
       </div>
       {qr ? <img className="publish-link__qr" src={qr} alt={`QR code vers ${url}`} width={180} height={180} /> : null}
     </>

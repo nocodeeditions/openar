@@ -7,6 +7,8 @@ defined('ABSPATH') || exit;
 const ARCATALOGUE_MAX_SCENE = 5 * 1024 * 1024;
 const ARCATALOGUE_MAX_AUTHORS = 8;
 const ARCATALOGUE_NAME_MAX = 80;
+/** Image repère la plus lourde que le catalogue télécharge pour calculer son empreinte. */
+const ARCATALOGUE_MAX_IMAGE = 30 * 1024 * 1024;
 
 /**
  * Adresses en http autorisées (développement seulement) : add_filter('arcatalogue_allow_http', '__return_true').
@@ -179,12 +181,163 @@ function arcatalogue_check(string $url): array
         $problems[] = 'Il manque ' . arcatalogue_list($missing) . ' (cartel du projet, dans l\'éditeur), puis publiez de nouveau.';
     }
 
+    // 5. Pas désactivé par l'auteur (interrupteur « Publié » du tableau de bord de l'éditeur).
+    if (arcatalogue_disabled_on_target($url)) {
+        $problems[] = 'L\'auteur a désactivé ce projet dans le tableau de bord de l\'éditeur (interrupteur « Publié »).';
+    }
+
     if ($problems) {
         return $refuse(...$problems);
     }
     $cover = is_string($doc['cover'] ?? null) ? $doc['cover'] : '';
     $thumb = preg_match('~^assets/([^/]+)$~', $cover, $m) ? $url . 'assets/' . rawurlencode($m[1]) : null;
-    return ['ok' => true, 'problems' => [], 'name' => $name, 'card' => $card, 'thumb' => $thumb];
+    $ar = arcatalogue_ar_summary($doc, $url);
+
+    // 6. Images repères libres : le lecteur reconnaît toutes les images du catalogue à la fois, deux projets sur la
+    // même image ne se distingueraient pas. Le premier projet montré garde l'image.
+    $hashes = [];
+    foreach ($ar['images'] as $im) {
+        $h = $im['image'] !== null ? arcatalogue_file_hash($im['image']) : null;
+        if ($h === null) {
+            continue;
+        }
+        $hashes[] = $h;
+        $other = arcatalogue_image_owner($h, $url);
+        if ($other !== null) {
+            $problems[] = sprintf('L\'image repère de la scène « %s » est déjà utilisée par le projet « %s » du catalogue : le lecteur ne pourrait pas les distinguer. Choisissez une autre image, puis publiez de nouveau.', $im['sceneName'], $other);
+        }
+    }
+    if ($problems) {
+        return $refuse(...$problems);
+    }
+    foreach ($ar['images'] as $i => $im) {
+        unset($ar['images'][$i]['sceneName']);
+    }
+    return ['ok' => true, 'problems' => [], 'name' => $name, 'card' => $card, 'thumb' => $thumb, 'ar' => $ar, 'hashes' => array_values(array_unique($hashes))];
+}
+
+/** Empreinte (SHA-256) d'un fichier en ligne ; null s'il est illisible ou trop lourd. */
+function arcatalogue_file_hash(string $url): ?string
+{
+    $res = wp_safe_remote_get($url, [
+        'timeout' => 20,
+        'redirection' => 3,
+        'limit_response_size' => ARCATALOGUE_MAX_IMAGE + 1,
+        'user-agent' => 'Catalogue/' . ARCATALOGUE_VERSION . ' (WordPress)',
+    ]);
+    if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
+        return null;
+    }
+    $body = (string) wp_remote_retrieve_body($res);
+    return $body !== '' && strlen($body) <= ARCATALOGUE_MAX_IMAGE ? hash('sha256', $body) : null;
+}
+
+/**
+ * Titre du projet montré par le catalogue (accessible, non masqué) qui utilise déjà l'image d'empreinte `$hash` ; null
+ * si elle est libre. Le projet à l'adresse `$url` ne compte pas ; s'il est déjà au catalogue, seuls les projets entrés
+ * avant lui comptent (le premier garde l'image).
+ */
+function arcatalogue_image_owner(string $hash, string $url): ?string
+{
+    $self = arcatalogue_find_by_url($url);
+    $args = arcatalogue_visible_query([
+        'posts_per_page' => 1,
+        'orderby' => 'date',
+        'order' => 'ASC',
+        'post__not_in' => $self ? [$self->ID] : [],
+    ]);
+    $args['meta_query'][] = ['key' => '_arcatalogue_hash', 'value' => $hash];
+    if ($self) {
+        $args['date_query'] = [['before' => $self->post_date_gmt, 'column' => 'post_date_gmt']];
+    }
+    $q = new WP_Query($args);
+    return $q->posts ? $q->posts[0]->post_title : null;
+}
+
+/** Fichier d'un projet (assets/<nom>), en adresse complète ; null si le nom n'est pas un simple nom de fichier. */
+function arcatalogue_asset_url(string $url, $file): ?string
+{
+    if (!is_string($file) || $file === '' || str_contains($file, '/') || str_contains($file, '\\') || strlen($file) > 200) {
+        return null;
+    }
+    return $url . 'assets/' . rawurlencode($file);
+}
+
+/**
+ * Ce que le lecteur doit savoir pour reconnaître le projet sans ouvrir son scene.json : ses images repères (scène,
+ * fichier de suivi .mind, image elle-même) et sa scène « World » (la première posée au sol, au mur ou géolocalisée).
+ * Mêmes règles que l'éditeur (src/export/publish.ts) et le lecteur (src/viewer/main.ts).
+ *
+ * @return array{images: array<int, array{scene: int, target: string, image: ?string}>, world: ?array}
+ */
+function arcatalogue_ar_summary(array $doc, string $url): array
+{
+    $project = is_array($doc['project'] ?? null) ? $doc['project'] : [];
+    $assets = [];
+    foreach (is_array($project['assets'] ?? null) ? $project['assets'] : [] as $a) {
+        if (is_array($a) && is_int($a['id'] ?? null)) {
+            $assets[$a['id']] = $a;
+        }
+    }
+    $images = [];
+    $world = null;
+    foreach (is_array($project['scenes'] ?? null) ? $project['scenes'] : [] as $s) {
+        if (!is_array($s) || !is_int($s['id'] ?? null)) {
+            continue;
+        }
+        $anchor = is_string($s['anchor'] ?? null) ? $s['anchor'] : '';
+        if ($anchor === 'Image') {
+            $a = $assets[$s['anchor_image'] ?? -1] ?? null;
+            $target = is_array($a) ? arcatalogue_asset_url($url, $a['target'] ?? null) : null;
+            if ($target !== null && count($images) < 50) {
+                $images[] = ['scene' => $s['id'], 'target' => $target, 'image' => arcatalogue_asset_url($url, $a['file'] ?? null), 'sceneName' => arcatalogue_text($s['name'] ?? '', 60) ?: 'Scène'];
+            }
+            continue;
+        }
+        if ($world !== null || !in_array($anchor, ['Horizontal', 'Vertical', 'Geo'], true)) {
+            continue;
+        }
+        $geo = null;
+        $g = $s['geo'] ?? null;
+        if ($anchor === 'Geo' && is_array($g) && is_numeric($g[0] ?? null) && is_numeric($g[1] ?? null)) {
+            $geo = [
+                'lat' => (float) $g[0],
+                'lng' => (float) $g[1],
+                'radius' => is_numeric($s['geo_radius'] ?? null) ? (float) $s['geo_radius'] : 30.0,
+                'heading' => is_numeric($s['geo_heading'] ?? null) ? (float) $s['geo_heading'] : 0.0,
+            ];
+        }
+        $ql = is_string($doc['quicklook'] ?? null) && $doc['quicklook'] === 'scene.usdz';
+        $world = ['scene' => $s['id'], 'fixed' => ($s['fixed_view'] ?? false) === true, 'quicklook' => $ql && $geo === null, 'geo' => $geo];
+    }
+    return ['images' => $images, 'world' => $world];
+}
+
+/**
+ * Projet publié par l'éditeur sur une cible (…/p/<id>/) : la liste catalog.json de la cible dit s'il est désactivé.
+ * Sans liste lisible (autre hébergement), on ne sait pas : il n'est pas désactivé.
+ */
+function arcatalogue_disabled_on_target(string $url): bool
+{
+    if (!preg_match('~^(.*/)p/([a-z0-9]{10})/$~', $url, $m)) {
+        return false;
+    }
+    $res = wp_safe_remote_get($m[1] . 'catalog.json', [
+        'timeout' => 8,
+        'redirection' => 2,
+        'limit_response_size' => ARCATALOGUE_MAX_SCENE,
+        'user-agent' => 'Catalogue/' . ARCATALOGUE_VERSION . ' (WordPress)',
+    ]);
+    if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
+        return false;
+    }
+    $list = json_decode((string) wp_remote_retrieve_body($res), true);
+    foreach (is_array($list['projects'] ?? null) ? $list['projects'] : [] as $e) {
+        if (is_array($e) && ($e['id'] ?? null) === $m[2]) {
+            return ($e['published'] ?? true) === false;
+        }
+    }
+    return false;
 }
 
 /** « a », « a et b », « a, b et c ». */

@@ -4,7 +4,10 @@
 
 defined('ABSPATH') || exit;
 
-const ARCATALOGUE_RATE_LIMIT = 20;
+/** Demandes par heure pour un même projet (chaque publication en fait une). */
+const ARCATALOGUE_RATE_PROJECT = 10;
+/** Demandes par heure depuis une même adresse IP : large, une classe entière partage souvent la même connexion. */
+const ARCATALOGUE_RATE_IP = 300;
 
 /**
  * Jamais de cache pour l'API du catalogue : un cache placé devant WordPress (Souin, Varnish, nginx…) montrerait une
@@ -38,6 +41,7 @@ function arcatalogue_register_routes(): void
         'args' => [
             'page' => ['type' => 'integer', 'minimum' => 1, 'default' => 1],
             'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50],
+            'year' => ['type' => 'integer', 'minimum' => 1990, 'maximum' => 2100],
         ],
     ]);
     register_rest_route($ns, '/projects/(?P<id>[a-z0-9]{10})', [
@@ -59,17 +63,28 @@ function arcatalogue_rest_info(): WP_REST_Response
     ]);
 }
 
-/** Trop de demandes depuis cette adresse IP dans l'heure ? Compte la demande. */
-function arcatalogue_rate_limited(): bool
+/** Compteur horaire `$key` déjà à `$max` ? Sinon, compte la demande. */
+function arcatalogue_rate_hit(string $key, int $max): bool
 {
-    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
-    $key = 'arcatalogue_rl_' . md5($ip);
     $n = (int) get_transient($key);
-    if ($n >= ARCATALOGUE_RATE_LIMIT) {
+    if ($n >= $max) {
         return true;
     }
     set_transient($key, $n + 1, HOUR_IN_SECONDS);
     return false;
+}
+
+/** Trop de demandes dans l'heure (pour ce projet, ou depuis cette adresse IP) : le message à montrer, sinon "". */
+function arcatalogue_rate_limited(string $url): string
+{
+    if (arcatalogue_rate_hit('arcatalogue_rp_' . md5($url), ARCATALOGUE_RATE_PROJECT)) {
+        return 'Trop de demandes pour ce projet : ses infos seront mises à jour à la prochaine publication, dans une heure au plus tard.';
+    }
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    if (arcatalogue_rate_hit('arcatalogue_rl_' . md5($ip), ARCATALOGUE_RATE_IP)) {
+        return 'Trop de demandes depuis cette connexion : réessayez dans une heure.';
+    }
+    return '';
 }
 
 function arcatalogue_rest_request(WP_REST_Request $req): WP_REST_Response
@@ -83,8 +98,9 @@ function arcatalogue_rest_request(WP_REST_Request $req): WP_REST_Response
     if ($url === null) {
         return new WP_REST_Response(['status' => 'refused', 'problems' => ['L\'adresse du projet doit commencer par https://.']], 400);
     }
-    if (arcatalogue_rate_limited()) {
-        return new WP_REST_Response(['status' => 'refused', 'problems' => ['Trop de demandes depuis cette connexion : réessayez dans une heure.']], 429);
+    $limited = arcatalogue_rate_limited($url);
+    if ($limited !== '') {
+        return new WP_REST_Response(['status' => 'refused', 'problems' => [$limited]], 429);
     }
     $r = arcatalogue_check($url);
     if (!$r['ok']) {
@@ -125,12 +141,17 @@ function arcatalogue_visible_query(array $extra = []): array
 
 function arcatalogue_rest_projects(WP_REST_Request $req): WP_REST_Response
 {
-    $q = new WP_Query(arcatalogue_visible_query([
+    $args = arcatalogue_visible_query([
         'posts_per_page' => (int) $req['per_page'],
         'paged' => (int) $req['page'],
         'orderby' => 'modified',
         'order' => 'DESC',
-    ]));
+    ]);
+    // ?year= : les projets d'une année (cartel), pour une exposition (lecteur ?annee=).
+    if ($req['year'] !== null) {
+        $args['meta_query'][] = ['key' => '_arcatalogue_year', 'value' => (int) $req['year'], 'type' => 'NUMERIC'];
+    }
+    $q = new WP_Query($args);
     return new WP_REST_Response([
         'projects' => array_map('arcatalogue_project_json', $q->posts),
         'total' => (int) $q->found_posts,
