@@ -1,9 +1,86 @@
-/* Thème AiR : les styles de Sonar (extends), avec ses logos : réglages propres ci-dessous. */
-/* AiR : son icône dans la barre de l'éditeur. Sélecteur renforcé ([data-template]) : les editor.css sont chargés par ordre
-   alphabétique, la règle .brand de Sonar (même spécificité) passerait sinon après celle-ci. L'icône est déjà recadrée serré
-   (viewBox 100×100) : affichée à 32 px, sans le zoom qui retire la marge de celle de Sonar. */
+/* Thème AiR : les styles de Sonar (extends), aux couleurs d'interface-media.com : nuit violacée, panneaux aubergine,
+   ambre pour l'action principale et la sélection, angles arrondis (la règle des angles droits de Sonar ne s'applique pas
+   à AiR), Unbounded pour les titres (Sequel, la police du site, n'est pas libre). Réglages propres ci-dessous.
+   Sélecteurs renforcés ([data-template]) : les editor.css sont chargés par ordre alphabétique, les règles de Sonar (même
+   spécificité) passeraient sinon après celles-ci. */
+
+:root[data-template="air"][data-theme~="air"] {
+  /* Palette d'interface-media.com (mode sombre) : --bg, --surface, --ink, --muted, --accent, --accent-ink, --link. */
+  --bg: #120a1a;
+  --panel: #1c1127;
+  /* Un cran au-dessus des panneaux : tuiles, boutons et blocs en relief. */
+  --panel-2: #2a1d3a;
+  /* --line du site (#2f2340), un peu éclairci pour rester visible sur --panel-2. */
+  --line: #3a2b4d;
+  --text: #f1ecf6;
+  --muted: #a79db3;
+  --accent: #ffba3b;
+  --accent-2: #ffd27a;
+  --on-accent: #220e37;
+  /* Orange saumon : l'orange du cœur (#ffb547) se confondrait avec l'ambre de l'accent. */
+  --warn: #ff9a62;
+  --danger: #ff6b6b;
+  --radius: 12px;
+}
+
+/* L'ambre est réservé à la publication et à la sélection (objet choisi dans les listes, puces, interrupteurs, boutons
+   radio). Onglets, outil actif et autres boutons principaux : violet plus clair, contour ambre. */
+:root[data-template="air"][data-theme~="air"] .segmented button.is-on,
+:root[data-template="air"][data-theme~="air"] .tool.is-on {
+  background: #3d2a55;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+:root[data-template="air"][data-theme~="air"] .scene-tab.is-on {
+  background: #3d2a55;
+  border-color: var(--accent);
+  color: var(--text);
+}
+:root[data-template="air"][data-theme~="air"] .btn--primary {
+  background: #3d2a55;
+  border-color: var(--accent);
+  color: var(--text);
+}
+:root[data-template="air"][data-theme~="air"] .btn--primary:hover:not(:disabled) {
+  background: #4a3566;
+}
+/* Publier (barre du haut, fenêtre Publier, plugins de publication : les boutons à l'icône « nuage ») : en ambre. */
+:root[data-template="air"][data-theme~="air"] .topbar__publish,
+:root[data-template="air"][data-theme~="air"] .btn--primary:has(.lucide-cloud-upload) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-template="air"][data-theme~="air"] .topbar__publish:hover:not(:disabled),
+:root[data-template="air"][data-theme~="air"] .btn--primary:has(.lucide-cloud-upload):hover:not(:disabled) {
+  background: var(--accent-2);
+}
+
+/* Titres en Unbounded (large et grasse, comme Sequel sur le site). */
+:root[data-template="air"][data-theme~="air"] .modal__title {
+  font-family: "Unbounded", "Jost", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-template="air"][data-theme~="air"] .card-btn strong {
+  font-family: "Unbounded", "Jost", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Accueil : halo ambre en haut (la lueur du site, --glow-a), à la place du halo gris de Sonar. */
+:root[data-template="air"][data-theme~="air"] .home {
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 186, 59, 0.1), transparent 70%);
+}
+
+/* AiR : son icône dans la barre de l'éditeur. L'icône est déjà recadrée serré (viewBox 100×100) : affichée à 32 px, sans
+   le zoom qui retire la marge de celle de Sonar ; coins arrondis comme les boutons. */
 :root[data-template="air"][data-theme~="air"] .brand {
   background: url("/air/icon.svg") center / 32px 32px no-repeat;
+  border-radius: 8px;
 }
 /* AiR : logo presque carré, un peu moins large que celui de Sonar. */
 :root[data-theme~="air"] .home__brand h1 img {

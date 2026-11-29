@@ -2,6 +2,17 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.35.0 — 2026-11-29
+
+- **Template AiR aux couleurs d'interface-media.com** (demande de Rudy, piste A de la proposition) : nuit violacée (#120a1a), panneaux aubergine, texte lait et lilas, **ambre** (#ffba3b, texte aubergine dessus) pour l'action principale, la sélection et les onglets choisis, liens couleur miel. Orange des avertissements changé en saumon (#ff9a62) pour ne pas se confondre avec l'ambre. Contrastes vérifiés (texte 16,7:1, secondaire 7:1, ambre sur fond 11,4:1, aubergine sur ambre 10,4:1).
+- **Ambre réservé à la publication et à la sélection** (demande de Rudy) : boutons « Publier » (barre du haut, fenêtre Publier, plugin okto.it : ceux à l'icône nuage), objet choisi dans les listes, puces, interrupteurs, boutons radio. Onglets, outil actif et autres boutons principaux (Importer, Enregistrer…) : violet plus clair (#3d2a55) avec un contour ambre.
+- **Icône de l'appli AiR sur fond violet** (#120a1a) au lieu du noir.
+- **Angles arrondis** dans AiR, comme sur le site (boutons en pilule, cartes, fenêtres) : la règle des angles droits de Sonar ne s'applique plus à AiR. Sonar ne change pas.
+- **Titres en Unbounded** (OFL) dans AiR : fenêtres, blocs de l'accueil, titre et cartel du lecteur. Sequel, la police d'interface-media.com, est une police payante (OGJ Type Design) : pas embarquée. Texte courant toujours en Jost.
+- **Vue 3D** de l'éditeur sur le même fond violet, quadrillage dans les mêmes tons ; couleur du navigateur (`themeColor`) à #120a1a.
+- **Lecteur AiR** : fond nuit avec un halo ambre, titre sur bandeau ambre, bouton « Démarrer » ambre en pilule, logo MMI en ambre, cartel aubergine.
+- **Vérifié** : construction (Unbounded téléchargée, empreinte vérifiée), eslint, tsc, tests ; dans Chrome, accueil, Réglages, Nouveau projet et éditeur (vue 3D, panneaux) à 1440 et 390 px sans débordement ; accueil du lecteur AiR et Sonar à 390 px ; accueil de Sonar inchangé. **Non vérifié** : sur un vrai téléphone, et le lecteur pendant une visite (caméra, photo, cartel).
+
 ## 0.34.2 — 2026-11-29
 
 - **Pastille d'état dans le catalogue** (demande de Rudy) : verte pour un projet accessible, rouge pour un projet qui ne l'est plus, toujours avec le mot (« Accessible », « Plus accessible ») et, pour l'administrateur, « Masqué » et la raison d'un projet plus accessible. Dans Accueil › Catalogue (vue publique et administration ; les lignes ne sont plus grisées, pour que la pastille reste nette) et dans la liste du **plugin WordPress 1.1.2** (colonne État ; « Masqué » s'ajoute maintenant à l'état au lieu de le remplacer). Les pastilles restent rondes avec le thème Sonar (et AiR), qui met des angles droits partout.

@@ -21,10 +21,12 @@
   letter-spacing: 0.02em;
 }
 
-/* Angles droits partout, sauf les interrupteurs, les boutons radio (ronds comme dans Punchlines) et les pastilles d'état. */
-:root[data-theme~="sonar"] *,
-:root[data-theme~="sonar"] *::before,
-:root[data-theme~="sonar"] *::after {
+/* Angles droits partout, sauf les interrupteurs, les boutons radio (ronds comme dans Punchlines) et les pastilles d'état.
+   Pas pour AiR, qui garde les angles arrondis de l'éditeur (ceux d'interface-media.com) : la règle, en !important sur
+   tous les éléments, ne pourrait pas être annulée de l'extérieur sans réécrire chaque rayon. */
+:root[data-theme~="sonar"]:not([data-theme~="air"]) *,
+:root[data-theme~="sonar"]:not([data-theme~="air"]) *::before,
+:root[data-theme~="sonar"]:not([data-theme~="air"]) *::after {
   border-radius: 0 !important;
 }
 :root[data-theme~="sonar"] .toggle__track,

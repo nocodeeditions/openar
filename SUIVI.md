@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.34.2.
+Dernière mise à jour : 29 novembre 2026, version 0.35.0.
 
 ## Ce qu'est l'appli
 
@@ -76,6 +76,9 @@ Dernière mise à jour : 29 novembre 2026, version 0.34.2.
   (`no-store`).
 - 0.34.2 : pastille verte ou rouge (avec le mot) pour l'état des projets, dans Accueil › Catalogue et dans le
   **plugin 1.1.2** : **à réinstaller sur les deux sites** (il contient aussi le correctif du cache de la 1.1.1).
+- 0.35.0 : **AiR aux couleurs d'interface-media.com** (décision de Rudy, 29 novembre : piste A, « Nuit Interface ») :
+  fond violacé, ambre pour l'action, angles arrondis (Sonar garde ses angles droits : sa règle exclut AiR), titres en
+  Unbounded (Sequel, la police du site, est payante), vue 3D sur le même fond violet. À regarder sur un téléphone.
 
 ## En attente
 

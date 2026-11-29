@@ -7,13 +7,22 @@
   "hostOnly": true,
   "name": "AiR",
   "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
-  "themeColor": "#000000",
+  "themeColor": "#120a1a",
   "files": true,
   "logo": { "file": "logo.svg", "alt": "AiR" },
   "footer": { "href": "https://www.interface-media.com", "logo": "mmi.svg", "alt": "MMI — Interface", "text": "Made by" },
-  "fonts": [],
+  "fonts": [
+    {
+      "family": "Unbounded",
+      "weights": "200 900",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource-variable/unbounded@5.3.0/files/unbounded-latin-wght-normal.woff2",
+      "sha256": "22f9b928aa3928a896340422b54d690fbb5875c30eae4c106f029c61f2289fd6",
+      "license": "https://cdn.jsdelivr.net/npm/@fontsource-variable/unbounded@5.3.0/LICENSE",
+      "file": "unbounded.woff2"
+    }
+  ],
   "card": { "promo": true },
   "plugins": ["it.okto.publish"],
-  "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] },
+  "viewport": { "clear": "#120a1a", "cells": ["#2a1d3a", "#21162d"], "meters": ["#5a4775", "#3a2b4d"] },
   "catalogue": "https://www.interface-media.com/wp-json/ar-catalogue/v1/"
 }

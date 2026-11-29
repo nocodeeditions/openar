@@ -1,4 +1,33 @@
-/* Lecteur, thème AiR : les styles de Sonar (extends), avec son logo et la mention MMI sur une ligne. */
+/* Lecteur, thème AiR : les styles de Sonar (extends), aux couleurs d'interface-media.com (nuit violacée, ambre, texte
+   aubergine sur l'ambre), angles arrondis à la place des angles droits de Sonar, Unbounded pour les titres. Logo AiR et
+   mention MMI sur une ligne. Chargé après viewer.css de Sonar : même spécificité suffit, sauf contre ses !important. */
 html[data-theme~=air] .logo{height:50px}
-html[data-theme~=air] .brand{flex-direction:row;justify-content:center;gap:10px}
-html[data-theme~=air] .brand svg{height:26px}
+html[data-theme~=air],html[data-theme~=air] body{background:#120a1a;color:#f1ecf6}
+/* Angles arrondis : boutons en pilule (ronds quand ils sont carrés), les autres blocs aux rayons du lecteur. */
+html[data-theme~=air] button:not(.card__main){border-radius:999px !important}
+html[data-theme~=air] #scan div,html[data-theme~=air] #hint{border-radius:18px !important}
+html[data-theme~=air] .card__pic,html[data-theme~=air] #toast{border-radius:14px !important}
+html[data-theme~=air] #geo{border-radius:20px !important}
+html[data-theme~=air] .shoot__modes{border-radius:20px}
+html[data-theme~=air] #shoot-time,html[data-theme~=air] #photo-img,html[data-theme~=air] #photo-video,html[data-theme~=air] #info-cover,html[data-theme~=air] .target img{border-radius:12px}
+html[data-theme~=air] #shoot-btn.is-rec span{border-radius:6px}
+/* Accueil : halo ambre en haut, comme la lueur du site ; titre sur un bandeau ambre. */
+html[data-theme~=air] #overlay{background:radial-gradient(ellipse 90% 40% at 50% 0%,rgba(255,186,59,.12),transparent 70%),#120a1a}
+html[data-theme~=air] #overlay h1{background:#ffba3b;color:#220e37;border-radius:8px;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:22px;letter-spacing:0}
+html[data-theme~=air] #overlay p{color:#a79db3}
+html[data-theme~=air] #start,html[data-theme~=air] #choose button{background:#ffba3b;color:#220e37}
+html[data-theme~=air] #list,html[data-theme~=air] #targets-list{background:#120a1a}
+html[data-theme~=air] #list h2,html[data-theme~=air] #targets-list h2{font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:18px;letter-spacing:0}
+html[data-theme~=air] .card__pic{background:#2a1d3a}
+html[data-theme~=air] .card__main{color:#f1ecf6}
+/* Mode photo ou vidéo choisi, bouton principal de la photo : en ambre. */
+html[data-theme~=air] .shoot__modes button[aria-pressed=true],html[data-theme~=air] .photo__bar button.is-main{background:#ffba3b;border-color:#ffba3b;color:#220e37}
+/* Cartel (bouton « i ») : panneau aubergine, titre sur un bandeau ambre, liens couleur miel. */
+html[data-theme~=air] .info__box{background:#1c1127;border:1px solid #3a2b4d;border-radius:18px;color:#f1ecf6}
+html[data-theme~=air] .info__box h2{background:#ffba3b;color:#220e37;border-radius:6px;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:18px;letter-spacing:0}
+html[data-theme~=air] .info__box a{color:#ffd27a}
+html[data-theme~=air] #info-meta,html[data-theme~=air] #info-site,html[data-theme~=air] #info-desc{color:#d9d1e3}
+html[data-theme~=air] #info-credits{color:#a79db3}
+/* Mention du bas : « MADE BY » à gauche du logo MMI, logo en ambre. */
+html[data-theme~=air] .brand{flex-direction:row;justify-content:center;gap:10px;color:#f1ecf6}
+html[data-theme~=air] .brand svg{height:26px;color:#ffba3b}
