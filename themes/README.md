@@ -15,6 +15,9 @@ Ajouter un dossier ajoute le thème à Réglages › Templates et à l'aide ; le
 | `viewer.html` | Logo du haut (`<svg class="logo">` ou `<img class="logo">`) et mention du bas (`<a class="brand">`) de la page des visiteurs ; ils remplacent l'icône de l'appli. |
 | `public/` | Fichiers servis sous `/<id>/` dans l'éditeur : `icon.svg` (icône d'appli, d'où les PNG 192 et 512 sont dessinés), `favicon.svg` (onglet), logos de `logo` et `footer`. |
 
+Le thème par défaut (`default: true`, Open AR) n'est pas dans `data-theme` : ses styles sont sous
+`:root[data-template="<id>"]` (voir `themes/ar/`).
+
 `data-theme` liste le thème et ceux qu'il reprend (`extends`) : un thème qui en reprend un autre hérite de tous ses
 styles et polices, et n'écrit que ses différences (voir `themes/air/`).
 

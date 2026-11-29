@@ -6,7 +6,7 @@
   "name": "Open AR",
   "tagline": "Créez des expériences de réalité augmentée et publiez-les sur votre propre hébergement.",
   "themeColor": "#17181b",
-  "files": false,
+  "files": true,
   "logo": null,
   "footer": null,
   "fonts": [],

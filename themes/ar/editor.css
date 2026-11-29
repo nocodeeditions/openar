@@ -1,0 +1,58 @@
+/* Template Open AR (template par défaut). Il garde les couleurs du cœur (src/styles.css) et n'ajoute que sa marque :
+   le cube dans la barre du haut, l'accueil centré comme Sonar et AiR (icône, nom, accroche).
+   Le template par défaut n'est pas dans data-theme : tout est sous :root[data-template="ar"], posé par applyTheme. */
+
+/* Barre du haut : le cube (public/brand.svg, sans fond) à la place du texte « AR ». */
+:root[data-template="ar"] .brand {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  overflow: hidden;
+  color: transparent;
+  background: url("/ar/brand.svg") center / contain no-repeat;
+}
+@media (max-width: 760px) {
+  :root[data-template="ar"] .brand {
+    display: none;
+  }
+}
+
+/* Accueil : icône, nom et accroche centrés les uns sous les autres. */
+:root[data-template="ar"] .home__head {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+:root[data-template="ar"] .home__head .pill {
+  margin-left: 0;
+}
+:root[data-template="ar"] .home__logo img {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+}
+:root[data-template="ar"] .home__head h1 {
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+:root[data-template="ar"] .home__head p {
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+@media (max-width: 860px) {
+  :root[data-template="ar"] .home__logo img {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+  }
+  :root[data-template="ar"] .home__head h1 {
+    font-size: 24px;
+  }
+  :root[data-template="ar"] .home__head p {
+    font-size: 13px;
+  }
+}

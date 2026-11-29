@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.1 — 2026-11-29
+
+- **Logo cube d'Open AR rétabli** (demande de Rudy) : sur l'adresse de Sonar, l'accueil d'Open AR montrait l'œil de Sonar, car le serveur y remplace l'icône de l'appli par celle de Sonar. Open AR a maintenant ses propres fichiers (`themes/ar/public/` : `icon.svg`, `favicon.svg` pour l'onglet, `brand.svg` pour la barre du haut), le cube partout, quelle que soit l'adresse.
+- **Barre du haut de l'éditeur** : le cube à la place du texte « AR ».
+- **Accueil d'Open AR** à la façon de Sonar et AiR : icône, nom et accroche centrés les uns sous les autres (`themes/ar/editor.css`).
+- **Page de scan** : « … pour tous les projets publiés sur une même cible de diffusion. »
+
 ## 0.36.0 — 2026-11-29
 
 Publication de Sonar et AiR : **un seul QR code, celui du lecteur**, qui reconnaît toutes les images du catalogue (décisions de Rudy, 29 novembre : publié = listé, une seule adresse publique, filtre par année). Le template par défaut devient **Open AR**, le template ouvert, avec sa page de scan.

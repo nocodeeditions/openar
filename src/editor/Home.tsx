@@ -379,7 +379,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
       ) : targetReady ? (
         <section className="home-scan">
           <h2 className="section-title">Page de scan</h2>
-          <p className="muted small">Le lien et le QR code du lecteur, pour tous les projets publiés. Le bouton de téléchargement donne le QR code en SVG, net à toutes les tailles pour l'impression.</p>
+          <p className="muted small">Le lien et le QR code du lecteur, pour tous les projets publiés sur une même cible de diffusion. Le bouton de téléchargement donne le QR code en SVG, net à toutes les tailles pour l'impression.</p>
           <LinkTools url={publicBase(target)} label="de la page de scan" file="qrcode-page-de-scan.svg" />
         </section>
       ) : null}
