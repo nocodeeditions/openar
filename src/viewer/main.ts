@@ -1896,7 +1896,8 @@ async function readerSource(): Promise<string | { closed: string }> {
   if (!/^[a-z0-9]{10}$/.test(id)) return { closed: "Aucune expérience à ouvrir : ce lien est incomplet." };
   let res: Response;
   try {
-    res = await fetch(`${catalogue}projects/${id}`, { cache: "no-store" });
+    // Paramètre unique : un cache devant le catalogue ne doit pas rouvrir un projet masqué.
+    res = await fetch(`${catalogue}projects/${id}?_=${Date.now().toString(36)}`, { cache: "no-store" });
   } catch {
     return { closed: "Le catalogue ne répond pas : réessayez dans un moment." };
   }

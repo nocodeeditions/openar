@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.34.0.
+Dernière mise à jour : 29 novembre 2026, version 0.34.1.
 
 ## Ce qu'est l'appli
 
@@ -67,10 +67,13 @@ Dernière mise à jour : 29 novembre 2026, version 0.34.0.
   installé par Rudy sur les deux WordPress ; connexion depuis l'accueil de l'éditeur vérifiée par Rudy (29 novembre).
 - 29 novembre : **premier projet au catalogue Sonar**, publié par FTP sur `https://cdn.nocode-editions.com/ar/`
   (serveur openresty) avec un `.htaccess` déposé par Rudy dans `ar/` (`Header set Access-Control-Allow-Origin "*"`) :
-  demande acceptée, projet visible dans WordPress et dans le lecteur Sonar (`?p=`), CORS vérifié dans Chrome. À
-  surveiller : `scene.usdz` servi en `application/octet-stream` (l'`AddType` semble ignoré) et refusé en lecture
-  croisée ; Quick Look sur iPhone à essayer. Projet d'essai sans médias : modèles, images, sons et suivi d'image chez
-  cet hébergeur pas encore vérifiés.
+  demande acceptée, projet visible dans WordPress et dans le lecteur Sonar (`?p=`). Puis « Test » avec un modèle
+  `.glb` et « test image » (suivi d'image) : tout se lit depuis le lecteur avec CORS et les bons types
+  (`model/gltf-binary`, `model/vnd.usdz+zip` grâce aux `AddType` du `.htaccess`). Reste à essayer : Quick Look et le
+  suivi d'image sur un vrai iPhone. Le `.htaccess` est expliqué dans Aide › Publier (0.34.1).
+- 0.34.1 : le WordPress de nocode-editions.com a un **cache (Souin) devant lui** : il gardait les réponses du
+  catalogue (liste périmée). Corrigé par un paramètre unique côté éditeur et lecteur, et par le **plugin 1.1.1**
+  (`no-store`) : **à réinstaller sur les deux sites**.
 
 ## En attente
 

@@ -6,6 +6,9 @@ import { parseCard, type ProjectCard } from "../core/card.ts";
 
 export type CatalogueAnswer = { accepted: true; reader: string | null; hidden: boolean } | { accepted: false; problems: string[] };
 
+/** Paramètre unique : contourne un cache placé devant le catalogue (le plugin 1.1.1 l'interdit aussi lui-même). */
+export const fresh = (): string => `_=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 const get = (o: unknown, k: string): unknown => (typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined);
 
 /** Demande au catalogue (adresse de son API) d'accueillir le projet publié à `url` (dossier du projet). */
@@ -80,7 +83,7 @@ const projectsOf = (raw: unknown): CatalogueProject[] => {
 export async function listCatalogue(catalogue: string): Promise<{ projects: CatalogueProject[]; total: number }> {
   let res: Response;
   try {
-    res = await fetch(`${catalogue}projects?per_page=100`, { cache: "no-store" });
+    res = await fetch(`${catalogue}projects?per_page=100&${fresh()}`, { cache: "no-store" });
   } catch {
     throw new Error("Le catalogue ne répond pas : vérifiez la connexion.");
   }
@@ -147,7 +150,7 @@ function authHeader(l: CatalogueLogin): string {
 async function adminCall(catalogue: string, login: CatalogueLogin, path: string, init: RequestInit = {}): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(`${catalogue}admin/${path}`, {
+    res = await fetch(`${catalogue}admin/${path}${path.includes("?") ? "&" : "?"}${fresh()}`, {
       ...init,
       cache: "no-store",
       credentials: "omit",

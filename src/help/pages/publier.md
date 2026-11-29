@@ -12,6 +12,25 @@ Publier met votre projet en ligne pour de bon, sans date de fin, sur **votre pro
 
 Ces réglages restent sur votre ordinateur. Les identifiants passent par le serveur de l'appli à chaque envoi, sans y être gardés. Vous ne les faites qu'une fois : ils servent pour tous vos projets.
 
+## Hébergement FTP : le fichier .htaccess
+
+Avec un hébergement **FTP** (serveur Apache : o2switch, OVH, la plupart des hébergements mutualisés), déposez une fois un fichier nommé **.htaccess** dans le dossier de publication, à côté de la page de scan (`index.html`). Il contient :
+
+```
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>
+AddType model/vnd.usdz+zip .usdz
+AddType model/gltf-binary .glb
+```
+
+- La première partie autorise le **lecteur du template** et le **catalogue** à lire vos projets. Sans elle, le catalogue refuse la demande (« L'hébergeur du projet n'autorise pas sa lecture depuis le lecteur ») et le lien du lecteur ne s'ouvre pas.
+- Les deux lignes `AddType` donnent le bon type aux modèles 3D, pour que l'iPhone ouvre la version simple (Quick Look).
+
+Écrivez-le dans un éditeur de texte brut (TextEdit en « Format › Convertir au format texte », ou VS Code) et enregistrez-le sous le nom exact `.htaccess` : un point au début, sans extension (pas `.htaccess.txt` ni `.htaccess.html`). Si votre ordinateur refuse ce nom, déposez-le sous `htaccess.txt` puis renommez-le sur le serveur. Les fichiers qui commencent par un point sont souvent masqués : affichez les fichiers cachés pour le voir. Un seul fichier suffit pour tous les projets publiés dans ce dossier.
+
+Avec un **bucket S3**, rien à déposer : l'autorisation (CORS) se règle dans la configuration du bucket, par son administrateur.
+
 ## Publier un projet
 
 1. Dans l'éditeur, cliquez sur **Publier**, en haut.

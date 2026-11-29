@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.34.1 — 2026-11-29
+
+- **Catalogue : plus de liste périmée.** Le WordPress de nocode-editions.com a un cache devant lui (Souin, serveur openresty) qui gardait les réponses du catalogue plusieurs minutes : « test image », accepté, n'apparaissait pas dans Accueil › Catalogue, et un projet masqué serait resté visible. L'éditeur et le lecteur ajoutent maintenant un paramètre unique à chaque appel au catalogue ; le **plugin 1.1.1** interdit en plus tout cache sur son API (`Cache-Control: no-store, private`, `X-Accel-Expires: 0`). Les réponses de l'administration n'étaient pas gardées (le cache refuse les 401 et les requêtes identifiées).
+- **Aide › Publier : « Hébergement FTP : le fichier .htaccess »** : son contenu (autorisation CORS pour le lecteur et le catalogue, types des modèles 3D pour Quick Look), comment l'écrire, le nommer et le déposer ; rien à déposer avec un bucket S3.
+- **Vérifié** : en ligne, liste du catalogue Sonar avec et sans cache (1 projet contre 2) ; plugin 1.1.1 dans un WordPress Docker (en-têtes sur toutes les routes du catalogue, et sur elles seules) ; lecteur Sonar en ligne dans Chrome : « Test » (modèle `.glb` 48 Mo en `model/gltf-binary`, `scene.usdz` en `model/vnd.usdz+zip`, miniature) et « test image » (image repère, `.mind`, miniature, « Visez l'image ») lus depuis `https://cdn.nocode-editions.com/ar/` avec CORS. Eslint, tsc, 69 tests.
+
 ## 0.34.0 — 2026-11-29
 
 Catalogue dans l'accueil de l'éditeur, et son administration réservée à Rudy (demande de Rudy).

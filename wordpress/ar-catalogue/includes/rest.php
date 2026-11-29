@@ -6,6 +6,18 @@ defined('ABSPATH') || exit;
 
 const ARCATALOGUE_RATE_LIMIT = 20;
 
+/**
+ * Jamais de cache pour l'API du catalogue : un cache placé devant WordPress (Souin, Varnish, nginx…) montrerait une
+ * liste périmée, un projet masqué encore visible, ou garderait une réponse de l'administration.
+ */
+add_filter('rest_post_dispatch', function ($res, $server, $req) {
+    if ($res instanceof WP_REST_Response && str_starts_with((string) $req->get_route(), '/ar-catalogue/')) {
+        $res->header('Cache-Control', 'no-store, private, max-age=0');
+        $res->header('X-Accel-Expires', '0');
+    }
+    return $res;
+}, 10, 3);
+
 function arcatalogue_register_routes(): void
 {
     $ns = 'ar-catalogue/v1';
