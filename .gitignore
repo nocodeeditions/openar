@@ -7,3 +7,4 @@ public/runtime/
 *.tsbuildinfo
 # Version Rust d'origine (Studio AR) et session de l'agent : référence locale, 1,4 Go, jamais dans git
 ressources/
+wordpress/*.zip

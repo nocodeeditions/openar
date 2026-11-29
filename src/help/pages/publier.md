@@ -32,7 +32,7 @@ Dans la liste « World » de la page de scan, chaque projet affiche aussi ses au
 
 ### La miniature
 
-La miniature présente le projet : en haut du cartel, dans la liste « World », dans l'annuaire, et dans l'aperçu du lien quand on le partage (messageries, réseaux sociaux). Dans les infos du projet, choisissez :
+La miniature présente le projet : en haut du cartel, dans la liste « World », dans le catalogue, et dans l'aperçu du lien quand on le partage (messageries, réseaux sociaux). Dans les infos du projet, choisissez :
 
 - **Vue 3D** : une capture de la vue 3D de l'éditeur, prise au moment de publier ;
 - **Image cible** (projets en suivi d'image, choisie d'office) : l'affiche que le visiteur doit viser ;
@@ -52,6 +52,17 @@ C'est l'adresse publique : un seul lien et un seul QR code pour **tous** vos pro
 - **World** : la liste de vos projets posés au sol, au mur ou géolocalisés. Il en touche un pour l'ouvrir.
 
 Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien direct vers ce projet (option)**.
+
+## Apparaître dans le catalogue
+
+Certains templates ont un **catalogue** : une vitrine de leurs projets, sur le site du template. Un projet publié n'y apparaît pas tout seul : dans la fenêtre Publier, touchez **Demander à apparaître dans le catalogue**. Le catalogue vérifie aussitôt le projet en ligne et l'accepte s'il est **accessible** :
+
+- il est publié et son adresse répond ;
+- son hébergement autorise sa lecture depuis le lecteur du template ;
+- il a été fait avec ce template ;
+- ses infos sont complètes (titre, auteurs, année, et profil si le template le demande) et les auteurs ont donné leur accord.
+
+Sinon, la fenêtre dit ce qui manque. Une fois accepté, le projet a son lien dans le lecteur du template. Après une mise à jour, refaites la demande pour actualiser ses infos. Le catalogue revérifie chaque jour ses projets : un projet qui n'est plus accessible disparaît, et revient dès qu'il l'est de nouveau.
 
 <!-- plugins -->
 

@@ -1,0 +1,191 @@
+<?php
+// Administration : Réglages › Catalogue (template, lecteur, profil obligatoire) et la liste des projets (menu
+// Catalogue) avec leurs actions : masquer ou afficher, revérifier, ouvrir dans le lecteur, mettre à la corbeille.
+// Les infos d'un projet viennent de son cartel : elles ne se modifient pas ici, mais dans l'éditeur AR.
+
+defined('ABSPATH') || exit;
+
+add_action('admin_menu', function (): void {
+    add_options_page('Catalogue', 'Catalogue', 'manage_options', 'catalogue', 'catalogue_settings_page');
+});
+
+add_action('admin_init', function (): void {
+    register_setting('catalogue', 'catalogue_settings', ['sanitize_callback' => 'catalogue_sanitize_settings']);
+});
+
+function catalogue_settings_page(): void
+{
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    $s = catalogue_settings();
+    $base = rest_url('catalogue/v1/');
+    ?>
+    <div class="wrap">
+        <h1>Catalogue</h1>
+        <p>Ce catalogue référence les projets d'<strong>un</strong> template de l'éditeur AR. Les auteurs demandent à y
+            apparaître depuis l'éditeur ; la demande est acceptée si le projet est accessible (en ligne, lisible depuis le
+            lecteur, au bon template, avec les infos obligatoires et l'accord des auteurs).</p>
+        <form method="post" action="options.php">
+            <?php settings_fields('catalogue'); ?>
+            <table class="form-table" role="presentation">
+                <tr>
+                    <th scope="row"><label for="catalogue-name">Nom</label></th>
+                    <td><input id="catalogue-name" class="regular-text" name="catalogue_settings[name]" value="<?php echo esc_attr($s['name']); ?>"></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="catalogue-template">Template</label></th>
+                    <td><input id="catalogue-template" class="regular-text code" name="catalogue_settings[template]" value="<?php echo esc_attr($s['template']); ?>" placeholder="air">
+                        <p class="description">Identifiant du template dans l'éditeur (minuscules, chiffres, tirets).</p></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="catalogue-reader">Lecteur</label></th>
+                    <td><input id="catalogue-reader" class="regular-text code" type="url" name="catalogue_settings[reader]" value="<?php echo esc_attr($s['reader']); ?>" placeholder="https://air.interface-media.com/lecteur/">
+                        <p class="description">Adresse du lecteur du template (https). Les projets doivent pouvoir être lus depuis cette adresse (CORS).</p></td>
+                </tr>
+                <tr>
+                    <th scope="row">Profil</th>
+                    <td><label><input type="checkbox" name="catalogue_settings[promo]" value="1" <?php checked($s['promo']); ?>> Obligatoire dans le cartel</label></td>
+                </tr>
+            </table>
+            <?php submit_button(); ?>
+        </form>
+        <h2>Adresse du catalogue</h2>
+        <p>À indiquer dans le <code>theme.json</code> du template (<code>"catalogue"</code>) :</p>
+        <p><code><?php echo esc_html($base); ?></code></p>
+    </div>
+    <?php
+}
+
+// ---------- liste des projets ----------
+
+add_filter('manage_' . CATALOGUE_POST_TYPE . '_posts_columns', function (array $cols): array {
+    return [
+        'cb' => $cols['cb'] ?? '',
+        'title' => 'Projet',
+        'catalogue_authors' => 'Auteurs',
+        'catalogue_year' => 'Année',
+        'catalogue_state' => 'État',
+        'catalogue_checked' => 'Vérifié',
+        'date' => $cols['date'] ?? 'Date',
+    ];
+});
+
+add_action('manage_' . CATALOGUE_POST_TYPE . '_posts_custom_column', function (string $col, int $id): void {
+    $card = json_decode((string) get_post_meta($id, '_catalogue_card', true), true);
+    $card = is_array($card) ? $card : [];
+    switch ($col) {
+        case 'catalogue_authors':
+            $names = array_map(fn ($a) => is_array($a) ? (string) ($a['name'] ?? '') : '', $card['authors'] ?? []);
+            echo esc_html(catalogue_list(array_values(array_filter($names))));
+            if (!empty($card['promo'])) {
+                echo '<br><small>' . esc_html((string) $card['promo']) . '</small>';
+            }
+            break;
+        case 'catalogue_year':
+            echo esc_html((string) ($card['year'] ?? ''));
+            break;
+        case 'catalogue_state':
+            $p = get_post($id);
+            if (!$p) {
+                break;
+            }
+            if (catalogue_is_hidden($p)) {
+                echo '<strong>Masqué</strong>';
+            } elseif (catalogue_is_ok($p)) {
+                echo 'Accessible';
+            } else {
+                echo '<strong style="color:#b32d2e">Plus accessible</strong>';
+                $problems = json_decode((string) get_post_meta($id, '_catalogue_problems', true), true);
+                foreach (is_array($problems) ? $problems : [] as $pb) {
+                    echo '<br><small>' . esc_html((string) $pb) . '</small>';
+                }
+            }
+            break;
+        case 'catalogue_checked':
+            $d = (string) get_post_meta($id, '_catalogue_checked', true);
+            $t = $d !== '' ? strtotime($d) : false;
+            echo $t ? esc_html(wp_date('j M Y, H:i', $t)) : '';
+            break;
+    }
+}, 10, 2);
+
+add_filter('post_row_actions', function (array $actions, WP_Post $p): array {
+    if ($p->post_type !== CATALOGUE_POST_TYPE) {
+        return $actions;
+    }
+    // Les infos viennent du cartel du projet : pas de modification ici.
+    unset($actions['edit'], $actions['inline hide-if-no-js']);
+    if (!current_user_can('edit_post', $p->ID) || $p->post_status !== 'publish') {
+        return $actions;
+    }
+    $link = fn (string $do, string $label): string => sprintf(
+        '<a href="%s">%s</a>',
+        esc_url(wp_nonce_url(admin_url('admin-post.php?action=catalogue&do=' . $do . '&post=' . $p->ID), 'catalogue-' . $p->ID)),
+        esc_html($label)
+    );
+    $mine = [];
+    $mine['catalogue_hide'] = catalogue_is_hidden($p) ? $link('show', 'Afficher') : $link('hide', 'Masquer');
+    $mine['catalogue_check'] = $link('check', 'Revérifier');
+    $json = catalogue_project_json($p);
+    if ($json['reader']) {
+        $mine['catalogue_open'] = sprintf('<a href="%s" target="_blank" rel="noopener">Ouvrir</a>', esc_url($json['reader']));
+    }
+    return $mine + $actions;
+}, 10, 2);
+
+// Pas de modification des titres depuis la liste : on désactive le lien du titre vers l'écran de modification.
+add_filter('get_edit_post_link', function ($link, $id) {
+    return get_post_type($id) === CATALOGUE_POST_TYPE ? '' : $link;
+}, 10, 2);
+
+add_action('admin_post_catalogue', function (): void {
+    $id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
+    $do = isset($_GET['do']) ? sanitize_key((string) $_GET['do']) : '';
+    check_admin_referer('catalogue-' . $id);
+    $p = get_post($id);
+    if (!$p || $p->post_type !== CATALOGUE_POST_TYPE || !current_user_can('edit_post', $id)) {
+        wp_die('Projet introuvable.');
+    }
+    $msg = '';
+    if ($do === 'hide') {
+        update_post_meta($id, '_catalogue_hidden', '1');
+        $msg = 'hidden';
+    } elseif ($do === 'show') {
+        delete_post_meta($id, '_catalogue_hidden');
+        $msg = 'shown';
+    } elseif ($do === 'check') {
+        $msg = catalogue_recheck($p) ? 'ok' : 'unreachable';
+    }
+    wp_safe_redirect(add_query_arg('catalogue_msg', $msg, admin_url('edit.php?post_type=' . CATALOGUE_POST_TYPE)));
+    exit;
+});
+
+add_action('admin_notices', function (): void {
+    $screen = get_current_screen();
+    if (!$screen || $screen->post_type !== CATALOGUE_POST_TYPE) {
+        return;
+    }
+    $problem = catalogue_settings_problem();
+    if ($problem !== '' && current_user_can('manage_options')) {
+        printf('<div class="notice notice-warning"><p>%s <a href="%s">Régler le catalogue</a></p></div>', esc_html($problem), esc_url(admin_url('options-general.php?page=catalogue')));
+    }
+    $msgs = [
+        'hidden' => 'Projet masqué : il n\'apparaît plus dans le catalogue ni dans le lecteur.',
+        'shown' => 'Projet affiché de nouveau.',
+        'ok' => 'Projet revérifié : il est accessible.',
+        'unreachable' => 'Projet revérifié : il n\'est plus accessible (voir la colonne État).',
+    ];
+    $m = isset($_GET['catalogue_msg']) ? sanitize_key((string) $_GET['catalogue_msg']) : '';
+    if (isset($msgs[$m])) {
+        printf('<div class="notice notice-success is-dismissible"><p>%s</p></div>', esc_html($msgs[$m]));
+    }
+});
+
+// Titre de la liste : du texte, pas un lien (il n'y a pas d'écran de modification).
+add_action('admin_head-edit.php', function (): void {
+    $screen = get_current_screen();
+    if ($screen && $screen->post_type === CATALOGUE_POST_TYPE) {
+        echo '<style>.post-type-' . esc_attr(CATALOGUE_POST_TYPE) . ' a.row-title{pointer-events:none;color:inherit}</style>';
+    }
+});

@@ -2,6 +2,17 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.33.0 — 2026-11-29
+
+**Catalogue des projets**, un par template (décision de Rudy et Oktopod) : AiR sur le WordPress d'interface-media.com, Sonar sur celui de nocode-editions.com. L'auteur demande à y apparaître ; le catalogue accepte automatiquement les projets **accessibles** ; le lecteur du template n'ouvre que les projets de son catalogue.
+
+- **Spécification commune** (`docs/catalogue.md`) : tout catalogue (WordPress, data.okto.it…) a la même API (`info`, `requests`, `projects`, `projects/<id>`) et les mêmes règles de vérification (adresse publique, CORS pour le lecteur, en-tête de `scene.json` au bon template, infos obligatoires et accord des auteurs).
+- **Plugin WordPress « Catalogue »** (`wordpress/catalogue/`, PHP 8.0+, WordPress 6.0+) : API publique, liste des projets dans l'admin (Masquer / Afficher, Revérifier, Ouvrir, Corbeille), Réglages › Catalogue, revérification automatique chaque jour, 20 demandes par heure et par IP. Installation : `wordpress/README.md`.
+- **Templates** : champ `catalogue` de `theme.json` (adresse de l'API ; jamais hérité). Pas encore renseigné pour AiR ni Sonar : à faire une fois le plugin installé.
+- **Lecteur** (`/lecteur/`) : avec un catalogue, `?p=<id>` (adresse demandée à ce catalogue seulement ; `?src=` refusé) ; sans catalogue, `?src=` comme en 0.32.
+- **Publier** : section « Catalogue » (templates qui en ont un) : **Demander à apparaître dans le catalogue**, avec ce qui manque ou, une fois accepté, le lien et le QR code du projet dans le lecteur. Aide : « Apparaître dans le catalogue ».
+- **Vérifié** : eslint, tsc (appli et serveur), 69 tests ; plugin dans un WordPress 7.1 (Docker, MySQL 8.4, PHP 8.3) : projet accepté, nouvelle demande = même identifiant, refus expliqués (sans accord ni année, autre template, ancien projet sans en-tête, hébergeur sans CORS, introuvable, adresse vide ou pas en http(s)), projet masqué (410, absent de la liste, reste masqué après une nouvelle demande), revérification (projet retiré → plus accessible → revenu), limite de 20 demandes par heure, actions de l'admin, admin sans débordement à 1440 et 390 px ; lecteur dans Chrome : `?p=` ouvre le projet du catalogue, `?p=` inconnu ou masqué et `?src=` refusés ; demande depuis le code de l'éditeur (acceptée, refusée avec ses raisons, catalogue injoignable). **Non vérifié** : la section Catalogue de Publier à l'écran (aucun template n'a encore de catalogue), vrais sites WordPress, https.
+
 ## 0.32.0 — 2026-11-29
 
 Premier pas vers l'annuaire (décision de Rudy) : **un lecteur unique par template**, qui reconnaît n'importe quel projet fait avec ce template, où qu'il soit hébergé. L'annuaire ne référencera que les projets **accessibles** (vérification automatique : en ligne, lisibles depuis le lecteur, bon template, infos obligatoires et accord des auteurs).

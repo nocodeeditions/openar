@@ -4,11 +4,14 @@
 // scan a un seul lien (et QR code) pour tous les projets ; un lien direct vers le projet existe en option.
 // Pas de publication sans le cartel complet (titre, auteurs, année, promo si le thème la demande) et l'accord des auteurs : la fenêtre
 // le montre et permet de le compléter (« Infos du projet »).
+// Catalogue du template (`catalogue` de theme.json, docs/catalogue.md) : une fois le projet publié, l'auteur peut
+// demander à y apparaître ; le catalogue vérifie lui-même que le projet est accessible.
 
-import { CloudUpload, EyeOff, IdCard, Link2, ScanLine } from "lucide-react";
+import { BookOpen, CloudUpload, EyeOff, IdCard, Link2, ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cardProblems, missingSentence } from "../core/card.ts";
 import { isFixedView, setProjectCard } from "../core/model.ts";
+import { type CatalogueAnswer, requestListing } from "../export/catalogue.ts";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
@@ -39,9 +42,11 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
   const [askUnpublish, setAskUnpublish] = useState(false);
   const [showLink, setShowLink] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [listing, setListing] = useState<CatalogueAnswer | null>(null);
   const base = publicBase(target);
   const ready = targetProblem(target) === "";
-  const promo = projectTheme(st.project).card.promo;
+  const theme = projectTheme(st.project);
+  const promo = theme.card.promo;
   const missing = cardProblems(st.project.name, st.project.card, { promo, publish: true });
   /** Infos du projet (cartel) en cours de modification ; null : repliées. */
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
@@ -91,6 +96,17 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const askListing = async () => {
+    if (!theme.catalogue || !link) return;
+    setListing(null);
+    setBusy("Demande au catalogue (il vérifie le projet publié)…");
+    try {
+      setListing(await requestListing(theme.catalogue, link));
     } finally {
       setBusy(null);
     }
@@ -195,6 +211,35 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
               <LinkTools url={link} label="de ce projet" file={`qrcode-${id ?? "projet"}.svg`} />
             </div>
           ) : null}
+        </div>
+      ) : null}
+      {theme.catalogue ? (
+        <div className="publish-link stack">
+          <p className="small">
+            <BookOpen size={14} /> Catalogue {theme.label} : les projets accessibles (en ligne, avec leurs infos et l'accord des auteurs) y sont présentés et s'ouvrent dans le lecteur {theme.label}.
+          </p>
+          {link ? (
+            <div className="row row--wrap">
+              <button type="button" className="btn" disabled={busy !== null} onClick={() => void askListing()}>
+                Demander à apparaître dans le catalogue
+              </button>
+            </div>
+          ) : (
+            <p className="muted small">Publiez d'abord le projet.</p>
+          )}
+          {listing?.accepted ? (
+            <>
+              <p className="status status--done">{listing.hidden ? "Le projet est accessible, mais l'administrateur du catalogue l'a masqué." : "Le projet est dans le catalogue. Après chaque mise à jour, refaites la demande pour actualiser ses infos."}</p>
+              {listing.reader && !listing.hidden ? <LinkTools url={listing.reader} label="du projet dans le lecteur" file={`qrcode-catalogue-${id ?? "projet"}.svg`} /> : null}
+            </>
+          ) : null}
+          {listing && !listing.accepted
+            ? listing.problems.map((pb) => (
+                <p key={pb} className="status warn small">
+                  {pb}
+                </p>
+              ))
+            : null}
         </div>
       ) : null}
       <TargetSections ed={ed} busy={busy} setBusy={setBusy} />

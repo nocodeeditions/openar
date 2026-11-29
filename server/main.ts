@@ -373,7 +373,10 @@ async function serveReader(req: http.IncomingMessage, res: http.ServerResponse, 
   const fallback = THEMES.find((t) => t.default) ?? null;
   const theme = hostTheme(req) ?? THEMES.find((t) => t.id === url.searchParams.get("template")) ?? fallback;
   if (!theme || !fallback) return page(res, 500, "Lecteur indisponible", "Les templates de l'appli sont absents de ce serveur.");
-  return servePlayer(res, theme.name, theme.id, { "ar-page": "reader", "ar-template": theme.id, "ar-default-template": fallback.id });
+  // Le lecteur ne fait confiance qu'au catalogue de son template (docs/catalogue.md).
+  const meta: Record<string, string> = { "ar-page": "reader", "ar-template": theme.id, "ar-default-template": fallback.id };
+  if (theme.catalogue) meta["ar-catalogue"] = theme.catalogue;
+  return servePlayer(res, theme.name, theme.id, meta);
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -432,6 +435,8 @@ interface ServerTheme {
   tagline: string;
   themeColor: string;
   files: boolean;
+  /** Catalogue des projets du thème (adresse de son API) ; null : pas de catalogue. */
+  catalogue: string | null;
 }
 
 function loadThemes(): ServerTheme[] {
@@ -444,8 +449,9 @@ function loadThemes(): ServerTheme[] {
       const name = get(t, "name");
       const tagline = get(t, "tagline");
       const color = get(t, "themeColor");
+      const catalogue = get(t, "catalogue");
       if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || typeof name !== "string" || typeof tagline !== "string" || typeof color !== "string") return [];
-      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true }];
+      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true, catalogue: typeof catalogue === "string" && /^https:\/\/\S+\/$/.test(catalogue) ? catalogue : null }];
     });
   } catch {
     console.warn("dist/themes.json absent ou illisible : thème par défaut seulement");

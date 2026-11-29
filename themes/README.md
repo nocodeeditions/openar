@@ -39,7 +39,8 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
   ],
   "viewport": { "clear": "#101820", "cells": ["#1c2733", "#18222c"], "meters": ["#3a4a5a", "#2c3a48"] },
   "plugins": [],
-  "card": { "promo": false }
+  "card": { "promo": false },
+  "catalogue": "https://exemple.fr/wp-json/catalogue/v1/"
 }
 ```
 
@@ -54,6 +55,10 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
 - `viewport` : fond et quadrillage de la vue 3D de l'éditeur (carreaux de 25 cm, puis mètres ; trait central, autres).
 - `plugins` : identifiants de plugins intégrés activés d'office avec ce thème (chacun reste désactivable).
 - `card` : cartel du projet ; `promo: true` demande la promo (obligatoire) aux projets de ce thème. Facultatif.
+- `catalogue` : adresse de l'API du catalogue des projets de ce thème (`docs/catalogue.md`), https et terminée par `/`.
+  Le lecteur du thème (`/lecteur/`) n'ouvre que les projets de ce catalogue (`?p=<id>`), et l'éditeur propose d'y
+  demander une place après la publication. Jamais hérité par `extends`. Facultatif (`null`) : sans catalogue, le lecteur
+  ouvre un projet par son adresse (`?src=`).
 
 `icon.svg` : un SVG simple, dessiné en PNG par `build/svg-icon.ts` — `viewBox`, puis des `<rect>` (avec `rx`),
 `<circle>` (plein ou en trait) et `<path>` remplis, en couleurs `#rgb` ou `#rrggbb`.

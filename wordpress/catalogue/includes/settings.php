@@ -1,0 +1,60 @@
+<?php
+// Réglages du catalogue (une seule option, « catalogue_settings ») : le template qu'il référence et le lecteur de ce
+// template. Modifiables dans Réglages › Catalogue (admin.php).
+
+defined('ABSPATH') || exit;
+
+/**
+ * @return array{name: string, template: string, reader: string, promo: bool}
+ */
+function catalogue_settings(): array
+{
+    $s = get_option('catalogue_settings', []);
+    $s = is_array($s) ? $s : [];
+    return [
+        'name' => isset($s['name']) && is_string($s['name']) && $s['name'] !== '' ? $s['name'] : 'Catalogue',
+        'template' => isset($s['template']) && is_string($s['template']) ? $s['template'] : '',
+        'reader' => isset($s['reader']) && is_string($s['reader']) ? $s['reader'] : '',
+        'promo' => !empty($s['promo']),
+    ];
+}
+
+/** Nettoie les réglages envoyés par le formulaire. */
+function catalogue_sanitize_settings($raw): array
+{
+    $raw = is_array($raw) ? $raw : [];
+    $template = strtolower(trim((string) ($raw['template'] ?? '')));
+    $reader = trim((string) ($raw['reader'] ?? ''));
+    if ($reader !== '' && !str_ends_with($reader, '/')) {
+        $reader .= '/';
+    }
+    return [
+        'name' => sanitize_text_field((string) ($raw['name'] ?? '')),
+        'template' => preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/', $template) ? $template : '',
+        'reader' => $reader !== '' && catalogue_scheme_ok((string) wp_parse_url($reader, PHP_URL_SCHEME)) && filter_var($reader, FILTER_VALIDATE_URL) ? esc_url_raw($reader) : '',
+        'promo' => !empty($raw['promo']),
+    ];
+}
+
+/** Ce qui manque pour que le catalogue accepte des demandes ; '' si rien. */
+function catalogue_settings_problem(): string
+{
+    $s = catalogue_settings();
+    if ($s['template'] === '') {
+        return 'Le template du catalogue n\'est pas réglé (Réglages › Catalogue).';
+    }
+    if ($s['reader'] === '') {
+        return 'L\'adresse du lecteur n\'est pas réglée (Réglages › Catalogue).';
+    }
+    return '';
+}
+
+/** Origine du lecteur (https://hôte[:port]), pour la vérification CORS. */
+function catalogue_reader_origin(): string
+{
+    $u = wp_parse_url(catalogue_settings()['reader']);
+    if (!is_array($u) || empty($u['scheme']) || empty($u['host'])) {
+        return '';
+    }
+    return $u['scheme'] . '://' . $u['host'] . (isset($u['port']) ? ':' . $u['port'] : '');
+}

@@ -66,6 +66,11 @@ export interface ThemeManifest {
   plugins: string[];
   /** Cartel du projet (src/core/card.ts) : la promo est demandée (et obligatoire) avec ce thème. */
   card: { promo: boolean };
+  /**
+   * Catalogue des projets de ce thème (docs/catalogue.md) : adresse de son API (https, terminée par « / ») ; null : pas
+   * de catalogue. Jamais hérité (« extends ») : chaque template a son propre canal.
+   */
+  catalogue: string | null;
 }
 
 export const THEME_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -144,6 +149,9 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
   const cardRaw = o.card ?? {};
   if (!isObj(cardRaw) || (cardRaw.promo !== undefined && typeof cardRaw.promo !== "boolean")) fail("« card » : objet { promo: vrai ou faux }");
   const card = { promo: isObj(cardRaw) && cardRaw.promo === true };
+  const catRaw = o.catalogue ?? null;
+  if (catRaw !== null && (typeof catRaw !== "string" || !/^https:\/\/[^\s"'<>]+\/$/.test(catRaw))) fail("« catalogue » : adresse https terminée par « / », ou null");
+  const catalogue = typeof catRaw === "string" ? catRaw : null;
 
   return {
     id,
@@ -164,6 +172,7 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
     viewport,
     plugins,
     card,
+    catalogue,
   };
 }
 

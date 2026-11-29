@@ -5,8 +5,9 @@
 //   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
 // - « reader » (/lecteur/ du serveur de l'appli) : le lecteur unique d'un template (meta ar-template). Il ouvre un projet
 //   fait avec ce template où qu'il soit hébergé, d'après l'en-tête de son scene.json (core/scene-doc.ts) ; l'hébergeur
-//   doit autoriser la lecture depuis ce lecteur (CORS). Pour l'instant : ?src=<adresse du dossier du projet> ; plus
-//   tard, l'annuaire du template donnera l'adresse d'un projet accessible ;
+//   doit autoriser la lecture depuis ce lecteur (CORS). Template avec catalogue (meta ar-catalogue, docs/catalogue.md) :
+//   ?p=<id>, le lecteur demande l'adresse du projet à ce catalogue seulement ; sans catalogue : ?src=<adresse du dossier
+//   du projet> ;
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
 //   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
 // Modes d'affichage : suivi du sol 8th Wall (téléphones ; voir xr8.ts), WebXR avec détection des surfaces (Android
@@ -1884,11 +1885,30 @@ async function publishedHere(id: string): Promise<boolean> {
 }
 
 /**
- * Lecteur unique : dossier du projet (?src=), adresse complète terminée par « / » ; en https (http seulement si le
- * lecteur l'est aussi, en développement). null s'il manque ou n'est pas valide.
+ * Lecteur unique : dossier du projet, adresse complète terminée par « / ». Avec un catalogue, il la demande au catalogue
+ * (?p=<id>) ; sans, il la prend dans le lien (?src=). Sinon, le message à afficher.
  */
-function readerSource(): string | null {
-  const src = new URLSearchParams(location.search).get("src") ?? "";
+async function readerSource(): Promise<string | { closed: string }> {
+  const params = new URLSearchParams(location.search);
+  const catalogue = meta("ar-catalogue");
+  if (!catalogue) return projectDir(params.get("src") ?? "") ?? { closed: "Aucune expérience à ouvrir : ce lien est incomplet." };
+  const id = params.get("p") ?? "";
+  if (!/^[a-z0-9]{10}$/.test(id)) return { closed: "Aucune expérience à ouvrir : ce lien est incomplet." };
+  let res: Response;
+  try {
+    res = await fetch(`${catalogue}projects/${id}`, { cache: "no-store" });
+  } catch {
+    return { closed: "Le catalogue ne répond pas : réessayez dans un moment." };
+  }
+  if (res.status === 404 || res.status === 410) return { closed: "Cette expérience n'est pas (ou plus) dans le catalogue." };
+  if (!res.ok) return { closed: "Le catalogue ne répond pas : réessayez dans un moment." };
+  const raw: unknown = await res.json().catch(() => null);
+  const url: unknown = typeof raw === "object" && raw !== null ? Reflect.get(raw, "url") : null;
+  return (typeof url === "string" ? projectDir(url) : null) ?? { closed: "Le catalogue a donné une adresse illisible pour cette expérience." };
+}
+
+/** Adresse du dossier d'un projet, terminée par « / » ; en https (http seulement si le lecteur l'est aussi, en développement). */
+function projectDir(src: string): string | null {
   try {
     const u = new URL(src);
     if (u.protocol !== "https:" && !(u.protocol === "http:" && location.protocol === "http:")) return null;
@@ -1909,8 +1929,8 @@ async function mainProject(): Promise<void> {
     if (Number.isFinite(until) && until < Date.now()) return closed("Ce lien de test a expiré. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
   }
   if (PAGE === "project" && !(await publishedHere(meta("ar-id")))) return closed("Cette expérience n'est pas (ou plus) publiée.");
-  const dir = READER ? readerSource() : "";
-  if (dir === null) return closed("Aucune expérience à ouvrir : ce lien est incomplet.");
+  const dir = READER ? await readerSource() : "";
+  if (typeof dir !== "string") return closed(dir.closed);
   let doc: Doc;
   try {
     doc = await loadDoc(dir);

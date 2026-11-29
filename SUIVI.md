@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 29 novembre 2026, version 0.32.0.
+Dernière mise à jour : 29 novembre 2026, version 0.33.0.
 
 ## Ce qu'est l'appli
 
@@ -57,6 +57,10 @@ Dernière mise à jour : 29 novembre 2026, version 0.32.0.
   (format, version, template : `src/core/scene-doc.ts`). Le lecteur ouvre un projet de son template où qu'il soit
   hébergé (CORS obligatoire chez l'hébergeur) ; pour l'instant par `?src=<dossier du projet>`, en attendant l'annuaire.
 
+- 0.33.0 : **catalogue** : spécification (`docs/catalogue.md`), plugin WordPress (`wordpress/catalogue/`, essayé dans
+  un WordPress Docker), champ `catalogue` de `theme.json`, lecteur `?p=<id>`, bouton « Demander à apparaître dans le
+  catalogue » dans Publier.
+
 ## En attente
 
 - **Oktopod relie les deux adresses** à l'appli « ar ». okto.it refuse les adresses personnalisées pour une appli avec
@@ -71,22 +75,14 @@ Dernière mise à jour : 29 novembre 2026, version 0.32.0.
 
 ## À faire ensuite (avec Rudy)
 
-1. **Annuaire, un par template** (décisions du 29 novembre : il ne référence que les projets **accessibles**, vérifiés
-   automatiquement : adresse en ligne, lecture autorisée depuis le lecteur (CORS), `scene.json` au bon template et dans
-   un format connu, cartel avec les infos obligatoires et l'accord des auteurs ; le lecteur n'ouvre que ceux-là ;
-   l'éditeur déclare le projet à l'annuaire à la publication ; adresse d'un projet : `/lecteur/?p=<id dans
-   l'annuaire>`, qui remplacera `?src=`) : une **appli indépendante** qui sert d'intermédiaire entre l'éditeur, le serveur de
-   dépôt (S3, FTP, okto, peu importe) et le lecteur. Hébergée sur okto.it : celle d'AiR sur les serveurs
-   d'interface-media.com, celle de Sonar sur ceux de nocode-editions.com. Elle remplacera le `catalog.json` posé à côté
-   des projets ; le cartel (`publicCard`, `src/core/card.ts`) et la miniature (`thumb.jpg`, image cible) sont déjà prêts
-   pour elle.
-2. **Page admin de chaque annuaire** sur les sites WordPress d'interface-media.com et de nocode-editions.com : un petit
-   plugin WordPress qui appelle l'API de l'annuaire depuis le serveur (PHP), clé rangée dans WordPress, jamais dans le
-   navigateur. L'annuaire reste la seule source des données. À décider : ce que fait l'admin (valider avant
-   publication, masquer, supprimer, mettre en avant), qui y a accès (enseignants MMI pour AiR ?), qui installe le
-   plugin sur les deux sites.
-3. **Lecteur, un par template** : fait en 0.32 (`/lecteur/?src=`). Reste : l'adresse par projet via l'annuaire
-   (`?p=`), retirer ou réserver `?src=` une fois l'annuaire là, régler le CORS du bucket S3 de Sonar.
+1. **Catalogue, un par template** : fait en 0.33 (voir `docs/catalogue.md`, `wordpress/README.md`). Reste, avec Rudy :
+   installer le plugin sur les WordPress d'interface-media.com (AiR, profil obligatoire) et de nocode-editions.com
+   (Sonar), puis renseigner `catalogue` dans `themes/air/theme.json` et `themes/sonar/theme.json` ; régler le CORS des
+   hébergements (bucket S3 de Sonar) ; vérifier la section Catalogue de Publier à 390 et 1440 px une fois une adresse
+   renseignée ; renommer en interne le `catalog.json` des cibles ; retenir dans le projet qu'il est au catalogue.
+2. **Admin de chaque catalogue** : masquer, afficher, revérifier, supprimer (0.33). À décider : mettre en avant ?
+   qui y a accès (enseignants MMI pour AiR : un rôle WordPress dédié ?), qui installe le plugin sur les deux sites.
+3. **Lecteur, un par template** : fait (0.32, `?p=` en 0.33).
 4. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
    et la clé de l'appli dans Réglages › Publication. On ne fait passer que les valeurs non secrètes (adresse S3, bucket,
    adresse publique) ; dossier `sonar/` dans le bucket. Ne jamais lire ni recopier le fichier `.env` de Punchlines.
