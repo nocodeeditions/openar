@@ -32,6 +32,15 @@ Les objets se posent sur l'image comme sur un sol, à partir de son centre. Une 
 
 Sur place, le visiteur voit la distance et la direction du lieu. Une fois dans le rayon, il touche l'écran : la scène se pose devant lui, orientée avec la boussole du téléphone. Le bouton **Voir ici quand même** permet d'essayer ailleurs, en classe par exemple.
 
+## Visite : se déplacer autour ou point de vue fixe
+
+Pour une scène au sol, au mur ou géolocalisée, **Propriétés › Visite** dit comment le visiteur la regarde :
+
+- **Se déplacer autour** (par défaut) : le téléphone suit le sol. Le visiteur peut tourner autour de la scène, s'en approcher ou s'en éloigner. Elle peut parfois trembler ou glisser un peu.
+- **Point de vue fixe** : le téléphone suit seulement son orientation. Le visiteur touche l'écran, la scène se pose devant lui, à 1,5 m, et il la regarde en tournant le téléphone. C'est le plus stable, mais s'il marche, la scène avance avec lui. Conseillé pour une scène qu'on regarde depuis un endroit précis.
+
+Le réglage vaut pour tous les téléphones (iPhone et Android), et les photos et vidéos du visiteur marchent dans les deux cas. La visite garde le réglage de la scène où elle commence (la première au sol, au mur ou géolocalisée), même si elle passe ensuite à une autre scène. La fenêtre **Publier** le rappelle. Un projet déjà publié prend le nouveau réglage après **Mettre à jour**.
+
 ## Plusieurs scènes
 
 - **+ Scène**, au-dessus de la vue, ajoute une scène. Elle reprend l'ancrage de la scène en cours, que vous pouvez changer ensuite.

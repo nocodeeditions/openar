@@ -8,7 +8,7 @@
 import { CloudUpload, EyeOff, IdCard, Link2, ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cardProblems, missingSentence } from "../core/card.ts";
-import { setProjectCard } from "../core/model.ts";
+import { isFixedView, setProjectCard } from "../core/model.ts";
 import { publishProject, removeProject } from "../export/publish.ts";
 import { publicBase, targetProblem } from "../export/target.ts";
 import { HelpLink } from "../help/HelpDialog.tsx";
@@ -65,6 +65,8 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
     setCardDraft(null);
   };
   const link = id && base ? `${base}p/${id}/` : "";
+  /** Scène « World » (la première posée au sol, au mur ou géolocalisée) : son réglage « Visite » vaut pour toute la visite. */
+  const worldScene = st.project.scenes.find((s) => s.anchor !== "Image");
 
   const setPublished = (sid: string | null, at = "") =>
     ed.update((p) => {
@@ -118,6 +120,11 @@ export function PublishDialog({ ed, open, onClose, snapshot }: { ed: Editor; ope
       <p className="muted">
         Le projet est déposé sur la cible de diffusion. La page de scan le reconnaît : ses scènes ancrées sur une image apparaissent quand on vise l'image, et le projet figure dans la liste « World » s'il a une scène posée au sol ou au mur.
       </p>
+      {worldScene ? (
+        <p className="muted small">
+          Visite (scène « {worldScene.name} ») : {isFixedView(worldScene) ? "point de vue fixe" : "se déplacer autour"}. À changer dans Propriétés de la scène › Visite.
+        </p>
+      ) : null}
       <TargetSummary t={target} onSettings={() => setSettings(true)} />
       <div className="publish-link">
         <button type="button" className="fold__head small" aria-expanded={cardDraft !== null} onClick={() => (cardDraft ? setCardDraft(null) : openCard())}>

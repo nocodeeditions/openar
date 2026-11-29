@@ -345,6 +345,12 @@ export interface Scene {
   geo_radius?: number;
   /** Ancrage géolocalisé : direction (degrés depuis le nord) vers laquelle regarde le fond de la scène (axe -Z). */
   geo_heading?: number;
+  /**
+   * Scène au sol, au mur ou géolocalisée : « Point de vue fixe » (true) au lieu de « Se déplacer autour » (absent).
+   * Le lecteur suit alors seulement l'orientation du téléphone (caméra + gyroscope), sans suivi du sol : plus stable,
+   * mais la scène avance avec le visiteur s'il marche.
+   */
+  fixed_view?: boolean;
   nodes: SceneNode[];
   behaviors: Behavior[];
 }
@@ -490,6 +496,8 @@ export function findAsset(p: Project, id: number): Asset | undefined {
 export const geoRadius = (s: Scene): number => s.geo_radius ?? GEO_RADIUS;
 /** Direction (degrés depuis le nord) vers laquelle regarde le fond d'une scène géolocalisée. */
 export const geoHeading = (s: Scene): number => s.geo_heading ?? 0;
+/** Scène vue d'un point de vue fixe (caméra + gyroscope) ; jamais pour une scène ancrée sur une image. */
+export const isFixedView = (s: Scene): boolean => s.anchor !== "Image" && s.fixed_view === true;
 
 export function nodeAssetId(k: NodeKind): number | null {
   if ("Model" in k) return k.Model.asset;
@@ -654,6 +662,7 @@ function parseScene(v: unknown): Scene | null {
   };
   if (typeof v.geo_radius === "number" && Number.isFinite(v.geo_radius)) s.geo_radius = Math.min(1000, Math.max(5, v.geo_radius));
   if (typeof v.geo_heading === "number" && Number.isFinite(v.geo_heading)) s.geo_heading = ((v.geo_heading % 360) + 360) % 360;
+  if (v.fixed_view === true) s.fixed_view = true;
   return s;
 }
 

@@ -6,7 +6,7 @@
 // les pages des projets le chargent depuis là (../../viewer.js).
 
 import { parseCard, type ProjectCard, publicCard } from "../core/card.ts";
-import { findAsset, geoHeading, geoRadius, type Project } from "../core/model.ts";
+import { findAsset, geoHeading, geoRadius, isFixedView, type Project } from "../core/model.ts";
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
 import { themePage } from "../sdk/themes.ts";
@@ -35,6 +35,8 @@ export interface CatalogEntry {
   /** Première scène posée sur une surface (sol, mur, géolocalisation) : le projet apparaît dans « World ». */
   world: number | null;
   quicklook: boolean;
+  /** Scène « World » en « Point de vue fixe » : la liste « World » l'ouvre avec la caméra et le gyroscope. */
+  fixed: boolean;
   /** Scène « World » géolocalisée : lieu, rayon d'apparition (m) et orientation (degrés depuis le nord). */
   geo: { lat: number; lng: number; radius: number; heading: number } | null;
   images: CatalogImage[];
@@ -91,6 +93,7 @@ function parseCatalog(raw: unknown): Catalog {
         thumb: str(e, "thumb") || null,
         world: typeof world === "number" ? world : null,
         quicklook: Reflect.get(e, "quicklook") === true,
+        fixed: Reflect.get(e, "fixed") === true,
         geo: lat !== null && lng !== null ? { lat, lng, radius: gn("radius") ?? 30, heading: gn("heading") ?? 0 } : null,
         images,
         published: Reflect.get(e, "published") !== false,
@@ -272,6 +275,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     world,
     // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
     quicklook: world !== null && !geo && byPath.has("scene.usdz"),
+    fixed: worldScene ? isFixedView(worldScene) : false,
     geo,
     images,
     published: true,

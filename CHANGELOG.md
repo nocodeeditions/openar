@@ -2,6 +2,17 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.31.0 — 2026-11-28
+
+Réglage « Visite » des scènes (demande de Rudy) : sur iPhone, l'ancien mode caméra + gyroscope tenait mieux la scène que 8th Wall, mais on ne pouvait pas tourner autour. On choisit maintenant, scène par scène.
+
+- **Éditeur – Propriétés de la scène › Visite** (scènes au sol, au mur ou géolocalisées) : **Se déplacer autour** (par défaut, inchangé : suivi du sol 8th Wall, puis WebXR ou gyroscope s'il échoue) ou **Point de vue fixe** (caméra + gyroscope d'emblée, sur tous les téléphones, iPhone et Android : le plus stable, mais la scène avance avec le visiteur s'il marche ; photos et vidéos possibles). Champ `fixed_view` de la scène dans `project.json` (absent : se déplacer autour).
+- **La visite garde le réglage de la scène où elle commence** (la première au sol, au mur ou géolocalisée), même si elle change ensuite de scène : le panneau le signale sur les autres scènes.
+- **Publier** : rappel « Visite (scène « … ») : point de vue fixe / se déplacer autour ». Le catalogue (`catalog.json`) indique `fixed` par projet : la liste « World » ouvre chaque projet dans son mode, et passe de l'un à l'autre (la caméra du lecteur est rendue avant de relancer 8th Wall, et inversement). En point de vue fixe, 8th Wall n'est ni préchargé ni chargé.
+- **Aide** : « Scènes et ancrages », section « Visite : se déplacer autour ou point de vue fixe ».
+- **Projets déjà publiés** : inchangés (se déplacer autour) tant qu'on ne les met pas à jour.
+- **Vérifié** : eslint, tsc (appli et serveur), 65 tests au vert (dont un nouveau sur `fixed_view`) ; éditeur en local à 1440 et 390 px (choix Visite, rappel dans Publier, pas de débordement) ; lecteur en local, Chrome simulant un Pixel 7 (fausse caméra) : point de vue fixe → aucune requête vers 8th Wall, caméra du lecteur, toucher → cube posé devant avec son ombre (téléphone penché simulé), déclencheur photo/vidéo affiché ; se déplacer autour → 8th Wall chargé comme avant. **Non vérifié** : vrais iPhone et Android, passage d'un projet à l'autre dans la liste « World » entre les deux modes.
+
 ## 0.30.18 — 2026-11-28
 
 - **Lecteur – photo sur iPhone : décision** (option 1, avec Rudy) : photo du capteur sans réglage, comme Punchlines. Sur iPhone, Safari la rend à la taille du flux de 8th Wall (768 × 1024), agrandie à 4032 px ; demander la taille maximale, sur la piste (0.30.16) ou sur une copie (0.30.17, « UnknownError »), coupe la caméra de 8th Wall. Les photos de Punchlines sur iPhone sont dans le même cas (3024 × 3024 agrandies). Chrome sur Android rend la photo du capteur, la mise au point et l'exposition.

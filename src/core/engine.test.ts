@@ -1,7 +1,7 @@
 // Tests repris de la version Rust (runtime.rs) : mêmes scénarios, mêmes résultats attendus.
 import { describe, expect, it } from "vitest";
 import { BehaviorEngine } from "./engine.ts";
-import { makeNode, newAction, newId, newProject, newTrigger, parseProject, type Project, type Vec3 } from "./model.ts";
+import { isFixedView, makeNode, newAction, newId, newProject, newTrigger, parseProject, type Project, type Vec3 } from "./model.ts";
 
 function demo(): { p: Project; cube: number; sphere: number; torus: number } {
   const p = newProject("Mon expérience AR");
@@ -97,6 +97,21 @@ describe("moteur de comportements", () => {
 });
 
 describe("lecture de project.json", () => {
+  it("garde le réglage « Point de vue fixe » d'une scène", () => {
+    const p = newProject("Visite");
+    const s = p.scenes[0];
+    if (!s) throw new Error("scène manquante");
+    expect(isFixedView(s)).toBe(false);
+    s.fixed_view = true;
+    const back = parseProject(JSON.parse(JSON.stringify(p)));
+    const b = back.scenes[0];
+    expect(b?.fixed_view).toBe(true);
+    expect(b ? isFixedView(b) : null).toBe(true);
+    if (b) b.anchor = "Image";
+    expect(b ? isFixedView(b) : null).toBe(false);
+    expect(parseProject({ ...p, scenes: [{ ...s, fixed_view: "oui" }] }).scenes[0]?.fixed_view).toBeUndefined();
+  });
+
   it("ouvre un projet Studio AR (version Rust)", () => {
     const raw = {
       format: "studio-ar/1",

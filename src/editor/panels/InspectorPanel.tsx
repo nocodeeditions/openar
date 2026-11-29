@@ -4,7 +4,7 @@ import { ArrowDownToLine, Copy, ImageUp, LocateFixed, Lock, LockOpen, MapPin, Tr
 import { useRef, useState } from "react";
 import { assetLabel } from "../../core/asset-label.ts";
 import { DIRECTIONS, direction, formatDistance } from "../../core/geo.ts";
-import { ANCHOR_LABEL, ANCHORS, findAsset, geoHeading, geoRadius, isAnimatable, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
+import { ANCHOR_LABEL, ANCHORS, findAsset, geoHeading, geoRadius, isAnimatable, isFixedView, newId, nodeAssetId, type SceneNode, type Vec3 } from "../../core/model.ts";
 import { HelpLink } from "../../help/HelpDialog.tsx";
 import { SCALE_LOCK, usePref } from "../prefs.ts";
 import { type Editor, useEditor } from "../state.ts";
@@ -56,7 +56,7 @@ function SceneInspector({ ed }: { ed: Editor }) {
           ))}
         </div>
       </Field>
-      {scene.anchor === "Image" ? <ImageAnchor ed={ed} /> : null}
+      {scene.anchor === "Image" ? <ImageAnchor ed={ed} /> : <ViewChoice ed={ed} />}
       {scene.anchor === "Geo" ? <GeoAnchor ed={ed} /> : null}
       <h3 className="section-title">Projet</h3>
       <Field label="Nom du projet">
@@ -67,6 +67,41 @@ function SceneInspector({ ed }: { ed: Editor }) {
       </p>
       <p className="muted small">Sélectionnez un objet dans la vue pour modifier ses propriétés et ses comportements.</p>
     </>
+  );
+}
+
+/** Scène au sol, au mur ou géolocalisée : le visiteur tourne autour (suivi du sol) ou regarde depuis sa place. */
+function ViewChoice({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const fixed = isFixedView(ed.scene);
+  // Le lecteur choisit le mode une fois, sur la scène où commence la visite (la première au sol, au mur ou géolocalisée).
+  const first = st.project.scenes.find((s) => s.anchor !== "Image");
+  const set = (v: boolean) =>
+    ed.update((_p, s) => {
+      if (v) s.fixed_view = true;
+      else delete s.fixed_view;
+    });
+  return (
+    <Field
+      label="Visite"
+      hint={
+        fixed
+          ? "Le visiteur regarde la scène depuis sa place, en tournant le téléphone : c'est le plus stable, mais la scène avance avec lui s'il marche."
+          : "Le visiteur peut tourner autour de la scène et s'en approcher : le téléphone suit le sol (la scène peut parfois trembler un peu)."
+      }
+    >
+      <div className="radios">
+        <label className="radio">
+          <input type="radio" name="view" checked={!fixed} onChange={() => set(false)} />
+          <span>Se déplacer autour</span>
+        </label>
+        <label className="radio">
+          <input type="radio" name="view" checked={fixed} onChange={() => set(true)} />
+          <span>Point de vue fixe</span>
+        </label>
+      </div>
+      {first && first.id !== ed.scene.id ? <p className="muted small">La visite garde le réglage de la scène où elle commence, ici « {first.name} » : celui de cette scène ne compte que si on l'ouvre en premier.</p> : null}
+    </Field>
   );
 }
 

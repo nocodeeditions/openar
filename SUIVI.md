@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 28 novembre 2026, version 0.30.18.
+Dernière mise à jour : 28 novembre 2026, version 0.31.0.
 
 ## Ce qu'est l'appli
 
@@ -48,6 +48,10 @@ Dernière mise à jour : 28 novembre 2026, version 0.30.18.
 - 0.30.18 : **décision (Rudy) : photo à la taille du flux de 8th Wall sur iPhone** (768 × 1024 agrandie), comme
   Punchlines, dont les photos iPhone sont aussi agrandies. Écarté : arrêter 8th Wall le temps d'une photo HD (le
   suivi du sol repartirait de zéro). Essai `photohd` retiré, diagnostic `?debug` gardé.
+- 0.31.0 : **réglage « Visite » des scènes** (décision de Rudy) : « Se déplacer autour » (8th Wall, par défaut) ou
+  « Point de vue fixe » (caméra + gyroscope sur tous les téléphones, comme avant la 0.11 : plus stable, mais on ne
+  tourne pas autour). Dans Propriétés de la scène, rappelé dans Publier. La scène où commence la visite décide.
+  Rappel : depuis la 0.23, 8th Wall passe avant WebXR sur Android aussi (photos et vidéos). **À essayer sur iPhone.**
 
 ## En attente
 

@@ -6,8 +6,8 @@
 // - « scan » (racine de la cible) : tous les projets publiés. « Image » reconnaît toutes leurs images repères à la fois
 //   et ouvre la bonne scène du bon projet ; « World » liste les projets posés au sol, au mur ou géolocalisés.
 // Modes d'affichage : suivi du sol 8th Wall (téléphones ; voir xr8.ts), WebXR avec détection des surfaces (Android
-// Chrome, si 8th Wall échoue), caméra + gyroscope (en dernier recours), vue 3D (ordinateur, ou ?vue3d), image repère
-// (MindAR, tous les téléphones).
+// Chrome, si 8th Wall échoue), caméra + gyroscope (scène en « Point de vue fixe », ou en dernier recours), vue 3D
+// (ordinateur, ou ?vue3d), image repère (MindAR, tous les téléphones).
 // Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
 // avec la boussole du téléphone.
 // Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
 import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
-import { FIT_SIZE, findAsset, geoHeading, geoRadius, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
+import { FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
@@ -551,7 +551,12 @@ async function startCamera(): Promise<void> {
   mode = "camera";
   unplace();
   hint("Touchez l'écran pour placer la scène devant vous");
-  if (readyCamera) return;
+  camera.position.set(0, 1.4, 0);
+  if (readyCamera) {
+    // Déjà lancé (autre projet de la liste World) ; la caméra a pu être rendue à 8th Wall entre-temps.
+    if (!ui.cam.srcObject) await openCamera();
+    return;
+  }
   readyCamera = true;
   await askMotionPermission();
   window.addEventListener("deviceorientation", (e) => {
@@ -561,17 +566,7 @@ async function startCamera(): Promise<void> {
     devOri.g = e.gamma * DEG;
     devOri.ok = true;
   });
-  try {
-    // Assez de pixels pour une photo nette si le capteur ne donne pas mieux.
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    ui.cam.srcObject = stream;
-    ui.cam.style.display = "block";
-    await ui.cam.play();
-  } catch {
-    toast("Caméra indisponible : vue 3D seule");
-    renderer.setClearColor(0x2b2d31, 1);
-  }
-  camera.position.set(0, 1.4, 0);
+  await openCamera();
   renderer.domElement.addEventListener("pointerup", (e) => {
     if (mode !== "camera") return;
     if (!placed) {
@@ -592,6 +587,29 @@ async function startCamera(): Promise<void> {
     }
     tapAt(e.clientX, e.clientY);
   });
+}
+
+/** Caméra arrière dans la vidéo du fond (mode gyroscope). */
+async function openCamera(): Promise<void> {
+  try {
+    // Assez de pixels pour une photo nette si le capteur ne donne pas mieux.
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    ui.cam.srcObject = stream;
+    ui.cam.style.display = "block";
+    renderer.setClearColor(0x000000, 0);
+    await ui.cam.play();
+  } catch {
+    toast("Caméra indisponible : vue 3D seule");
+    renderer.setClearColor(0x2b2d31, 1);
+  }
+}
+
+/** Rend la caméra (passage au suivi du sol, qui ouvre la sienne). */
+function stopCamera(): void {
+  const s = ui.cam.srcObject;
+  if (s instanceof MediaStream) for (const t of s.getTracks()) t.stop();
+  ui.cam.srcObject = null;
+  ui.cam.style.display = "none";
 }
 
 const zee = new THREE.Vector3(0, 0, 1);
@@ -759,17 +777,29 @@ ui.xr8.addEventListener("pointerup", (e) => {
 /**
  * Scène posée au sol ou au mur, sur téléphone : 8th Wall (comme Punchlines : il laisse filmer la caméra, pour les photos
  * et les vidéos du visiteur). S'il échoue (réseau, caméra, appareil) : WebXR (Android, sans photo ni vidéo), sinon
- * caméra + gyroscope. Sur ordinateur : vue 3D.
+ * caméra + gyroscope. Scène en « Point de vue fixe » (`fixed`) : caméra + gyroscope d'emblée, sur tous les téléphones.
+ * Sur ordinateur : vue 3D.
  */
-function startWorld(dev: Device): Promise<void> {
+function startWorld(dev: Device, fixed: boolean): Promise<void> {
   if (!dev.mobile) return Promise.resolve(start3d());
+  // « Point de vue fixe » (réglage de la scène) : caméra + gyroscope sur tous les téléphones, sans suivi du sol.
+  if (fixed) {
+    if (mode === "8w") stop8w();
+    return startCamera();
+  }
+  // Suivi du sol déjà essayé sans succès (autre projet de la liste World) : on garde le repli.
+  if (noTracking && mode === "camera") return startCamera();
+  if (mode === "camera") stopCamera();
   return start8w().catch((e: unknown) => {
     console.warn(e);
+    noTracking = true;
     if (dev.xrOk) return startXR().catch(() => startCamera());
     toast("Suivi du sol indisponible : la scène suit les mouvements du téléphone");
     return startCamera();
   });
 }
+/** 8th Wall a échoué une fois : les projets suivants de la liste World restent en caméra + gyroscope. */
+let noTracking = false;
 
 /** Charge 8th Wall en avance (bouton de départ, liste World) : prêt au moment du toucher. */
 function preload8w(dev: Device): void {
@@ -1860,6 +1890,8 @@ async function mainProject(): Promise<void> {
   // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
   const canQuickLook = quicklook !== null && !geo && document.createElement("a").relList.supports("ar");
   const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
+  const first = p.scenes[0];
+  const fixed = first !== undefined && isFixedView(first);
   const { xrOk, mobile } = await detect();
   ui.mode.textContent = geo
     ? mobile
@@ -1870,10 +1902,12 @@ async function mainProject(): Promise<void> {
         ? "Réalité augmentée : visez l'image avec votre téléphone."
         : "Visez l'image avec la caméra (ou ouvrez ce lien sur un téléphone)."
       : mobile
-        ? "Visez le sol et cliquez pour y poser la scène."
+        ? fixed
+          ? "Touchez l'écran pour poser la scène devant vous, puis regardez autour en tournant le téléphone."
+          : "Visez le sol et cliquez pour y poser la scène."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
   ui.start.disabled = false;
-  if (!imageFirst) preload8w({ xrOk, mobile });
+  if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
   if (canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : le suivi du sol (8th Wall) joue les comportements ; Quick Look (AR d'Apple, scène fixe) reste proposé.
     ui.quicklook.textContent = "Version simple (Quick Look)";
@@ -1889,7 +1923,7 @@ async function mainProject(): Promise<void> {
   }
   ui.start.addEventListener("click", () => {
     ui.overlay.style.display = "none";
-    run(imageFirst ? startImage(projectTargets(p)) : startWorld({ xrOk, mobile }));
+    run(imageFirst ? startImage(projectTargets(p)) : startWorld({ xrOk, mobile }, fixed));
     if (!imageFirst) startGeo(geo);
   });
 }
@@ -1903,6 +1937,8 @@ interface Entry {
   world: number | null;
   /** Version Quick Look (scene.usdz) de la scène « World ». */
   quicklook: boolean;
+  /** Scène « World » en « Point de vue fixe » : caméra + gyroscope au lieu du suivi du sol. */
+  fixed: boolean;
   /** Images repères : scène, fichier de suivi (.mind) et image elle-même (absente des projets publiés avant la 0.28). */
   images: { scene: number; target: string; image: string | null }[];
   /** Scène « World » géolocalisée : son lieu, son rayon et son orientation. */
@@ -1945,7 +1981,7 @@ function parseCatalog(raw: unknown): Entry[] {
     const geo = lat !== null && lng !== null ? { at: [lat, lng] satisfies [number, number], radius: num("radius") ?? 30, heading: num("heading") ?? 0 } : null;
     const byline = cardByline(parseCard(Reflect.get(o, "card")));
     // Chemins relatifs à la page de scan (racine de la cible).
-    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, images, geo, byline }];
+    return [{ id, name: str(o, "name") ?? "Expérience AR", dir, thumb, world: typeof world === "number" ? world : null, quicklook: Reflect.get(o, "quicklook") === true && !geo, fixed: Reflect.get(o, "fixed") === true, images, geo, byline }];
   });
 }
 
@@ -2049,7 +2085,7 @@ function openWorld(e: Entry): void {
   geoListeners.delete(updateDistances);
   hint("Chargement…");
   // Le geste du visiteur (toucher la carte) est requis pour WebXR et la caméra : on lance le mode tout de suite.
-  const start = mode === "3d" ? Promise.resolve(start3d()) : mode === "camera" ? startCamera() : startWorld(device);
+  const start = mode === "3d" ? Promise.resolve(start3d()) : startWorld(device, e.fixed);
   run(start);
   startGeo(e.geo ? { ...e.geo, name: e.name } : null);
   void (async () => {
