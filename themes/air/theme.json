@@ -24,5 +24,6 @@
   "card": { "promo": true },
   "plugins": ["it.okto.publish"],
   "viewport": { "clear": "#120a1a", "cells": ["#2a1d3a", "#21162d"], "meters": ["#5a4775", "#3a2b4d"] },
-  "catalogue": "https://www.interface-media.com/wp-json/ar-catalogue/v1/"
+  "catalogue": "https://www.interface-media.com/wp-json/ar-catalogue/v1/",
+  "reader": { "name": "AiR" }
 }

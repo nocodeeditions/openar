@@ -62,6 +62,9 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
   Le lecteur du thème (`/lecteur/`) n'ouvre que les projets de ce catalogue (`?p=<id>`), et l'éditeur propose d'y
   demander une place après la publication. Jamais hérité par `extends`. Facultatif (`null`) : sans catalogue, le lecteur
   ouvre un projet par son adresse (`?src=`).
+- `reader` : le lecteur installé comme une appli (écran d'accueil du téléphone) : `{ "name": "Sonar" }` (par défaut
+  `name`). Son icône : `public/reader-icon.svg` (même format que `icon.svg`, fond compris, marge d'environ 20 % pour les
+  icônes rondes d'Android), à défaut `icon.svg`. Facultatif, jamais hérité.
 
 `icon.svg` : un SVG simple, dessiné en PNG par `build/svg-icon.ts` — `viewBox`, puis des `<rect>` (avec `rx`),
 `<circle>` (plein ou en trait) et `<path>` remplis, en couleurs `#rgb` ou `#rrggbb`.

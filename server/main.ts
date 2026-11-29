@@ -338,13 +338,15 @@ async function createTest(req: http.IncomingMessage, res: http.ServerResponse): 
  * Page du lecteur (runtime/index.html) avec le titre donné, au thème du projet (sinon à celui de l'adresse) : posé dans
  * la page elle-même, le visiteur ne voit pas d'abord le thème par défaut le temps que scene.json arrive.
  */
-async function servePlayer(res: http.ServerResponse, title: string, template: string | null, meta: Record<string, string> = {}): Promise<void> {
+async function servePlayer(res: http.ServerResponse, title: string, template: string | null, meta: Record<string, string> = {}, head = ""): Promise<void> {
   const html = await fs.readFile(path.join(RUNTIME, "index.html"), "utf8").catch(() => null);
   if (!html) return page(res, 500, "Lecteur absent", "Le lecteur WebAR n'est pas construit sur ce serveur.");
   const tags = Object.entries(meta)
     .map(([k, v]) => `<meta name="${k}" content="${escAttr(v)}">`)
     .join("");
-  const out = html.replaceAll("Expérience AR", escHtml(title)).replace(/<head>/, `<head>${tags}`);
+  // Une icône d'onglet fournie par l'appelant remplace l'icône vide de la page.
+  const page0 = head.includes('rel="icon"') ? html.replace('<link rel="icon" href="data:,">', "") : html;
+  const out = page0.replaceAll("Expérience AR", escHtml(title)).replace(/<head>/, `<head>${tags}${head}`);
   const theme = THEMES.find((t) => t.id === template);
   send(res, 200, !theme || theme.default ? out : out.replace(/<html\b/, `<html data-template="${theme.id}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
 }
@@ -369,14 +371,60 @@ async function serveReader(req: http.IncomingMessage, res: http.ServerResponse, 
     return;
   }
   const file = rest.replace(/^\//, "");
-  if (file !== "" && file !== "index.html") return serveRuntime(req, res, file);
   const fallback = THEMES.find((t) => t.default) ?? null;
-  const theme = hostTheme(req) ?? THEMES.find((t) => t.id === url.searchParams.get("template")) ?? fallback;
+  const byHost = hostTheme(req);
+  const theme = byHost ?? THEMES.find((t) => t.id === url.searchParams.get("template")) ?? fallback;
+  if (file === "manifest.webmanifest" && theme) return send(res, 200, readerManifest(theme, !byHost), "application/manifest+json", { "cache-control": "no-cache" });
+  if (file !== "" && file !== "index.html") return serveRuntime(req, res, file);
   if (!theme || !fallback) return page(res, 500, "Lecteur indisponible", "Les templates de l'appli sont absents de ce serveur.");
   // Le lecteur ne fait confiance qu'au catalogue de son template (docs/catalogue.md).
   const meta: Record<string, string> = { "ar-page": "reader", "ar-template": theme.id, "ar-default-template": fallback.id };
   if (theme.catalogue) meta["ar-catalogue"] = theme.catalogue;
-  return servePlayer(res, theme.name, theme.id, meta);
+  return servePlayer(res, theme.name, theme.id, meta, readerHead(theme, !byHost));
+}
+
+/** Icônes du lecteur installé (dessinées à la construction : build/modules.ts, d'après public/reader-icon.svg). */
+const readerIcon = (t: ServerTheme, size: number): string => (t.files ? `/${t.id}/reader-icon-${size}.png` : `/icon-${size}.png`);
+
+/**
+ * Le lecteur s'installe comme une appli (écran d'accueil du téléphone), distincte de l'éditeur : son propre manifeste,
+ * limité à /lecteur/, au nom et à l'icône du lecteur du template. Hors de l'adresse du template, ?template= est gardé
+ * pour que l'appli installée rouvre le bon lecteur.
+ */
+function readerManifest(t: ServerTheme, keepTemplate: boolean): string {
+  const start = keepTemplate ? `/lecteur/?template=${t.id}` : "/lecteur/";
+  return `${JSON.stringify(
+    {
+      id: start,
+      name: t.readerName,
+      short_name: t.readerName,
+      description: t.tagline.replace(/\n/g, " "),
+      lang: "fr",
+      start_url: start,
+      scope: "/lecteur/",
+      display: "standalone",
+      background_color: t.themeColor,
+      theme_color: t.themeColor,
+      icons: [
+        { src: readerIcon(t, 192), sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: readerIcon(t, 512), sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: readerIcon(t, 512), sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/** Balises de la page du lecteur pour l'installer : manifeste, icônes (iPhone compris), nom sur l'écran d'accueil. */
+function readerHead(t: ServerTheme, keepTemplate: boolean): string {
+  const manifest = keepTemplate ? `manifest.webmanifest?template=${t.id}` : "manifest.webmanifest";
+  const favicon = t.files ? `<link rel="icon" href="/${t.id}/favicon.svg" type="image/svg+xml">` : "";
+  return (
+    `<link rel="manifest" href="/lecteur/${escAttr(manifest)}">${favicon}<link rel="apple-touch-icon" href="${readerIcon(t, 192)}">` +
+    `<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">` +
+    `<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="${escAttr(t.readerName)}">`
+  );
 }
 
 async function serveTest(req: http.IncomingMessage, res: http.ServerResponse, code: string, rest: string): Promise<void> {
@@ -437,6 +485,8 @@ interface ServerTheme {
   files: boolean;
   /** Catalogue des projets du thème (adresse de son API) ; null : pas de catalogue. */
   catalogue: string | null;
+  /** Nom du lecteur installé comme une appli (écran d'accueil). */
+  readerName: string;
 }
 
 function loadThemes(): ServerTheme[] {
@@ -450,8 +500,9 @@ function loadThemes(): ServerTheme[] {
       const tagline = get(t, "tagline");
       const color = get(t, "themeColor");
       const catalogue = get(t, "catalogue");
+      const readerName = get(t, "readerName");
       if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || typeof name !== "string" || typeof tagline !== "string" || typeof color !== "string") return [];
-      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true, catalogue: typeof catalogue === "string" && /^https:\/\/\S+\/$/.test(catalogue) ? catalogue : null }];
+      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true, catalogue: typeof catalogue === "string" && /^https:\/\/\S+\/$/.test(catalogue) ? catalogue : null, readerName: typeof readerName === "string" && readerName ? readerName : name }];
     });
   } catch {
     console.warn("dist/themes.json absent ou illisible : thème par défaut seulement");

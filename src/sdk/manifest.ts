@@ -71,6 +71,11 @@ export interface ThemeManifest {
    * de catalogue. Jamais hérité (« extends ») : chaque template a son propre canal.
    */
   catalogue: string | null;
+  /**
+   * Lecteur du thème (/lecteur/) installé comme une appli : son nom sur l'écran d'accueil (par défaut celui du thème).
+   * Son icône est public/reader-icon.svg (à défaut public/icon.svg). Jamais hérité.
+   */
+  reader: { name: string };
 }
 
 export const THEME_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -152,6 +157,9 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
   const catRaw = o.catalogue ?? null;
   if (catRaw !== null && (typeof catRaw !== "string" || !/^https:\/\/[^\s"'<>]+\/$/.test(catRaw))) fail("« catalogue » : adresse https terminée par « / », ou null");
   const catalogue = typeof catRaw === "string" ? catRaw : null;
+  const readerRaw = o.reader ?? {};
+  if (!isObj(readerRaw) || (readerRaw.name !== undefined && (typeof readerRaw.name !== "string" || !readerRaw.name.trim()))) fail("« reader » : objet { name: nom de l'appli du lecteur }");
+  const readerName = isObj(readerRaw) && typeof readerRaw.name === "string" ? readerRaw.name : null;
 
   return {
     id,
@@ -173,6 +181,7 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
     plugins,
     card,
     catalogue,
+    reader: { name: readerName ?? str("name") },
   };
 }
 

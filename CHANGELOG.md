@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.2 — 2026-11-29
+
+- **Lecteur installable comme une appli** (Sonar, AiR, et tout template) : `/lecteur/` a maintenant son propre manifeste (`/lecteur/manifest.webmanifest`, limité à `/lecteur/`), distinct de celui de l'éditeur. « Ajouter à l'écran d'accueil » (iPhone) ou « Installer l'appli » (Android) l'ouvre en plein écran, sans barre du navigateur. Hors de l'adresse du template, l'appli installée garde `?template=`.
+- **Nom et icône du lecteur** : champ `reader.name` de `theme.json` (par défaut le nom du template) et `public/reader-icon.svg` (à défaut l'icône de l'éditeur), dessinée en PNG 192 et 512 à la construction. **Sonar** : l'œil en blanc sur fond noir, marge de 10 % sur les 4 côtés. **AiR** : le logo AiR en ambre (#ffba3b) sur le violet foncé du template (#120a1a), avec une marge. Onglet du lecteur : le favicon du template.
+- **Icône d'Open AR redessinée en formes pleines** (`themes/ar/public/icon.svg`) : le cube de 0.36.1 était tracé en traits, que le dessin des icônes PNG ne prend pas, et la construction échouait. Même dessin.
+
 ## 0.36.1 — 2026-11-29
 
 - **Logo cube d'Open AR rétabli** (demande de Rudy) : sur l'adresse de Sonar, l'accueil d'Open AR montrait l'œil de Sonar, car le serveur y remplace l'icône de l'appli par celle de Sonar. Open AR a maintenant ses propres fichiers (`themes/ar/public/` : `icon.svg`, `favicon.svg` pour l'onglet, `brand.svg` pour la barre du haut), le cube partout, quelle que soit l'adresse.
