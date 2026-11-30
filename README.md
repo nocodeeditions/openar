@@ -66,7 +66,7 @@ Agreement », [texte](https://github.com/8thwall/engine/blob/main/LICENSE)), ce 
 | Morceau | Où | Garde quoi |
 |---|---|---|
 | Éditeur | ce dépôt, servi par `server/main.ts` | les projets et les réglages de diffusion restent sur le poste ; le serveur ne garde que les tests, 10 minutes |
-| Contenu publié | la **cible de diffusion** : bucket S3 (Garage de NoCode) ou serveur FTP | `catalog.json`, `p/<id>/` |
+| Contenu publié | la **cible de diffusion** : bucket S3 (Garage de NoCode) ou serveur FTP | `projects.json`, `p/<id>/` |
 | Page WebAR mobile | la même cible, à son adresse publique | `index.html` (page de scan), `viewer.js`, `chunks/` |
 
 Les réglages de la cible (adresse, bucket, clés, ou serveur FTP) sont saisis dans la fenêtre **Diffusion** de la PWA et
@@ -87,8 +87,8 @@ Disposition sur la cible (sous le dossier ou le préfixe choisi) :
 
 ```
 index.html            page de scan (lecteur, <meta name="ar-page" content="scan">)
-viewer.js, chunks/    lecteur, redéposé quand la version de l'appli change (catalog.json → runtime)
-catalog.json          projets publiés : nom, aperçu, scène World, lieu (geo), images repères, published, source
+viewer.js, chunks/    lecteur, redéposé quand la version de l'appli change (projects.json → runtime)
+projects.json         projets publiés : nom, aperçu, scène World, lieu (geo), images repères, published, source
 p/<id>/               un projet : index.html (ar-page=project), scene.json, scene.usdz, thumb.jpg, assets/
 ```
 

@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.38.0 — 2026-11-30
+
+Ménage de fin de développement :
+
+- **Tailles en Ko sous 1 Mo** partout (envoi d'une publication, Tester, partage, alertes de poids, plugin okto.it) : une seule fonction (`megabytes`, `src/export/archive.ts`) au lieu de trois.
+- **La liste des projets d'une cible s'appelle `projects.json`** (au lieu de `catalog.json`), pour ne plus la confondre avec le catalogue d'un template. L'éditeur et le lecteur lisent encore `catalog.json` sur une cible qui n'a pas été republiée ; la prochaine publication écrit `projects.json` (l'ancien fichier reste sur la cible, il n'est plus lu et peut être effacé). Noms internes alignés (`TargetList`, `readTargetList`).
+- **Plugin Catalogue 1.3.1** : lit `projects.json`, puis `catalog.json`, pour savoir si un projet est désactivé. **À réinstaller sur les deux sites** (`wordpress/ar-catalogue.zip`) ; en attendant, la 1.3.0 ne voit pas l'interrupteur « Publié » des projets republiés (masquer un projet prévient de toute façon le catalogue).
+- Vérifié : la fenêtre Tester n'a plus de clé (le serveur se protège par la taille et le nombre de tests) et le code n'a pas de réglages de bucket de test. eslint, tsc et vitest passent en local. Pas essayé : une vraie publication sur une cible.
+
 ## 0.37.1 — 2026-11-30
 
 - **openar.nocode-editions.com** : l'adresse ouvre l'éditeur sur le template Open AR, les autres templates y sont fermés (cadenas dans Réglages › Templates), comme AiR sur air.interface-media.com.

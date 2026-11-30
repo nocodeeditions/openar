@@ -2,7 +2,7 @@
 // Servi par la cible de diffusion (bucket S3 ou FTP), sans serveur d'appli. La balise <meta name="ar-page"> dit quelle
 // page il affiche :
 // - « project » (p/<id>/) ou « test » (t/<code>/), ou rien (export autonome) : un seul projet, ses fichiers à côté de
-//   la page. Un projet désactivé dans le tableau de bord (catalog.json) ou un test expiré ne s'ouvre pas ;
+//   la page. Un projet désactivé dans le tableau de bord (projects.json) ou un test expiré ne s'ouvre pas ;
 // - « reader » (/lecteur/ du serveur de l'appli) : le lecteur unique d'un template (meta ar-template). Il ouvre un projet
 //   fait avec ce template où qu'il soit hébergé, d'après l'en-tête de son scene.json (core/scene-doc.ts) ; l'hébergeur
 //   doit autoriser la lecture depuis ce lecteur (CORS). Template avec catalogue (meta ar-catalogue, docs/catalogue.md) :
@@ -1906,10 +1906,19 @@ function closed(text: string): void {
   ui.start.hidden = true;
 }
 
-/** Le projet `id` est-il publié (catalog.json à la racine de la cible) ? Sans catalogue lisible, on l'ouvre. */
+/**
+ * Liste des projets de la cible (projects.json, ou catalog.json sur une cible publiée avant la 0.38). `base` : la
+ * racine de la cible, relative à la page.
+ */
+async function fetchTargetList(base: string): Promise<Response> {
+  const res = await fetch(`${base}projects.json`, { cache: "no-store" });
+  return !res.ok ? fetch(`${base}catalog.json`, { cache: "no-store" }) : res;
+}
+
+/** Le projet `id` est-il publié (liste des projets à la racine de la cible) ? Sans liste lisible, on l'ouvre. */
 async function publishedHere(id: string): Promise<boolean> {
   try {
-    const res = await fetch("../../catalog.json", { cache: "no-store" });
+    const res = await fetchTargetList("../../");
     if (!res.ok) return true;
     const raw: unknown = await res.json();
     const list = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null);
@@ -2056,7 +2065,7 @@ interface Entry {
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-function parseCatalog(raw: unknown): Entry[] {
+function parseTargetList(raw: unknown): Entry[] {
   const list = arr(typeof raw === "object" && raw !== null ? Reflect.get(raw, "projects") : null);
   const str = (o: object, k: string): string | null => {
     const v: unknown = Reflect.get(o, k);
@@ -2301,9 +2310,9 @@ async function mainScan(): Promise<void> {
   try {
     if (READER_HOME) entries = await catalogueEntries(year);
     else {
-      const res = await fetch("catalog.json", { cache: "no-store" });
+      const res = await fetchTargetList("");
       if (!res.ok) throw new Error(String(res.status));
-      entries = parseCatalog(await res.json());
+      entries = parseTargetList(await res.json());
     }
   } catch {
     ui.mode.textContent = READER_HOME ? "Le catalogue ne répond pas. Vérifiez la connexion puis rechargez la page." : "Impossible de lire la liste des expériences. Vérifiez la connexion puis rechargez la page.";

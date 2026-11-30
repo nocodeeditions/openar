@@ -3,10 +3,15 @@
 // relaie chaque envoi (POST /api/target) avec ces réglages, sans les garder.
 // La cible contient :
 //   index.html, viewer.js, chunks/   page de scan et lecteur
-//   catalog.json                     liste des projets publiés
+//   projects.json                    liste des projets publiés (catalog.json avant la 0.38)
 //   p/<id>/                          un projet (sa page, scene.json, assets/…)
 
 import { zipSync } from "fflate";
+
+/** Liste des projets publiés, à la racine de la cible (à ne pas confondre avec le catalogue d'un template). */
+export const TARGET_LIST = "projects.json";
+/** Son ancien nom, encore lu sur les cibles publiées avant la 0.38. */
+export const LEGACY_TARGET_LIST = "catalog.json";
 
 export interface S3Settings {
   endpoint: string;

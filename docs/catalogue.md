@@ -27,7 +27,7 @@ Le catalogue lit `<adresse du projet>scene.json` lui-même, depuis son serveur. 
 3. **Bon template, format connu** : l'en-tête de `scene.json` (`src/core/scene-doc.ts`) dit `format: "ar-scene"`, une
    `version` que le catalogue connaît (1 aujourd'hui) et le `template` du catalogue. Les `scene.json` sans en-tête
    (avant la 0.32) sont refusés : il suffit de republier le projet.
-4. **Pas désactivé** : pour un projet publié par l'éditeur sur une cible (`…/p/<id>/`), le `catalog.json` de la cible
+4. **Pas désactivé** : pour un projet publié par l'éditeur sur une cible (`…/p/<id>/`), le `projects.json` de la cible (`catalog.json` avant l’éditeur 0.38)
    (deux dossiers plus haut) ne le dit pas désactivé (`"published": false`, interrupteur « Publié » de l'accueil).
 5. **Infos obligatoires** (cartel, `project.card` ; mêmes règles que `cardProblems` de `src/core/card.ts`) : titre
    (`project.name`), au moins un auteur, année (1990 à 2100), profil (`promo`) quand le template le demande, et

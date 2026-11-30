@@ -1,6 +1,6 @@
 // Cartel du projet : ce que le visiteur lit en touchant le bouton « i » du lecteur (titre, auteurs, année, promo,
 // Instagram, site web, description, crédits). Saisi à la création du projet et modifiable depuis l'accueil ; publié avec
-// le projet (scene.json) et, sans la description ni les crédits, dans la liste des projets de la cible (catalog.json),
+// le projet (scene.json) et, sans la description ni les crédits, dans la liste des projets de la cible (projects.json),
 // où l'annuaire le lira.
 // Miniature : la vue 3D (automatique), l'image cible d'un projet en suivi d'image ou une image importée, en 4:3 ou
 // carrée ; fabriquée à la publication (editor/cover.ts), elle sert à la liste « World », au cartel et à l'annuaire.
@@ -100,7 +100,7 @@ export function cleanWebsite(s: string): string | null {
   }
 }
 
-/** Lit un cartel (fichier .ar, scene.json, catalog.json) ; les champs invalides sont ignorés. */
+/** Lit un cartel (fichier .ar, scene.json, projects.json) ; les champs invalides sont ignorés. */
 export function parseCard(raw: unknown): ProjectCard | undefined {
   if (!isObj(raw)) return undefined;
   const authors = (Array.isArray(raw.authors) ? raw.authors : []).flatMap((a): CardAuthor[] => {

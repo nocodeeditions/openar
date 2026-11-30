@@ -314,20 +314,24 @@ function arcatalogue_ar_summary(array $doc, string $url): array
 }
 
 /**
- * Projet publié par l'éditeur sur une cible (…/p/<id>/) : la liste catalog.json de la cible dit s'il est désactivé.
- * Sans liste lisible (autre hébergement), on ne sait pas : il n'est pas désactivé.
+ * Projet publié par l'éditeur sur une cible (…/p/<id>/) : la liste projects.json de la cible (catalog.json avant
+ * l'éditeur 0.38) dit s'il est désactivé. Sans liste lisible (autre hébergement), on ne sait pas : il n'est pas désactivé.
  */
 function arcatalogue_disabled_on_target(string $url): bool
 {
     if (!preg_match('~^(.*/)p/([a-z0-9]{10})/$~', $url, $m)) {
         return false;
     }
-    $res = wp_safe_remote_get($m[1] . 'catalog.json', [
+    $args = [
         'timeout' => 8,
         'redirection' => 2,
         'limit_response_size' => ARCATALOGUE_MAX_SCENE,
         'user-agent' => 'Catalogue/' . ARCATALOGUE_VERSION . ' (WordPress)',
-    ]);
+    ];
+    $res = wp_safe_remote_get($m[1] . 'projects.json', $args);
+    if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
+        $res = wp_safe_remote_get($m[1] . 'catalog.json', $args);
+    }
     if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
         return false;
     }

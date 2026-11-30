@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { cardProblems, type CoverShape, missingSentence } from "../core/card.ts";
 import type { Project } from "../core/model.ts";
 import { catalogueReader, listCatalogue } from "../export/catalogue.ts";
-import { type Catalog, type CatalogEntry, publishProject, readCatalog, setPublished } from "../export/publish.ts";
+import { type TargetList, type TargetEntry, publishProject, readTargetList, setPublished } from "../export/publish.ts";
 import { publicBase, targetLabel, targetProblem } from "../export/target.ts";
 import {
   canUseFolders,
@@ -120,7 +120,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   /** Nombre de projets en ligne dans le catalogue du template ; null : pas encore lu (ou pas de catalogue). */
   const [catalogueCount, setCatalogueCount] = useState<number | null>(null);
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [targetList, setTargetList] = useState<TargetList | null>(null);
   const [catalogError, setCatalogError] = useState("");
   const [switching, setSwitching] = useState<string | null>(null);
 
@@ -157,15 +157,15 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
   useEffect(() => {
     if (!targetReady || !online) return;
     let live = true;
-    readCatalog(target).then(
+    readTargetList(target).then(
       (c) => {
         if (!live) return;
-        setCatalog(c);
+        setTargetList(c);
         setCatalogError("");
       },
       (e: unknown) => {
         if (!live) return;
-        setCatalog(null);
+        setTargetList(null);
         setCatalogError(e instanceof Error ? e.message : String(e));
       },
     );
@@ -253,7 +253,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     }
   };
 
-  const entryOf = (r: RecentProject): CatalogEntry | undefined => catalog?.projects.find((e) => e.source === r.key);
+  const entryOf = (r: RecentProject): TargetEntry | undefined => targetList?.projects.find((e) => e.source === r.key);
 
   /** Publié → masqué, masqué → publié ; un projet jamais publié (ou effacé de la cible) est publié en entier. */
   const toggle = async (r: RecentProject) => {
@@ -415,7 +415,7 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
                 name={r.name}
                 on={entry?.published === true}
                 busy={switching === r.key}
-                disabled={switching !== null || (targetReady && (!online || catalog === null))}
+                disabled={switching !== null || (targetReady && (!online || targetList === null))}
                 onToggle={() => void toggle(r)}
               />
               <button

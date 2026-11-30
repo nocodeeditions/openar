@@ -3,7 +3,9 @@
 
 import type { ExportFile } from "./webar.ts";
 
-export const megabytes = (n: number): string => `${(Math.round((n / 1024 / 1024) * 10) / 10).toLocaleString("fr-FR")} Mo`;
+/** Taille lisible : Ko sous 1 Mo (arrondi, 1 Ko au moins), Mo au-dessus (une décimale). */
+export const megabytes = (n: number): string =>
+  n < 1024 * 1024 ? `${n > 0 ? Math.max(1, Math.round(n / 1024)) : 0} Ko` : `${(Math.round((n / 1024 / 1024) * 10) / 10).toLocaleString("fr-FR")} Mo`;
 
 // ---------- archive .tar.gz ----------
 

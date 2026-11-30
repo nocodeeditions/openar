@@ -39,7 +39,7 @@ describe("cartel du projet", () => {
     expect(back.card?.authors[1]).toEqual({ name: "Tom", instagram: "tom" });
     expect(back.card?.description).toBe("Une\n\nphrase");
     expect(cardByline(back.card)).toBe("Léa, Tom et Inès · 2026 · MMI3");
-    // Publié dans catalog.json : ni la description, ni les crédits, ni l'accord.
+    // Publié dans projects.json : ni la description, ni les crédits, ni l'accord.
     expect(back.card ? publicCard(back.card) : null).toEqual({ group: true, authors: [{ name: "Léa" }, { name: "Tom", instagram: "tom" }, { name: "Inès" }], year: 2026, promo: "MMI3" });
   });
 });

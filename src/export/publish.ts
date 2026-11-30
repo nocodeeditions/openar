@@ -1,10 +1,11 @@
 // Diffusion sur la cible (bucket S3 ou FTP réglés sur ce poste, voir target.ts) : publication des projets, liste
-// catalog.json lue par la page de scan (et par le catalogue du template : interrupteur « publié »), inscription au
+// projects.json lue par la page de scan (et par le catalogue du template : interrupteur « publié »), inscription au
 // catalogue du template après chaque envoi (docs/catalogue.md). Les liens de test, eux, restent sur le serveur de l'appli (10 minutes, TestDialog.tsx).
 // Tout est décidé ici, dans l'éditeur : le serveur de l'appli ne fait que déposer les fichiers.
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
 // les pages des projets le chargent depuis là (../../viewer.js).
 
+import { megabytes } from "./archive.ts";
 import { projectWeightError } from "./weight.ts";
 import { parseCard, type ProjectCard, publicCard } from "../core/card.ts";
 import { type CatalogueAnswer, requestListing } from "./catalogue.ts";
@@ -12,10 +13,10 @@ import { findAsset, geoHeading, geoRadius, isFixedView, type Project } from "../
 import type { AssetUrl } from "../core/views.ts";
 import type { ProjectStore } from "../storage/store.ts";
 import { DEFAULT_THEME, projectTheme, type ThemeManifest, themePage } from "../sdk/themes.ts";
-import { publicBase, putTargetFiles, readTargetFile, removeTargetDir, type PutFile, type TargetSettings } from "./target.ts";
+import { LEGACY_TARGET_LIST, publicBase, putTargetFiles, readTargetFile, removeTargetDir, type PutFile, TARGET_LIST, type TargetSettings } from "./target.ts";
 import { buildExport, runtimeList as filesOf, runtimeThemes } from "./webar.ts";
 
-export interface CatalogImage {
+export interface TargetImage {
   scene: number;
   sceneName: string;
   /** Fichier de suivi (.mind), relatif à la racine de la cible. */
@@ -26,7 +27,7 @@ export interface CatalogImage {
   image?: string;
 }
 
-export interface CatalogEntry {
+export interface TargetEntry {
   id: string;
   name: string;
   createdAt: string;
@@ -41,7 +42,7 @@ export interface CatalogEntry {
   fixed: boolean;
   /** Scène « World » géolocalisée : lieu, rayon d'apparition (m) et orientation (degrés depuis le nord). */
   geo: { lat: number; lng: number; radius: number; heading: number } | null;
-  images: CatalogImage[];
+  images: TargetImage[];
   /** Interrupteur du tableau de bord : un projet désactivé reste sur la cible mais n'est plus montré ni ouvert. */
   published: boolean;
   /** Projet de l'éditeur d'où vient la publication (clé des projets récents) : relie le tableau de bord au catalogue. */
@@ -55,10 +56,10 @@ export interface CatalogEntry {
   template?: string;
 }
 
-export interface Catalog {
+export interface TargetList {
   /** Version du lecteur déposé à la racine (empreinte de ses fichiers). */
   runtime: string;
-  projects: CatalogEntry[];
+  projects: TargetEntry[];
 }
 
 const WORLD_ANCHORS = new Set(["Horizontal", "Vertical", "Geo"]);
@@ -69,9 +70,9 @@ const str = (x: object, k: string): string => {
 };
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-function parseCatalog(raw: unknown): Catalog {
+function parseTargetList(raw: unknown): TargetList {
   const root = o(raw);
-  const projects = arr(Reflect.get(root, "projects")).flatMap((p): CatalogEntry[] => {
+  const projects = arr(Reflect.get(root, "projects")).flatMap((p): TargetEntry[] => {
     const e = o(p);
     const id = str(e, "id");
     if (!/^[a-z0-9]{10}$/.test(id)) return [];
@@ -83,7 +84,7 @@ function parseCatalog(raw: unknown): Catalog {
     };
     const lat = gn("lat");
     const lng = gn("lng");
-    const images = arr(Reflect.get(e, "images")).flatMap((i): CatalogImage[] => {
+    const images = arr(Reflect.get(e, "images")).flatMap((i): TargetImage[] => {
       const x = o(i);
       const scene: unknown = Reflect.get(x, "scene");
       const image = str(x, "image");
@@ -114,19 +115,19 @@ function parseCatalog(raw: unknown): Catalog {
   return { runtime: str(root, "runtime"), projects };
 }
 
-export async function readCatalog(t: TargetSettings): Promise<Catalog> {
-  const blob = await readTargetFile(t, "catalog.json");
+export async function readTargetList(t: TargetSettings): Promise<TargetList> {
+  const blob = (await readTargetFile(t, TARGET_LIST)) ?? (await readTargetFile(t, LEGACY_TARGET_LIST));
   if (!blob) return { runtime: "", projects: [] };
   try {
-    return parseCatalog(JSON.parse(await blob.text()));
+    return parseTargetList(JSON.parse(await blob.text()));
   } catch {
-    throw new Error("La liste des projets (catalog.json) de la cible est illisible.");
+    throw new Error(`La liste des projets (${TARGET_LIST}) de la cible est illisible.`);
   }
 }
 
-async function writeCatalog(t: TargetSettings, c: Catalog): Promise<void> {
+async function writeTargetList(t: TargetSettings, c: TargetList): Promise<void> {
   c.projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  await putTargetFiles(t, "", [{ path: "catalog.json", data: new Blob([JSON.stringify({ ...c, updatedAt: new Date().toISOString() }, null, 1)], { type: "application/json" }) }]);
+  await putTargetFiles(t, "", [{ path: TARGET_LIST, data: new Blob([JSON.stringify({ ...c, updatedAt: new Date().toISOString() }, null, 1)], { type: "application/json" }) }]);
 }
 
 // ---------- lecteur ----------
@@ -179,7 +180,7 @@ export async function playerPage(title: string, page: "scan" | "project", root: 
  * scan appartient au template par défaut (le template ouvert, sans catalogue) : à ses couleurs, elle ne montre que ses
  * projets (meta ar-template). Les templates avec catalogue ont leur lecteur (docs/catalogue.md).
  */
-async function ensureRuntime(t: TargetSettings, c: Catalog, onStep?: (msg: string) => void): Promise<boolean> {
+async function ensureRuntime(t: TargetSettings, c: TargetList, onStep?: (msg: string) => void): Promise<boolean> {
   const names = await runtimeList();
   const files: PutFile[] = [{ path: "index.html", data: await playerPage("Scanner", "scan", "./", { "ar-template": DEFAULT_THEME.id }, {}, DEFAULT_THEME) }];
   for (const n of names) files.push({ path: n, data: await runtimeFile(n) });
@@ -265,13 +266,13 @@ export interface PublishResult {
 
 /**
  * Publie le projet (ou le met à jour, sous le même identifiant) : ses fichiers sous p/<id>/, puis son entrée dans
- * catalog.json. Les médias retirés du projet depuis la dernière publication sont effacés de la cible.
+ * projects.json. Les médias retirés du projet depuis la dernière publication sont effacés de la cible.
  */
 export async function publishProject(t: TargetSettings, opts: PublishOptions): Promise<PublishResult> {
   const p = opts.project;
   const step = opts.onStep;
   step?.("Lecture de la liste des projets publiés…");
-  const cat = await readCatalog(t);
+  const cat = await readTargetList(t);
   const { files } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, cover: opts.thumb, onStep: step });
   // Trop lourd pour un téléphone : refusé avant tout envoi.
   const heavy = projectWeightError(files);
@@ -294,7 +295,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   const world = worldScene?.id ?? null;
   const geo = worldScene?.anchor === "Geo" ? { lat: worldScene.geo[0], lng: worldScene.geo[1], radius: geoRadius(worldScene), heading: geoHeading(worldScene) } : null;
   const byPath = new Map(keep.map((f) => [f.path, f.data]));
-  const images: CatalogImage[] = [];
+  const images: TargetImage[] = [];
   for (const s of p.scenes) {
     if (s.anchor !== "Image") continue;
     const a = findAsset(p, s.anchor_image);
@@ -325,11 +326,11 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   if (htaccess) warnings.push(htaccess);
   await ensureRuntime(t, cat, step);
   const total = keep.reduce((n, f) => n + f.data.size, 0);
-  step?.(`Envoi du projet (${(total / 1024 / 1024).toFixed(1).replace(".", ",")} Mo)…`);
+  step?.(`Envoi du projet (${megabytes(total)})…`);
   await putTargetFiles(t, `p/${id}`, keep, true);
 
   const now = new Date().toISOString();
-  const entry: CatalogEntry = {
+  const entry: TargetEntry = {
     id,
     name: p.name,
     createdAt: prev?.createdAt ?? now,
@@ -349,7 +350,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   };
   cat.projects = [entry, ...cat.projects.filter((e) => e.id !== id)];
   step?.("Mise à jour de la liste des projets…");
-  await writeCatalog(t, cat);
+  await writeTargetList(t, cat);
   if (opts.catalogue) step?.("Mise à jour du catalogue (il vérifie le projet en ligne)…");
   const listing = await syncCatalogue(t, id, opts.catalogue);
   return { id, updatedAt: now, images: images.length, world: world !== null, warnings, listing };
@@ -360,21 +361,21 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
  * `catalogueOf` : catalogue du template d'un projet (adresse de son API), prévenu du changement.
  */
 export async function setPublished(t: TargetSettings, id: string, on: boolean, catalogueOf?: (template: string | undefined) => string | null | undefined): Promise<void> {
-  const cat = await readCatalog(t);
+  const cat = await readTargetList(t);
   const e = cat.projects.find((x) => x.id === id);
   if (!e) throw new Error("Ce projet n'est plus sur la cible de diffusion : publiez-le à nouveau.");
   e.published = on;
   // Le lecteur déposé doit savoir lire l'interrupteur.
   await ensureRuntime(t, cat);
-  await writeCatalog(t, cat);
+  await writeTargetList(t, cat);
   await syncCatalogue(t, id, catalogueOf?.(e.template));
 }
 
 /** Retire complètement un projet de la cible (fichiers et entrée du catalogue) ; `catalogue` (son API) est prévenu. */
 export async function removeProject(t: TargetSettings, id: string, catalogue?: string | null): Promise<void> {
-  const cat = await readCatalog(t);
+  const cat = await readTargetList(t);
   cat.projects = cat.projects.filter((e) => e.id !== id);
-  await writeCatalog(t, cat);
+  await writeTargetList(t, cat);
   await removeTargetDir(t, `p/${id}`);
   await syncCatalogue(t, id, catalogue);
 }

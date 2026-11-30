@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 30 novembre 2026, version 0.37.0.
+Dernière mise à jour : 30 novembre 2026, version 0.38.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,10 @@ Dernière mise à jour : 30 novembre 2026, version 0.37.0.
 
 ## Fait récemment
 
+- 0.38.0 : ménage de fin de développement : tailles en Ko sous 1 Mo, liste des projets de la cible renommée
+  `projects.json` (ancien `catalog.json` encore lu), **plugin Catalogue 1.3.1 à réinstaller sur les deux sites**.
+  Confirmé le 30 novembre : plugin 1.3.0 installé sur les deux sites, CORS du CDN réparé par Oktopod, adresses reliées
+  (cadenas sur AiR, Sonar ouvre sur Sonar), openar.nocode-editions.com réservé à Open AR (0.37.1, Oktopod).
 - 0.37.0 : **poids des projets limité** (`src/export/weight.ts`) : alerte à l'import au-delà de 10 Mo par fichier,
   publication refusée au-delà de 25 Mo par projet (y compris plugin okto.it), alerte dans Tester ; aide mise à jour.
   Seuils choisis avec Rudy le 30 novembre.
@@ -115,37 +119,19 @@ Dernière mise à jour : 30 novembre 2026, version 0.37.0.
 
 ## En attente
 
-- **Oktopod relie les deux adresses** à l'appli « ar ». okto.it refuse les adresses personnalisées pour une appli avec
-  serveur (`app_set_address`), et interface-media.com n'est pas un domaine de l'espace NoCode. Une fois reliées :
-  vérifier le cadenas sur air.interface-media.com et l'ouverture sur Sonar à sonar.nocode-editions.com.
-- **Plugin okto.it** : il crée aujourd'hui une appli okto **par projet**. Rudy a demandé à Oktopod (24 novembre) une
-  seule appli par utilisateur, organisée comme la cible S3 (page de scan `index.html`, `catalog.json`, un projet par
-  sous-dossier `p/<id>/`), avec une API okto.it de **mise à jour partielle** (ajouter, remplacer ou supprimer un
-  sous-dossier ; 50 Mo par projet). Questions posées : coût d'une appli créée, limites de taille et de nombre de
-  fichiers. Choix ouvert : une appli par utilisateur ou par espace (une par classe). **En attendant, ne pas publier avec
-  ce plugin** (chaque essai créerait une appli).
+- **Plugin okto.it** : géré par Oktopod (décision de Rudy, 30 novembre). Ne pas y toucher.
 
 ## À faire ensuite (avec Rudy)
 
-1. **Catalogue, un par template** : fait en 0.33 (voir `docs/catalogue.md`, `wordpress/README.md`). En service depuis la
-   0.33.2 : Sonar `https://www.nocode-editions.com/wp-json/ar-catalogue/v1/`, AiR
-   `https://www.interface-media.com/wp-json/ar-catalogue/v1/` (plugins installés par Rudy). Reste, avec Rudy : régler le
-   CORS des hébergements (bucket S3 de Sonar) ; au premier vrai dépôt, vérifier l'inscription automatique (0.36) ;
-   renommer en interne le `catalog.json` des cibles. Fait en 0.36 : le projet retient son identifiant au catalogue.
-   Deux projets du catalogue avec la même image repère : refusé par le catalogue depuis le plugin 1.3.0. À mesurer :
-   le nombre d'images au-delà duquel la reconnaissance ralentit sur téléphone.
-2. **Admin de chaque catalogue** : dans WordPress (0.33) et depuis l'éditeur, réservée à Rudy (0.34). En attente
-   (Rudy et Oktopod) : mettre en avant ? Décidé le 29 novembre : publié = listé, sans validation (l'administrateur
-   masque ou retire après coup) ; plus de page de scan pour Sonar et AiR (0.36).
-3. **Lecteur, un par template** : fait (0.32, `?p=` en 0.33).
-4. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
+1. **Réinstaller le plugin Catalogue 1.3.1** sur les deux WordPress (`wordpress/ar-catalogue.zip`).
+2. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
    et la clé de l'appli dans Réglages › Publication. On ne fait passer que les valeurs non secrètes (adresse S3, bucket,
    adresse publique) ; dossier `sonar/` dans le bucket. Ne jamais lire ni recopier le fichier `.env` de Punchlines.
-5. **Essais sur de vrais téléphones** (iPhone, Android) : suivi du sol, photo et vidéo, cartel et miniature, page de
-   scan, QR code SVG imprimé, aperçu d'un lien partagé.
-6. **Fin de développement** : retirer la clé de test de la fenêtre « Tester » (garder « Créer un lien de test » ; le
-   serveur se protège par taille et nombre de liens) ; afficher la taille envoyée en Ko sous 1 Mo ; retirer les
-   réglages du bucket de test.
+   À vérifier à cette occasion : CORS du bucket, inscription automatique au catalogue (0.36), `projects.json` écrit.
+3. **Essais sur iPhone** : Quick Look, suivi d'image, « Point de vue fixe », rendu d'AiR, QR code SVG imprimé, aperçu
+   d'un lien partagé. (Mode Image, World, photo et vidéo essayés par Rudy le 30 novembre : tout marche.)
+4. **Nombre d'images repères** : mesurer au-delà de combien d'images du catalogue la reconnaissance ralentit sur
+   téléphone (avant une exposition).
 
 ## Mis de côté
 

@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { tarGz } from "./archive.ts";
+import { megabytes, tarGz } from "./archive.ts";
 
 /** Lecture minimale d'un tar : chemins (pax compris) et contenus. */
 function readTar(tar: Uint8Array): Map<string, string> {
@@ -44,5 +44,15 @@ describe("archive .tar.gz", () => {
     expect(files.get("index.html")).toBe("<!doctype html>");
     expect(files.get("chunks/mindar.js")).toHaveLength(1000);
     expect(files.get(long)).toBe("glb");
+  });
+});
+
+describe("megabytes", () => {
+  it("affiche les Ko sous 1 Mo, les Mo au-dessus", () => {
+    expect(megabytes(0)).toBe("0 Ko");
+    expect(megabytes(300)).toBe("1 Ko");
+    expect(megabytes(420 * 1024)).toBe("420 Ko");
+    expect(megabytes(1024 * 1024)).toBe("1 Mo");
+    expect(megabytes(2.5 * 1024 * 1024)).toBe("2,5 Mo");
   });
 });
