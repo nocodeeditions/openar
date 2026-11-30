@@ -89,6 +89,9 @@
   canvas{position:fixed;inset:0;z-index:1}
   #overlay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(96px + env(safe-area-inset-top)) 24px 24px;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 30%,#33363e,#17181b)}
   #overlay h1{margin:0;font-size:26px;font-weight:600}
+  /* Les boutons prennent la police de la page (celle du thème), pas celle du navigateur. */
+  button,input,select{font-family:inherit}
+  .is-reader-home #overlay:has(.theme-parts .logo) #title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   /* En haut de la page d'accueil : l'icône de l'appli, ou le logo du thème (themes/<id>/viewer.html, qui la remplace). */
   .logo{display:block;position:absolute;left:50%;top:calc(28px + env(safe-area-inset-top));transform:translateX(-50%);height:50px;width:auto;color:#fff}
   #overlay:has(.theme-parts .logo) .logo--default{display:none}
@@ -107,7 +110,8 @@
   #start:disabled,#choose button:disabled{opacity:.4;cursor:default}
   #start[hidden],#choose[hidden],#bar button[hidden]{display:none}
   #choose{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;max-width:420px}
-  #choose button{flex:1 1 140px}
+  #choose button{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+  #choose button svg{width:20px;height:20px;flex:none}
   #quicklook{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:24px;min-height:44px;padding:0 22px;font-size:15px;cursor:pointer}
   #list{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;background:#17181b;touch-action:pan-y}
   #list header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
@@ -130,6 +134,13 @@
   #bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;display:none;justify-content:flex-end;flex-wrap:wrap;gap:8px;pointer-events:none}
   #bar button{pointer-events:auto;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
   #home{margin-right:auto}
+  /* Téléphone : « Recommencer » réduit à sa flèche, pour que la barre tienne sur une ligne. */
+  #restart{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .bar__icon{width:18px;height:18px;flex:none}
+  @media (max-width:480px){.bar__label{display:none}#bar #restart{min-width:44px;padding:0}}
+  /* Projet ouvert depuis le lecteur (?p=) : retour à l'accueil du lecteur, discret sous le bouton principal. */
+  #reader-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;opacity:.8;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+  #reader-back[hidden]{display:none}
   #geo{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:20px;background:rgba(0,0,0,.7);text-align:center}
   #geo[hidden],#geo-arrow[hidden]{display:none}
   #geo-arrow{width:64px;height:64px;display:grid;place-items:center;font-size:44px;line-height:1;transition:transform .15s linear}
@@ -171,7 +182,7 @@
   /* Cartel du projet : bouton « i » (page d'accueil, barre du haut) et sa fenêtre. */
   #info-open{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:italic 600 19px/1 Georgia,"Times New Roman",serif;cursor:pointer}
   #info-open[hidden],#info-card[hidden]{display:none}
-  #bar #info{min-width:44px;padding:0;font:italic 600 19px/1 Georgia,"Times New Roman",serif}
+  #bar #info{min-width:44px;padding:0;font:italic 600 19px/1 Georgia,"Times New Roman",serif;text-transform:none;letter-spacing:0}
   .card__by{font-size:13px;line-height:1.3;opacity:.75;overflow-wrap:anywhere}
   #info-card{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.7);box-sizing:border-box;touch-action:auto}
   .info__box{width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px;border-radius:18px;background:#1f2024;color:#eee;text-align:left;-webkit-user-select:text;user-select:text}
@@ -212,11 +223,12 @@
     <p id="mode">Chargement…</p>
     <button id="start" disabled>Démarrer l'expérience</button>
     <div id="choose" hidden>
-      <button id="go-image" type="button" disabled>Image</button>
-      <button id="go-world" type="button" disabled>World</button>
+      <button id="go-image" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Image</button>
+      <button id="go-world" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>World</button>
     </div>
     <p id="note"></p>
     <button id="quicklook" type="button" hidden>Version interactive</button>
+    <a id="reader-back" hidden>‹ Toutes les expériences</a>
     <p class="small">Autorisez l'accès à la caméra et aux mouvements du téléphone si on vous le demande.</p>
   </div>
 </div>
@@ -263,7 +275,7 @@
   <button id="home" type="button" hidden>‹ Accueil</button>
   <button id="projects" type="button" hidden>☰ Projets</button>
   <button id="targets" type="button" hidden>▦ Images</button>
-  <button id="restart" type="button">↺ Recommencer</button>
+  <button id="restart" type="button" aria-label="Recommencer" title="Recommencer"><svg class="bar__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span class="bar__label">Recommencer</span></button>
   <button id="info" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
 </div>
 <div id="info-card" hidden role="dialog" aria-modal="true" aria-labelledby="info-title">

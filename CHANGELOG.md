@@ -2,6 +2,29 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.8 — 2026-11-30
+
+Lecteur, pour tous les templates :
+
+- **« Recommencer » en icône** (flèche dessinée, même taille dans tous les thèmes) ; le mot reste affiché au-delà de 480 px de large. La barre du haut tient sur une ligne sur téléphone.
+- **Typographie française** dans les messages du lecteur (consignes, bandeaux, messages d'erreur, position) : espace insécable avant « : ; ! ? » et dans les guillemets, plus de signe seul en début de ligne.
+- **Retour à l'accueil du lecteur** depuis un projet ouvert par son lien (`/lecteur/?p=…`) : lien « ‹ Toutes les expériences » sous « Démarrer l'expérience », et bouton « ‹ Accueil » dans la barre pendant l'expérience (Sonar et AiR, les templates qui ont un catalogue).
+
+## 0.36.7 — 2026-11-30
+
+- **Accueil du lecteur** : les boutons Image et World ont une icône (image, globe) à la place du nombre d'images repères et de projets World, peu clair pour un visiteur.
+- **Consigne de l'accueil du lecteur** : « Visez une œuvre imprimée avec « Image », ou posez une expérience autour de vous avec « World ». »
+
+## 0.36.6 — 2026-11-30
+
+Lecteur (revue écran par écran du lecteur Sonar) :
+
+- **Boutons dans la police du thème** (Jost pour Sonar) : ils prenaient celle du navigateur (Arial, ou la police système sur iPhone).
+- **Accueil du lecteur sans doublon** : le nom du lecteur (« SONAR ») n'est plus affiché sous le logo du thème ; il reste lu par les lecteurs d'écran.
+- **Bouton « i » de la barre** : il s'affichait « I », les boutons de la barre passant en majuscules dans Sonar et AiR.
+- **Message juste quand la visée Image échoue** : « Caméra indisponible » seulement si la caméra est en cause ; sinon « Les images à reconnaître ne se chargent pas : réessayez plus tard » (hébergeur hors ligne ou sans CORS) ou « La reconnaissance d'image ne démarre pas : rechargez la page ».
+- **« Touchez l'écran »** au lieu de « cliquez » dans la consigne World sur téléphone.
+
 ## 0.36.5 — 2026-11-30
 
 - **Icône du lecteur AiR** : le « i » avec la même marge que l'œil de Sonar, 20 % en haut et en bas (centré).

@@ -47,6 +47,21 @@ const SCAN = PAGE === "scan" || READER_HOME;
 const SCAN_TEMPLATE = PAGE === "scan" ? meta("ar-template") : "";
 /** Page de scan (« Accueil », « Retour ») : celle où l'on est, sans paramètres (le lecteur garde son ?annee=). */
 const SCAN_HOME = location.pathname + (READER_HOME ? location.search : "");
+/** Accueil du lecteur, pour un projet qu'il a ouvert (?p=) : même adresse sans ?p= (le reste, ?template= compris, est
+ * gardé). "" hors du lecteur d'un catalogue. */
+const READER_BACK = ((): string => {
+  if (!READER || READER_HOME || meta("ar-catalogue") === "") return "";
+  const q = new URLSearchParams(location.search);
+  q.delete("p");
+  const s = q.toString();
+  return location.pathname + (s ? `?${s}` : "");
+})();
+
+/** Typographie française : espace insécable avant « : ; ! ? » et à l'intérieur des guillemets, pour qu'une ligne ne
+ * commence pas par un signe isolé. */
+function fr(text: string): string {
+  return text.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+}
 
 function el<T extends HTMLElement>(id: string, type: new () => T): T {
   const e = document.getElementById(id);
@@ -73,6 +88,7 @@ const ui = {
   home: el("home", HTMLButtonElement),
   cam: el("cam", HTMLVideoElement),
   quicklook: el("quicklook", HTMLButtonElement),
+  readerBack: el("reader-back", HTMLAnchorElement),
   scan: el("scan", HTMLDivElement),
   geo: el("geo", HTMLDivElement),
   geoArrow: el("geo-arrow", HTMLDivElement),
@@ -117,7 +133,7 @@ ui.credit.href = XR8_LICENSE;
 
 let toastTimer = 0;
 function toast(msg: string): void {
-  ui.toast.textContent = msg;
+  ui.toast.textContent = fr(msg);
   ui.toast.style.display = "block";
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (ui.toast.style.display = "none"), 2500);
@@ -138,7 +154,7 @@ function diag(key: string, value: string): void {
 diag("version", meta("ar-version") || "?");
 
 function hint(msg: string): void {
-  ui.hint.textContent = msg;
+  ui.hint.textContent = fr(msg);
   ui.hint.style.display = msg ? "block" : "none";
 }
 
@@ -964,7 +980,7 @@ function updateGeo(): void {
   showGeo(true);
   const d = geoDistance();
   if (d === null || !geoFix) {
-    ui.geoText.textContent = geoError || "Recherche de votre position…";
+    ui.geoText.textContent = fr(geoError || "Recherche de votre position…");
     ui.geoArrow.hidden = true;
     return;
   }
@@ -1071,6 +1087,14 @@ async function openTarget(k: number): Promise<void> {
   }
 }
 
+/** Aucune image repère ne se charge (hébergeur hors ligne ou qui refuse la lecture depuis ce lecteur). */
+class TargetsUnreadable extends Error {}
+
+/** Échec venu de la caméra elle-même (accès refusé, absente, occupée), et pas du suivi d'image. */
+function cameraError(e: unknown): boolean {
+  return e instanceof DOMException && ["NotAllowedError", "NotFoundError", "NotReadableError", "OverconstrainedError", "SecurityError", "AbortError"].includes(e.name);
+}
+
 async function startImage(list: ImageTarget[]): Promise<void> {
   mode = "image";
   sun.castShadow = false;
@@ -1100,7 +1124,7 @@ async function startImage(list: ImageTarget[]): Promise<void> {
     const data = files[i];
     if (data) ok.push({ t, data });
   });
-  if (!ok.length) throw new Error("aucune image repère lisible");
+  if (!ok.length) throw new TargetsUnreadable();
   const merged = mergeMindFiles(ok.map((x) => x.data));
   // Un fichier peut contenir plusieurs images : chaque image garde la scène de son fichier.
   targets = ok.flatMap((x, i) => Array.from({ length: merged.counts[i] ?? 0 }, () => x.t));
@@ -1858,7 +1882,13 @@ function run(go: Promise<void>): void {
     if (SCAN && mode === "image") {
       // Page de scan sans caméra (ordinateur, accès refusé) : rien à montrer en 3D.
       ui.scan.style.display = "none";
-      hint("Caméra indisponible : autorisez-la, ou ouvrez cette page sur un téléphone");
+      hint(
+        cameraError(e)
+          ? "Caméra indisponible : autorisez-la, ou ouvrez cette page sur un téléphone"
+          : e instanceof TargetsUnreadable
+            ? "Les images à reconnaître ne se chargent pas : réessayez plus tard"
+            : "La reconnaissance d'image ne démarre pas : rechargez la page",
+      );
       ui.bar.style.display = "flex";
       return;
     }
@@ -1872,7 +1902,7 @@ function run(go: Promise<void>): void {
 // ---------- page d'un projet ----------
 /** Page qui ne s'ouvre pas (projet désactivé, test expiré) : un message, sans bouton. */
 function closed(text: string): void {
-  ui.mode.textContent = text;
+  ui.mode.textContent = fr(text);
   ui.start.hidden = true;
 }
 
@@ -1931,6 +1961,16 @@ function projectDir(src: string): string | null {
 }
 
 async function mainProject(): Promise<void> {
+  if (READER_BACK) {
+    // Projet ouvert depuis le lecteur : les autres projets du catalogue restent à un geste (page et barre du haut).
+    ui.readerBack.href = READER_BACK;
+    ui.readerBack.hidden = false;
+    ui.home.hidden = false;
+    ui.home.addEventListener("click", (e) => {
+      e.stopPropagation();
+      location.assign(READER_BACK);
+    });
+  }
   if (PAGE === "test") {
     const until = Date.parse(meta("ar-expires"));
     if (Number.isFinite(until) && until < Date.now()) return closed("Ce lien de test a expiré. Demandez un nouveau QR code à la personne qui a créé l'expérience.");
@@ -1958,7 +1998,8 @@ async function mainProject(): Promise<void> {
   const first = p.scenes[0];
   const fixed = first !== undefined && isFixedView(first);
   const { xrOk, mobile } = await detect();
-  ui.mode.textContent = geo
+  ui.mode.textContent = fr(
+    geo
     ? mobile
       ? "Réalité augmentée sur place : rendez-vous au lieu de l'expérience, le téléphone vous guide."
       : "Cette expérience apparaît sur place : ouvrez ce lien sur un téléphone, au lieu indiqué (ici, vue 3D)."
@@ -1969,8 +2010,9 @@ async function mainProject(): Promise<void> {
       : mobile
         ? fixed
           ? "Touchez l'écran pour poser la scène devant vous, puis regardez autour en tournant le téléphone."
-          : "Visez le sol et cliquez pour y poser la scène."
-        : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).";
+          : "Visez le sol et touchez l'écran pour y poser la scène."
+        : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).",
+  );
   ui.start.disabled = false;
   if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
   if (canQuickLook && !imageFirst && !xrOk && quicklook) {
@@ -2248,6 +2290,9 @@ function openWorld(e: Entry): void {
 async function mainScan(): Promise<void> {
   ui.start.hidden = true;
   const year = READER_HOME ? readerYear() : null;
+  // Accueil du lecteur : le titre (nom du lecteur) double le logo du thème quand il y en a un ; il reste pour les
+  // lecteurs d'écran.
+  if (READER_HOME) document.documentElement.classList.add("is-reader-home");
   if (!READER_HOME) {
     ui.title.textContent = "Scanner";
     document.title = "Scanner";
@@ -2267,9 +2312,7 @@ async function mainScan(): Promise<void> {
   device = await detect();
   const images: ImageTarget[] = entries.flatMap((e) => e.images.map((i) => ({ dir: e.dir, sceneId: i.scene, url: i.target })));
   worldEntries = entries.filter((e) => e.world !== null);
-  ui.mode.textContent = device.mobile ? "Visez une œuvre avec « Image », ou posez une expérience autour de vous avec « World »." : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
-  ui.goImage.textContent = `Image${images.length ? ` · ${images.length}` : ""}`;
-  ui.goWorld.textContent = `World${worldEntries.length ? ` · ${worldEntries.length}` : ""}`;
+  ui.mode.textContent = device.mobile ? fr("Visez une œuvre imprimée avec « Image », ou posez une expérience autour de vous avec « World ».") : "Ouvrez cette page sur un téléphone pour la réalité augmentée.";
   ui.goImage.disabled = images.length === 0;
   ui.goWorld.disabled = worldEntries.length === 0;
   ui.note.textContent = !images.length && !worldEntries.length ? (year !== null ? `Aucune expérience de ${year} dans le catalogue.` : "Aucune expérience publiée pour l'instant.") : year !== null ? `Expériences de ${year}.` : "";

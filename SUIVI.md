@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 30 novembre 2026, version 0.36.5.
+Dernière mise à jour : 30 novembre 2026, version 0.36.8.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,14 @@ Dernière mise à jour : 30 novembre 2026, version 0.36.5.
 
 ## Fait récemment
 
+- 0.36.8 : « Recommencer » en icône (barre sur une ligne sur téléphone), espaces insécables dans les messages, retour à
+  l'accueil du lecteur depuis un projet ouvert par `?p=`. Tout est dans le cœur du lecteur : vérifié en Sonar, AiR, Okto et
+  Open AR (captures à 390 px). Reste côté contenu : miniature et modèle de 48 Mo du projet « Test » ; à vérifier sur
+  téléphone : œuvre reconnue en mode Image, écran photo/vidéo.
+- 0.36.7 : boutons Image / World de l'accueil du lecteur avec une icône (image, globe), sans compteur, et « une œuvre imprimée » dans la consigne (demandes de Rudy).
+- 0.36.6 : **revue du lecteur Sonar écran par écran** (captures à 390 px) : boutons en Jost, plus de « SONAR » en double
+  sur l'accueil du lecteur, « i » de la barre en minuscule, message d'échec du mode Image selon la vraie cause,
+  « touchez » au lieu de « cliquez ». Constaté le 30 novembre au matin : le CDN n'envoie toujours pas CORS.
 - 0.36.2 : **lecteur installable comme une appli** (manifeste de `/lecteur/`), nom « Sonar » / « AiR », icônes du
   lecteur (œil blanc sur noir, marge 20 % ; logo AiR ambre sur #120a1a), icône Open AR en formes pleines (la construction échouait). 0.36.4 : icône du
   lecteur AiR = le « i » seul (ambre sur #120a1a), choix de Rudy ; 0.36.5 : même marge que l'œil de Sonar (20 %).
