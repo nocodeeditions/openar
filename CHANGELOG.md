@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.38.1 — 2026-11-30
+
+- **Open AR : mention No code** (logo et « Studio d'édition et de création numérique », lien vers www.nocode-editions.com) au bas de l'accueil de l'éditeur et de la page de scan d'une zone de dépôt, comme Sonar.
+- Le thème par défaut peut maintenant avoir ses fichiers de lecteur (`viewer.css`, `viewer.html`) : les pages des visiteurs portent son `data-template` comme les autres thèmes. Une zone de dépôt Open AR reçoit la mention à sa prochaine publication.
+
 ## 0.38.0 — 2026-11-30
 
 Ménage de fin de développement :

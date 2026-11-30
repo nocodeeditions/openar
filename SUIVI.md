@@ -24,6 +24,9 @@ Dernière mise à jour : 30 novembre 2026, version 0.38.0.
 
 ## Fait récemment
 
+- 0.38.1 : mention No code (logo, phrase, lien www.nocode-editions.com) au bas de l'accueil de l'éditeur Open AR et de
+  la page de scan des zones de dépôt Open AR (demande de Rudy). Vérifié en local (captures 390 et 1440 px) ; les zones
+  la reçoivent à leur prochaine publication.
 - 0.38.0 : ménage de fin de développement : tailles en Ko sous 1 Mo, liste des projets de la cible renommée
   `projects.json` (ancien `catalog.json` encore lu), plugin Catalogue 1.3.1 réinstallé par Rudy sur les deux sites (30 novembre).
   Confirmé le 30 novembre : plugin 1.3.0 installé sur les deux sites, CORS du CDN réparé par Oktopod, adresses reliées

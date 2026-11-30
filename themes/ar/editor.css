@@ -118,3 +118,30 @@
     font-size: 13px;
   }
 }
+
+/* Mention No code au bas de l'accueil (footer de theme.json), comme Sonar. */
+:root[data-template="ar"] .brand-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 36px;
+  padding: 24px 0 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+:root[data-template="ar"] .brand-footer img {
+  display: block;
+  height: 20px;
+  width: auto;
+}
+:root[data-template="ar"] .brand-footer:hover span,
+:root[data-template="ar"] .brand-footer:focus-visible span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

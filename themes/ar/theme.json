@@ -10,7 +10,7 @@
   "themeColor": "#17181b",
   "files": true,
   "logo": null,
-  "footer": null,
+  "footer": { "href": "https://www.nocode-editions.com", "logo": "nocode.svg", "alt": "No code", "text": "Studio d'édition et de création numérique" },
   "fonts": [],
   "viewport": { "clear": "#2a2c31", "cells": ["#3e4047", "#3a3c42"], "meters": ["#6a6e78", "#555861"] }
 }

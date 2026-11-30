@@ -348,7 +348,7 @@ async function servePlayer(res: http.ServerResponse, title: string, template: st
   const page0 = head.includes('rel="icon"') ? html.replace('<link rel="icon" href="data:,">', "") : html;
   const out = page0.replaceAll("Expérience AR", escHtml(title)).replace(/<head>/, `<head>${tags}${head}`);
   const theme = THEMES.find((t) => t.id === template);
-  send(res, 200, !theme || theme.default ? out : out.replace(/<html\b/, `<html data-template="${theme.id}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
+  send(res, 200, !theme ? out : out.replace(/<html\b/, `<html data-template="${theme.id}"`), "text/html; charset=utf-8", { "x-robots-tag": "noindex" });
 }
 
 /** Fichier du lecteur (viewer.js, chunks/, themes/), pris dans celui de l'appli. */

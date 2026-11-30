@@ -44,6 +44,13 @@ export function loadThemes(): ThemeManifest[] {
 /** Thèmes appliqués par un thème, de la base au thème lui-même, sans le thème par défaut (qui n'ajoute rien). */
 const appliedChain = (t: ThemeManifest, all: readonly ThemeManifest[]): ThemeManifest[] => themeChain(t, all).filter((x) => !x.default);
 
+/**
+ * Thèmes dont le lecteur reprend les fichiers (viewer.css, viewer.html, polices) : la chaîne appliquée, plus le thème
+ * par défaut lui-même pour sa propre page (sous html[data-template=<id>], il n'entre pas dans data-theme). Un thème qui
+ * reprend le thème par défaut n'hérite pas de ses fichiers.
+ */
+const viewerChain = (t: ThemeManifest, all: readonly ThemeManifest[]): ThemeManifest[] => (t.default ? [t] : appliedChain(t, all));
+
 /** Plugins intégrés : dossier, fiche plugin.json vérifiée, fichiers public/. */
 export function loadPlugins(version: string): { dir: string; id: string; publicFiles: string[] }[] {
   return dirs(PLUGINS_DIR).map((dir) => {
@@ -144,7 +151,7 @@ export function viewerThemes(): Plugin {
         const chain = appliedChain(t, themes);
         const css: string[] = [];
         let html = "";
-        for (const c of chain) {
+        for (const c of viewerChain(t, themes)) {
           const dir = `themes/${c.id}/`;
           if (c.fonts.length) css.push(`${dir}fonts.css`);
           const viewerCss = path.join(THEMES_DIR, c.id, "viewer.css");
@@ -170,7 +177,7 @@ export function viewerThemeFiles(fileNames: readonly string[]): Record<string, s
   const themes = loadThemes();
   const out: Record<string, string[]> = {};
   for (const t of themes) {
-    const ids = new Set(appliedChain(t, themes).map((c) => c.id));
+    const ids = new Set(viewerChain(t, themes).map((c) => c.id));
     out[t.id] = fileNames
       .filter((f) => {
         const m = /^themes\/([^/]+)\/(.+)$/.exec(f);

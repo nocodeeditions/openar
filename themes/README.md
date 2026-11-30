@@ -16,7 +16,8 @@ Ajouter un dossier ajoute le thème à Réglages › Templates et à l'aide ; le
 | `public/` | Fichiers servis sous `/<id>/` dans l'éditeur : `icon.svg` (icône d'appli, d'où les PNG 192 et 512 sont dessinés), `favicon.svg` (onglet), logos de `logo` et `footer`. |
 
 Le thème par défaut (`default: true`, Open AR) n'est pas dans `data-theme` : ses styles sont sous
-`:root[data-template="<id>"]` (voir `themes/ar/`).
+`:root[data-template="<id>"]` dans l'éditeur et `html[data-template=<id>]` dans le lecteur (voir `themes/ar/`). Ses
+`viewer.css` et `viewer.html` ne valent que pour ses propres pages : un thème qui le reprend n'en hérite pas.
 
 `data-theme` liste le thème et ceux qu'il reprend (`extends`) : un thème qui en reprend un autre hérite de tous ses
 styles et polices, et n'écrit que ses différences (voir `themes/air/`).
