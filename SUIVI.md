@@ -25,7 +25,7 @@ Dernière mise à jour : 30 novembre 2026, version 0.38.0.
 ## Fait récemment
 
 - 0.38.0 : ménage de fin de développement : tailles en Ko sous 1 Mo, liste des projets de la cible renommée
-  `projects.json` (ancien `catalog.json` encore lu), **plugin Catalogue 1.3.1 à réinstaller sur les deux sites**.
+  `projects.json` (ancien `catalog.json` encore lu), plugin Catalogue 1.3.1 réinstallé par Rudy sur les deux sites (30 novembre).
   Confirmé le 30 novembre : plugin 1.3.0 installé sur les deux sites, CORS du CDN réparé par Oktopod, adresses reliées
   (cadenas sur AiR, Sonar ouvre sur Sonar), openar.nocode-editions.com réservé à Open AR (0.37.1, Oktopod).
 - 0.37.0 : **poids des projets limité** (`src/export/weight.ts`) : alerte à l'import au-delà de 10 Mo par fichier,
@@ -123,14 +123,13 @@ Dernière mise à jour : 30 novembre 2026, version 0.38.0.
 
 ## À faire ensuite (avec Rudy)
 
-1. **Réinstaller le plugin Catalogue 1.3.1** sur les deux WordPress (`wordpress/ar-catalogue.zip`).
-2. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
+1. **Vrais dépôts sur le bucket S3 de Sonar**, pas à pas avec Rudy : il saisit lui-même la clé d'accès, la clé secrète
    et la clé de l'appli dans Réglages › Publication. On ne fait passer que les valeurs non secrètes (adresse S3, bucket,
    adresse publique) ; dossier `sonar/` dans le bucket. Ne jamais lire ni recopier le fichier `.env` de Punchlines.
    À vérifier à cette occasion : CORS du bucket, inscription automatique au catalogue (0.36), `projects.json` écrit.
-3. **Essais sur iPhone** : Quick Look, suivi d'image, « Point de vue fixe », rendu d'AiR, QR code SVG imprimé, aperçu
+2. **Essais sur iPhone** : Quick Look, suivi d'image, « Point de vue fixe », rendu d'AiR, QR code SVG imprimé, aperçu
    d'un lien partagé. (Mode Image, World, photo et vidéo essayés par Rudy le 30 novembre : tout marche.)
-4. **Nombre d'images repères** : mesurer au-delà de combien d'images du catalogue la reconnaissance ralentit sur
+3. **Nombre d'images repères** : mesurer au-delà de combien d'images du catalogue la reconnaissance ralentit sur
    téléphone (avant une exposition).
 
 ## Mis de côté
