@@ -2,6 +2,10 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.37.1 — 2026-11-30
+
+- **openar.nocode-editions.com** : l'adresse ouvre l'éditeur sur le template Open AR, les autres templates y sont fermés (cadenas dans Réglages › Templates), comme AiR sur air.interface-media.com.
+
 ## 0.37.0 — 2026-11-30
 
 **Poids des projets limité** (un modèle de 48 Mo donnait un écran noir sur téléphone) :

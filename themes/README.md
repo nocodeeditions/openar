@@ -51,7 +51,7 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
 - `host` : expression régulière sur le nom d'hôte ; une adresse qui y répond ouvre sur ce thème (éditeur, manifeste,
   icônes, liens de test). `null` : choix par `?template=<id>` ou Réglages › Templates.
 - `hostOnly` : `true` (par défaut) : à son adresse, seul ce thème est accessible, les autres ont un cadenas dans
-  Réglages › Templates (AiR sur air.interface-media.com) ; `false` : l'adresse ouvre sur ce thème, les autres restent
+  Réglages › Templates (AiR sur air.interface-media.com, Open AR sur openar.nocode-editions.com) ; `false` : l'adresse ouvre sur ce thème, les autres restent
   au choix (Sonar sur sonar.nocode-editions.com).
 - `files` : le thème a ses icônes dans `public/` (`icon.svg`, `favicon.svg`) ; `false` : celles de l'appli.
 - `fonts` : téléchargées et vérifiées (SHA-256) à la construction, avec leur licence ; sans réseau, polices de repli.
