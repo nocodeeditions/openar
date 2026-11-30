@@ -8,6 +8,10 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 - **Logo cube** : arêtes intérieures en blanc plein (au lieu de grisées), point central plus gros (rayon 55 sur 512) et en bleu pétrole. Icône d'appli, onglet et barre du haut redessinés en formes pleines d'après le même dessin (`themes/ar/public/`), icône de l'appli (`public/icon.svg`) alignée.
 - **Accueil d'Open AR** : nom collé au logo, accroche sur deux lignes comme Sonar (« Créez des expériences de réalité augmentée, / publiez-les sur votre propre hébergement. »).
 
+## 0.36.3 — 2026-11-30
+
+- **Icône du lecteur AiR** (appli installée) : le « i » du logo seul, en ambre sur le violet foncé du template (#120a1a), marge de 10 % en haut et en bas (`themes/air/public/reader-icon.svg`).
+
 ## 0.36.2 — 2026-11-29
 
 - **Lecteur installable comme une appli** (Sonar, AiR, et tout template) : `/lecteur/` a maintenant son propre manifeste (`/lecteur/manifest.webmanifest`, limité à `/lecteur/`), distinct de celui de l'éditeur. « Ajouter à l'écran d'accueil » (iPhone) ou « Installer l'appli » (Android) l'ouvre en plein écran, sans barre du navigateur. Hors de l'adresse du template, l'appli installée garde `?template=`.
