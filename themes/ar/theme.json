@@ -3,6 +3,8 @@
   "description": "Le template ouvert : publiez vos projets sur votre propre hébergement, avec une page de scan (un seul QR code) pour tous vos projets Open AR.",
   "order": 0,
   "default": true,
+  "host": "^openar\\.nocode-editions\\.com$",
+  "hostOnly": true,
   "name": "Open AR",
   "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
   "themeColor": "#17181b",
