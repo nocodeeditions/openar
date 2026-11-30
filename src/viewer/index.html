@@ -102,7 +102,7 @@
   #overlay p{margin:0;max-width:420px;line-height:1.45;color:#c8c8cc}
   #overlay p:empty{display:none}
   /* Version du lecteur : discrète, en bas à droite de l'accueil. */
-  #overlay p.version{position:absolute;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));margin:0;font-size:10px;line-height:1;color:rgba(255,255,255,.45)}
+  #overlay p.version{position:absolute;left:0;right:0;max-width:none;text-align:center;bottom:calc(6px + env(safe-area-inset-bottom));margin:0;font-size:10px;line-height:1;color:rgba(255,255,255,.45)}
   /* Diagnostic de la caméra et des photos (?debug). */
   #diag{position:fixed;left:6px;right:6px;top:calc(60px + env(safe-area-inset-top));z-index:10;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.75);color:#9f9;font:10px/1.3 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}
   #diag[hidden]{display:none}

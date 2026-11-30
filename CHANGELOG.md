@@ -2,6 +2,10 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.9 — 2026-11-30
+
+- **Lecteur** : numéro de version centré en bas de la page d'accueil (tous les templates).
+
 ## 0.36.8 — 2026-11-30
 
 Lecteur, pour tous les templates :
