@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="229.91 229.89 107.17 107.17">
-  <!-- Icône du lecteur AiR (appli installée) : le « i » du logo AiR en ambre (#ffba3b) sur le violet foncé du template (#120a1a), marge de 10 % en haut et en bas, centré. -->
-  <rect x="229.91" y="229.89" width="107.17" height="107.17" fill="#120a1a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="212.05 212.02 142.89 142.89">
+  <!-- Icône du lecteur AiR (appli installée) : le « i » du logo AiR en ambre (#ffba3b) sur le violet foncé du template (#120a1a), marge de 20 % en haut et en bas (comme l'œil de Sonar), centré. -->
+  <rect x="212.05" y="212.02" width="142.89" height="142.89" fill="#120a1a"/>
   <path fill="#ffba3b" d="M282.3,261.78c-37.51,23.71-46.62,49.94-34.02,59.53,9.62,7.31,33.25,6,56.08.28.74-.18,1.29-.8,1.37-1.56.58-5.12,1.15-23.63,1.73-27.46.03-.24-.23-.4-.43-.27-38.49,26.03-52.13,32.07-57.31,26.45q-10.72-11.65,58.43-57Q295.22,261.77,282.3,261.78Z"/>
   <path fill="#ffba3b" d="M323.97,241.23c-6.54,3.48-18.33.34-18.33.34-22.04-4.87-23.71,10.02-23.71,10.02,1-.89,3.04-2.16,6.59-2.1,2.28.04,17.9,2.8,17.9,2.8l17.56-11.05S323.98,241.24,323.97,241.23Z"/>
 </svg>

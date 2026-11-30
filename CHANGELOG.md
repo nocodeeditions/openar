@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.36.5 — 2026-11-30
+
+- **Icône du lecteur AiR** : le « i » avec la même marge que l'œil de Sonar, 20 % en haut et en bas (centré).
+- **Correction** : l'icône du lecteur Sonar a en réalité 20 % de marge sur les 4 côtés, et non 10 % comme annoncé en 0.36.2 (le favicon a déjà du vide autour de l'œil). Le dessin ne change pas.
+
 ## 0.36.4 — 2026-11-30
 
 - **Icône du lecteur AiR** (appli installée) : le « i » du logo seul, en ambre sur le violet foncé du template (#120a1a), marge de 10 % en haut et en bas (`themes/air/public/reader-icon.svg`).
@@ -15,7 +20,7 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 ## 0.36.2 — 2026-11-29
 
 - **Lecteur installable comme une appli** (Sonar, AiR, et tout template) : `/lecteur/` a maintenant son propre manifeste (`/lecteur/manifest.webmanifest`, limité à `/lecteur/`), distinct de celui de l'éditeur. « Ajouter à l'écran d'accueil » (iPhone) ou « Installer l'appli » (Android) l'ouvre en plein écran, sans barre du navigateur. Hors de l'adresse du template, l'appli installée garde `?template=`.
-- **Nom et icône du lecteur** : champ `reader.name` de `theme.json` (par défaut le nom du template) et `public/reader-icon.svg` (à défaut l'icône de l'éditeur), dessinée en PNG 192 et 512 à la construction. **Sonar** : l'œil en blanc sur fond noir, marge de 10 % sur les 4 côtés. **AiR** : le logo AiR en ambre (#ffba3b) sur le violet foncé du template (#120a1a), avec une marge. Onglet du lecteur : le favicon du template.
+- **Nom et icône du lecteur** : champ `reader.name` de `theme.json` (par défaut le nom du template) et `public/reader-icon.svg` (à défaut l'icône de l'éditeur), dessinée en PNG 192 et 512 à la construction. **Sonar** : l'œil en blanc sur fond noir, marge de 20 % sur les 4 côtés (annoncée à 10 % à tort). **AiR** : le logo AiR en ambre (#ffba3b) sur le violet foncé du template (#120a1a), avec une marge. Onglet du lecteur : le favicon du template.
 - **Icône d'Open AR redessinée en formes pleines** (`themes/ar/public/icon.svg`) : le cube de 0.36.1 était tracé en traits, que le dessin des icônes PNG ne prend pas, et la construction échouait. Même dessin.
 
 ## 0.36.1 — 2026-11-29
