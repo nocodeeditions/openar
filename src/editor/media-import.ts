@@ -2,10 +2,8 @@
 
 import type { SpriteSheet } from "../core/model.ts";
 
-/** Limites conseillées (le visiteur télécharge tout sur son téléphone). */
+/** Limites des animations importées (le poids des fichiers : export/weight.ts). */
 export const LIMITS = {
-  videoBytes: 10 * 1024 * 1024,
-  exportBytes: 30 * 1024 * 1024,
   frames: 64,
   frameSize: 512,
 };

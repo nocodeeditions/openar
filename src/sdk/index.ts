@@ -14,6 +14,7 @@ export { prepareTargets } from "../editor/prepare.ts";
 export { LinkTools } from "../editor/LinkTools.tsx";
 export { buildExport, type ExportFile } from "../export/webar.ts";
 export { megabytes, tarGz } from "../export/archive.ts";
+export { projectWeightError, WEIGHT } from "../export/weight.ts";
 
 /** Données que le plugin `id` garde dans le projet (publish.plugins[id]) ; undefined : rien encore. */
 export const pluginData = (p: Project, id: string): JsonValue | undefined => p.publish.plugins?.[id];

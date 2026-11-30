@@ -41,7 +41,7 @@ Les fichiers sont copiés dans le dossier du projet. Une image, une animation, u
 - Dans Propriétés, **Lecture** propose **Lecture automatique**, **En boucle** et **Avec le son**.
 - **Vidéo à fond transparent** : il faut deux versions du même nom. La version WebM sert sur Android et sur ordinateur, la version .mov HEVC sur iPhone. Importez-les ensemble, ou ajoutez la seconde plus tard dans **Version iPhone (Safari)**. Sans elle, l'iPhone lit la version principale.
 - Une vidéo ProRes n'est pas acceptée : exportez-la en .mp4 ou en .webm.
-- Au-delà de 10 Mo par vidéo, l'appli vous prévient : la page chargera lentement sur téléphone.
+- Au-delà de 10 Mo par fichier (vidéo, modèle 3D, image ou son), l'appli vous prévient : la page chargera lentement sur téléphone, ou restera noire. Le projet entier ne peut pas dépasser 25 Mo pour être publié ([Préparer ses fichiers](#fichiers)).
 
 ## Les fichiers du projet
 

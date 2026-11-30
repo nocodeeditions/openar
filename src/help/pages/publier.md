@@ -102,6 +102,7 @@ Pour partager un seul projet sans passer par la page de scan, ouvrez **Lien dire
 
 ## Les alertes à la publication
 
+- **« Le projet pèse … Mo : 25 Mo au plus »** : la publication est refusée, rien n'est envoyé. Le message nomme les fichiers les plus lourds : allégez-les ou retirez-les, puis publiez à nouveau ([Préparer ses fichiers](#fichiers)).
 - **Même image repère dans deux scènes** (du même projet ou de deux projets) : une seule des deux serait reconnue. Changez l'une des images.
 - **Scène ancrée sur une image sans suivi préparé** : aucune image n'est choisie pour cette scène, ou son suivi n'a pas pu être préparé. Elle ne sera pas reconnue : choisissez une image repère (ou remplacez-la), puis publiez à nouveau.
 

@@ -1,6 +1,6 @@
 {
   "name": "ar",
-  "version": "0.36.9",
+  "version": "0.37.0",
   "private": true,
   "type": "module",
   "description": "Éditeur de scènes de réalité augmentée (PWA hors ligne) avec export WebAR à héberger soi-même",

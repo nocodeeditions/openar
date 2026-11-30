@@ -5,7 +5,9 @@ import { useSyncExternalStore } from "react";
 import { type Asset, FIT_SIZE, makeNode, newId, nodeAssetId, type AssetKind, type NodeKind, type Project, type Scene, type SceneNode, type Vec3 } from "../core/model.ts";
 import { renameRecent, type ProjectStore } from "../storage/store.ts";
 import { compileImageTarget } from "./image-target.ts";
-import { canDecodeAnimations, decodeAnimation, embedGltf, LIMITS, mb, probeVideo } from "./media-import.ts";
+import { canDecodeAnimations, decodeAnimation, embedGltf, LIMITS, probeVideo } from "./media-import.ts";
+import { fileWeightWarning, WEIGHT } from "../export/weight.ts";
+import { megabytes } from "../export/archive.ts";
 
 export type Mode = "edit" | "preview";
 export type Tool = "select" | "move" | "rotate" | "scale";
@@ -335,6 +337,8 @@ export class Editor {
     // Un import ne doit jamais écraser un fichier du projet, quel que soit son rôle.
     const taken = this.takenFiles();
     const store = async (name: string, data: Blob): Promise<string> => {
+      const heavy = fileWeightWarning(name, data.size);
+      if (heavy) report.warnings.push(heavy);
       const file = uniqueName(safeFileName(name), taken);
       taken.add(file.toLowerCase());
       await this.store.writeAsset(file, data);
@@ -411,7 +415,6 @@ export class Editor {
         report.warnings.push(`${main.name} non importé : ce navigateur ne sait pas le lire. Un .mov ProRes doit être exporté en WebM (et en HEVC avec transparence pour l'iPhone).`);
         continue;
       }
-      for (const v of [main, pair.alt]) if (v && v.size > LIMITS.videoBytes) report.warnings.push(`${v.name} pèse ${mb(v.size)} (conseillé : 10 Mo au plus)`);
       const asset: Omit<Asset, "id"> = { name: label, file: await store(main.name, main), kind: "Video" };
       if (pair.alt) asset.alt = await store(pair.alt.name, pair.alt);
       else if (extOf(main.name) === "webm") report.warnings.push(`${label} : ajoutez la version iPhone (.mov HEVC) dans ses propriétés pour la transparence sur iPhone`);
@@ -435,15 +438,25 @@ export class Editor {
     });
     report.added = ready.length;
     this.set({ assetsVersion: this.state.assetsVersion + 1 });
+    const total = await this.assetsBytes();
+    if (total > WEIGHT.projectMax) report.warnings.push(`Le projet pèse maintenant ${megabytes(total)} : au-delà de ${megabytes(WEIGHT.projectMax)}, il ne pourra pas être publié.`);
     if (lastNode !== null) this.select(lastNode);
     return report;
+  }
+
+  /** Poids des fichiers du projet (vidéos en double version comprises). */
+  async assetsBytes(): Promise<number> {
+    const names = this.state.project.assets.flatMap((a) => (a.alt ? [a.file, a.alt] : [a.file]));
+    const blobs = await Promise.all(names.map((n) => this.store.readAsset(n)));
+    return blobs.reduce((n, b) => n + (b?.size ?? 0), 0);
   }
 
   /** Remplace un fichier d'une vidéo : la version principale (WebM/MP4) ou la version iPhone (HEVC). */
   async setVideoFile(assetId: number, slot: "file" | "alt", f: File): Promise<string[]> {
     const warnings: string[] = [];
     const file = uniqueName(safeFileName(f.name), this.takenFiles());
-    if (f.size > LIMITS.videoBytes) warnings.push(`${f.name} pèse ${mb(f.size)} (conseillé : 10 Mo au plus)`);
+    const heavy = fileWeightWarning(f.name, f.size);
+    if (heavy) warnings.push(heavy);
     if (slot === "file" && !(await probeVideo(f)).ok) warnings.push(`${f.name} ne se lit pas dans ce navigateur`);
     const old = this.state.project.assets.find((x) => x.id === assetId);
     const replaced = slot === "file" ? old?.file : old?.alt;

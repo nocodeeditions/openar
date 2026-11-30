@@ -5,6 +5,7 @@
 // Le lecteur (page de scan, viewer.js, chunks/) est déposé à la racine de la cible, une fois par version de l'appli :
 // les pages des projets le chargent depuis là (../../viewer.js).
 
+import { projectWeightError } from "./weight.ts";
 import { parseCard, type ProjectCard, publicCard } from "../core/card.ts";
 import { type CatalogueAnswer, requestListing } from "./catalogue.ts";
 import { findAsset, geoHeading, geoRadius, isFixedView, type Project } from "../core/model.ts";
@@ -272,6 +273,9 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   step?.("Lecture de la liste des projets publiés…");
   const cat = await readCatalog(t);
   const { files } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, cover: opts.thumb, onStep: step });
+  // Trop lourd pour un téléphone : refusé avant tout envoi.
+  const heavy = projectWeightError(files);
+  if (heavy) throw new Error(heavy);
   const keep: PutFile[] = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
   if (opts.thumb) keep.push({ path: "thumb.jpg", data: opts.thumb });
 

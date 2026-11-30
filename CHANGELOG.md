@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.37.0 — 2026-11-30
+
+**Poids des projets limité** (un modèle de 48 Mo donnait un écran noir sur téléphone) :
+
+- **Alerte à l'import** de tout fichier de plus de 10 Mo (modèle 3D, vidéo, image, son), et quand le projet entier dépasse 25 Mo.
+- **Publication refusée au-delà de 25 Mo** (scène et médias, sans le lecteur ni la version Quick Look), avant tout envoi, avec les 3 fichiers les plus lourds. Vaut aussi pour la publication depuis l'accueil et pour le plugin okto.it.
+- **Tester** reste possible avec un projet trop lourd, avec la même alerte sous le QR code.
+- **Aide** : « Préparer ses fichiers » (seuils, compresser un .glb depuis Blender ou gltf.report, alléger une vidéo), « Problèmes fréquents » (écran noir, messages de poids), « Publier » et « Ajouter du contenu ».
+
 ## 0.36.9 — 2026-11-30
 
 - **Lecteur** : numéro de version centré en bas de la page d'accueil (tous les templates).

@@ -11,7 +11,7 @@
 // - Avant d'envoyer l'archive, AR renouvelle le jeton et relit la liste des applis : un refus rendu en cours d'envoi
 //   peut arriver au navigateur comme une simple coupure (proxy), on l'évite.
 
-import { type AssetUrl, buildExport, megabytes, type Project, type ProjectStore, tarGz } from "../../src/sdk/index.ts";
+import { type AssetUrl, buildExport, megabytes, type Project, projectWeightError, type ProjectStore, tarGz } from "../../src/sdk/index.ts";
 import { OktoAuthError, oktoAccess, oktoLogout, rememberOktoEmail } from "./auth.ts";
 import type { OktoPublish } from "./data.ts";
 
@@ -172,6 +172,8 @@ async function createApp(name: string, space: string): Promise<{ id: string; url
 /** Publie le projet : crée son appli au besoin (dans l'espace choisi), puis envoie une nouvelle version. */
 export async function publishToOkto(o: OktoPublishOptions): Promise<OktoPublishResult> {
   const { files, missing } = await buildExport(o.project, o.store, { assetUrl: o.assetUrl, quickLook: true, onStep: o.onStep });
+  const heavy = projectWeightError(files);
+  if (heavy) throw new Error(heavy);
   o.onStep?.("Préparation de l'archive…");
   const archive = await tarGz(files);
   if (archive.size > OKTO_MAX_BYTES) {

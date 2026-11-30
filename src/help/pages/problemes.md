@@ -9,6 +9,7 @@
 - **Les actions suivantes ne démarrent jamais** : une action est réglée sur **Infini** avant elles ([Ajouter des interactions](#interactions)).
 - **Un son tourne en boucle sans pause** : ajoutez une action **Attendre** de la durée du son.
 - **L'image repère est refusée** : choisissez une image fixe .jpg ou .png, pas un GIF.
+- **« … pèse … Mo : trop lourd pour un téléphone »** : le fichier dépasse 10 Mo. Il est importé quand même, mais allégez-le avant de publier ([Préparer ses fichiers](#fichiers)).
 
 ## Sur le téléphone
 
@@ -18,11 +19,13 @@
 - **Les objets sont trop grands ou trop petits sur l'image** : la **Largeur de l'image imprimée** ne correspond pas au tirage.
 - **Pas de son** : touchez d'abord **Démarrer l'expérience**, et vérifiez que le téléphone n'est pas en mode silencieux : sur iPhone, il coupe le son des pages web.
 - **La scène géolocalisée n'apparaît pas** : rapprochez-vous du lieu, autorisez la localisation précise, ou agrandissez le **Rayon d'apparition**. Pour essayer ailleurs : **Voir ici quand même**.
+- **L'écran reste noir après « Démarrer l'expérience »** : le projet est presque toujours trop lourd, souvent à cause d'un modèle 3D. Allégez-le ([Préparer ses fichiers](#fichiers)).
 - **Le chargement est long** : allégez les fichiers ([Préparer ses fichiers](#fichiers)).
 - **Le lien de test ne marche plus** : il a expiré. Créez-en un nouveau avec **Tester**.
 
 ## À la publication
 
 - **Publier est grisé** : les réglages de publication ne sont pas complets. Ouvrez **Réglages** depuis la fenêtre Publier.
+- **« Le projet pèse … Mo : 25 Mo au plus »** : le projet est trop lourd pour un téléphone, il n'est pas envoyé. Allégez les fichiers nommés dans le message.
 - **« Même image repère »** : deux scènes utilisent la même image. Changez l'une d'elles.
 - **Mes changements ne sont pas en ligne** : cliquez sur **Mettre à jour** dans la fenêtre Publier.

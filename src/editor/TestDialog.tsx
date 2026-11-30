@@ -7,13 +7,14 @@ import QRCode from "qrcode";
 import { useState } from "react";
 import { HelpLink } from "../help/HelpDialog.tsx";
 import { buildExport, exportZip } from "../export/webar.ts";
+import { projectWeightError } from "../export/weight.ts";
 import { projectCover } from "./cover.ts";
 import { fileSize } from "./media-import.ts";
 import { prepareTargets } from "./prepare.ts";
 import { type Editor } from "./state.ts";
 import { Modal } from "./ui.tsx";
 
-type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "error"; msg: string } | { kind: "ready"; url: string; qr: string; expiresAt: string; size: number };
+type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "error"; msg: string } | { kind: "ready"; url: string; qr: string; expiresAt: string; size: number; heavy: string };
 
 export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; onClose: () => void }) {
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -46,7 +47,8 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
       if (typeof p !== "string" || typeof expiresAt !== "string") throw new Error("Réponse inattendue du serveur.");
       const url = new URL(p, document.baseURI).href;
       const qr = await QRCode.toDataURL(url, { margin: 1, width: 320 });
-      setState({ kind: "ready", url, qr, expiresAt, size: zip.size });
+      // Trop lourd : le test part quand même (pour voir), mais il ne pourra pas être publié.
+      setState({ kind: "ready", url, qr, expiresAt, size: zip.size, heavy: projectWeightError(files) });
     } catch (e) {
       setState({ kind: "error", msg: e instanceof Error ? e.message : String(e) });
     }
@@ -74,6 +76,7 @@ export function TestDialog({ ed, open, onClose }: { ed: Editor; open: boolean; o
             <p className="muted small">
               Valable 10 minutes, jusqu'à {new Date(state.expiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {fileSize(state.size)} envoyés.
             </p>
+            {state.heavy ? <p className="status status--error small">{state.heavy}</p> : null}
             <p className="muted small">Une modification de la scène demande un nouveau lien.</p>
           </div>
         </div>

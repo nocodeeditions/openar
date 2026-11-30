@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 30 novembre 2026, version 0.36.9.
+Dernière mise à jour : 30 novembre 2026, version 0.37.0.
 
 ## Ce qu'est l'appli
 
@@ -24,9 +24,12 @@ Dernière mise à jour : 30 novembre 2026, version 0.36.9.
 
 ## Fait récemment
 
+- 0.37.0 : **poids des projets limité** (`src/export/weight.ts`) : alerte à l'import au-delà de 10 Mo par fichier,
+  publication refusée au-delà de 25 Mo par projet (y compris plugin okto.it), alerte dans Tester ; aide mise à jour.
+  Seuils choisis avec Rudy le 30 novembre.
 - 0.36.9 : version centrée sur l'accueil du lecteur. **Testé par Rudy sur téléphone (lecteur installé) le 30 novembre :
   tout marche**, mode Image, World, photo et vidéo. Le modèle de 48 Mo du projet « Test » donnait un écran noir : Rudy
-  l'a retiré. **À faire : limiter le poids des projets** (seuil et message dans l'éditeur avant publication).
+  l'a retiré. Poids limité en 0.37.0.
 - 0.36.8 : « Recommencer » en icône (barre sur une ligne sur téléphone), espaces insécables dans les messages, retour à
   l'accueil du lecteur depuis un projet ouvert par `?p=`. Tout est dans le cœur du lecteur : vérifié en Sonar, AiR, Okto et
   Open AR (captures à 390 px). Reste côté contenu : miniature et modèle de 48 Mo du projet « Test » ; à vérifier sur
