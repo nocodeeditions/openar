@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 30 novembre 2026, version 0.36.3.
+Dernière mise à jour : 30 novembre 2026, version 0.36.4.
 
 ## Ce qu'est l'appli
 
@@ -25,7 +25,7 @@ Dernière mise à jour : 30 novembre 2026, version 0.36.3.
 ## Fait récemment
 
 - 0.36.2 : **lecteur installable comme une appli** (manifeste de `/lecteur/`), nom « Sonar » / « AiR », icônes du
-  lecteur (œil blanc sur noir, marge 10 % ; logo AiR ambre sur #120a1a), icône Open AR en formes pleines (la construction échouait). 0.36.3 : icône du
+  lecteur (œil blanc sur noir, marge 10 % ; logo AiR ambre sur #120a1a), icône Open AR en formes pleines (la construction échouait). 0.36.4 : icône du
   lecteur AiR = le « i » seul (ambre sur #120a1a, marge 10 % en haut et en bas), choix de Rudy.
 
 - 0.27 : **cartel** du projet (titre, auteurs et Instagram, année, promo MMI1/2/3 en AiR, site, description, crédits,
