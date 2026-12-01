@@ -1,4 +1,5 @@
-// Panneau « Contenu » : import de fichiers, formes de départ (dont le texte) et bibliothèque des fichiers du projet.
+// Panneau « Contenu » : import de fichiers, formes de départ (dont le texte), sections des plugins de contenu activés
+// et bibliothèque des fichiers du projet.
 // Le mur de phrases (0.21) est en attente (demande de Rudy, 0.24) : sa tuile est masquée (WALL_TILE), tout le reste
 // est gardé ; un projet qui en contient un l'affiche toujours. Les formats acceptés sont dans l'aide (bouton ? à côté
 // d'Importer).
@@ -9,6 +10,7 @@ import { defaultWall, makeNode, SHAPE_COLOR, SHAPE_LABEL, SHAPES, type Shape } f
 import { HelpLink } from "../../help/HelpDialog.tsx";
 import { Collapsible } from "../Collapsible.tsx";
 import { type Editor, freeSpot, IMPORT_ACCEPT } from "../state.ts";
+import { PluginContentSections } from "../targetPlugins.tsx";
 import { MediaLibrary } from "./MediaLibrary.tsx";
 
 /** Tuile « Phrases » (mur de phrases) : masquée pour l'instant, à remettre à true pour la rendre. */
@@ -100,6 +102,7 @@ export function ContentPanel({ ed, onImport }: { ed: Editor; onImport: (files: F
           ) : null}
         </div>
       </Collapsible>
+      <PluginContentSections ed={ed} />
       <MediaLibrary ed={ed} />
     </div>
   );

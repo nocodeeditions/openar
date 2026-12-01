@@ -2,6 +2,19 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.40.0 — 2026-12-01
+
+- **Plugin Punchlines** (demande de Rudy, premier essai des sculptures Punchlines dans Sonar) : section **« Punchlines »** dans le panneau Contenu, avec la tuile **« Tours »**. Elle ajoute les tours de punchlines comme sur la page AR de Punchlines : 4 tours d'1 m, coins à ± 1 m, bandes blanches et noires en alternance, **toutes les phrases, sans limite** (290 aujourd'hui : environ 8 m de haut par tour, et ça grandit avec Punchlines). Activé d'office avec le template Sonar (Réglages › Plugins pour l'ôter).
+- **Les phrases ne se saisissent pas** : elles sont seulement importées en direct depuis punchlines.nocode-editions.com (`/api/ar/punchlines` : texte et tracé, sans pseudo ni position ; `/api/ar/events` pour les phrases ajoutées, modifiées ou retirées, sans republier). Dans les propriétés, ni phrases saisies ni source : « Phrases importées en direct depuis Punchlines ». Disposition, défilement, tours, écart, largeur et nombre de phrases restent réglables.
+- **Rendu identique à Punchlines** : chaque phrase arrive avec son tracé, celui de la page AR de Punchlines (police No Futura pour le latin, tracés calculés par Punchlines pour l'arabe, le japonais et les autres écritures) : **toutes les écritures ont leurs rectangles inversés**.
+- **Mur de phrases : rectangles en mouvement inverse** (tous les murs) : la phrase défile dans un sens, les rectangles des passages en capitales dans l'autre, et la phrase apparaît en couleur de fond à l'intérieur, comme sur Punchlines. Chaque bande est redessinée à chaque image (texture de 400 px de large par face, comme Punchlines). Une source peut fournir le tracé de chaque phrase (objet `line` : `pathParts`, `rects`, `pw`, `canvasH`, `rectTopY`, `rectH`), dessiné tel quel ; sinon la phrase est écrite avec la police du mur.
+- **Vitesse du mur comme Punchlines** (demande de Rudy) : « Défilement » se mesure maintenant par rapport à la taille des lettres (centièmes de la taille de la police par seconde ; **50 par défaut**, la vitesse de Punchlines), et non plus en cm/s : une phrase courte, sur une bande plus haute, défile plus vite, comme sur Punchlines. Un mur réglé avant cette version garde son nombre (15 = lent) : le remettre à 50.
+- **Mur de phrases : plus de limite de 300 phrases** (demande de Rudy) : « Phrases au plus » à **0 = toutes**. Les phrases saisies à la main restent limitées à 300.
+- **SDK** : nouvelle sorte de plugin **« Contenu »** (`content`) : `ContentSection` ajoute une section au panneau Contenu. `src/sdk/index.ts` offre en plus `makeNode`, `defaultWall`, `freeSpot`, `Collapsible` et les types `SceneNode`, `WallSettings`.
+- **Mur de phrases** : nouveau champ `provider` (nom de la source qui fournit les phrases, "" : mur ordinaire) ; renseigné, le mur n'affiche jamais de phrase saisie. La tuile « Phrases » du cœur reste masquée.
+- Côté Punchlines (dépôt punchlines) : `/api/ar/punchlines` et `/api/ar/events`, lisibles depuis un autre site (CORS). À mettre en ligne avant d'essayer.
+- **Vérifié** : eslint, tsc, 78 tests (dont la lecture des tracés) ; éditeur en local dans Chrome, Punchlines simulé avec ses 290 vraies phrases et les tracés calculés par son propre code : arabe avec rectangles, aperçu animé, 1440 et 390 px. **Non vérifié** : téléphone (fluidité avec 290 bandes redessinées à chaque image).
+
 ## 0.39.1 — 2026-12-01
 
 - **Éditeur Sonar rouvert en attendant** : le service de connexion par code d'okto.it répond « 503 : Service momentanément indisponible » à chaque demande de code (variables présentes, porte-monnaie approvisionné), ce qui fermait l'éditeur à Rudy aussi. `private` repassé à `false` dans `themes/sonar/theme.json` ; à remettre à `true` quand le service répond. Signalé à Oktopod.

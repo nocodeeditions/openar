@@ -1,4 +1,4 @@
-// Métadonnées EXIF des photos du lecteur : position GPS lue dans la photo du capteur (même lecture que Punchlines),
+// Métadonnées EXIF des photos du lecteur : position GPS lue dans la photo du capteur (même lecture que l'ancienne page AR à tours de phrases),
 // puis écrite, avec la date de prise de vue, dans le fichier JPEG final (un canevas n'en garde aucune). Elle reste
 // dans le fichier du visiteur : rien n'est envoyé.
 

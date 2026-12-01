@@ -103,7 +103,10 @@ export interface WallSettings {
   layout: WallLayout;
   /** Phrases saisies : affichées sans source, ou tant que la source ne répond pas. */
   texts: string[];
-  /** Adresse d'une liste JSON (textes, ou objets qui contiennent le texte) ; "" : pas de source. */
+  /**
+   * Adresse d'une liste JSON (textes, ou objets qui contiennent le texte, et au besoin son tracé `line` : voir
+   * PhraseLine dans wall-layout.ts) ; "" : pas de source.
+   */
   source: string;
   /** Champ du texte dans chaque objet de la liste (ex. « inputText ») ; "" : le premier texte trouvé. */
   field: string;
@@ -117,7 +120,7 @@ export interface WallSettings {
   font: number;
   /** Capitales du texte d'origine en couleurs inversées, dans un rectangle plein. */
   knockout: boolean;
-  /** Défilement, en cm par seconde (0 : texte fixe). */
+  /** Défilement, en centièmes de la taille des lettres par seconde (50 : une demi-lettre par seconde ; 0 : fixe). */
   speed: number;
   /** Tours : nombre de tours. */
   towers: number;
@@ -125,11 +128,19 @@ export interface WallSettings {
   spacing: number;
   /** Tours : largeur d'une tour (côté du prisme), en mètres. */
   width: number;
-  /** Nombre maximal de phrases affichées. */
+  /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
+  /**
+   * Nom de la source qui fournit les phrases quand un plugin l'a réglée (son nom affiché) : les phrases sont alors
+   * seulement importées de cette source, rien ne se saisit ni ne se règle à la main ; "" : mur ordinaire.
+   */
+  provider: string;
 }
 
-export const WALL_LIMITS = { towers: [1, 8], spacing: [0, 20], width: [0.1, 10], speed: [0, 500], max: [1, 300], refresh: [0, 3600] } as const;
+/** Phrases saisies à la main, au plus (les phrases d'une source ne sont pas limitées). */
+export const WALL_TYPED_MAX = 300;
+
+export const WALL_LIMITS = { towers: [1, 8], spacing: [0, 20], width: [0.1, 10], speed: [0, 500], max: [0, 100000], refresh: [0, 3600] } as const;
 
 export const defaultWall = (): WallSettings => ({
   layout: "Towers",
@@ -141,11 +152,12 @@ export const defaultWall = (): WallSettings => ({
   refresh: 0,
   font: 0,
   knockout: true,
-  speed: 15,
+  speed: 50,
   towers: 4,
   spacing: 1,
   width: 1,
   max: 80,
+  provider: "",
 });
 
 export type NodeKind =
@@ -538,7 +550,7 @@ function parseWall(v: Json): WallSettings {
   const strings = (x: unknown, max: number, len: number) => arr(x).filter((t): t is string => typeof t === "string").map((t) => t.slice(0, len)).slice(0, max);
   return {
     layout: oneOf(v.layout, WALL_LAYOUTS, d.layout),
-    texts: Array.isArray(v.texts) ? strings(v.texts, 300, 300) : d.texts,
+    texts: Array.isArray(v.texts) ? strings(v.texts, WALL_TYPED_MAX, 300) : d.texts,
     source: str(v.source, d.source).slice(0, 500),
     field: str(v.field, d.field).slice(0, 80),
     live: str(v.live, d.live).slice(0, 500),
@@ -551,6 +563,7 @@ function parseWall(v: Json): WallSettings {
     spacing: lim(num(v.spacing, d.spacing), WALL_LIMITS.spacing),
     width: lim(num(v.width, d.width), WALL_LIMITS.width),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
+    provider: str(v.provider, d.provider).slice(0, 60),
   };
 }
 

@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 1er décembre 2026, version 0.39.1.
+Dernière mise à jour : 1er décembre 2026, version 0.40.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,13 @@ Dernière mise à jour : 1er décembre 2026, version 0.39.1.
 
 ## Fait récemment
 
+- 0.40.0 : **plugin Punchlines** (décisions de Rudy, 1er décembre) : section « Punchlines » du panneau Contenu, tuile
+  « Tours » (4 tours comme la page AR de Punchlines). **Les phrases ne se saisissent pas dans Sonar**, elles sont
+  seulement importées en direct de Punchlines (champ `provider` du mur), **avec leur tracé** calculé par Punchlines
+  (police No Futura, rectangles inversés de toutes les écritures). Rectangles en mouvement inverse de la phrase, comme
+  Punchlines (tous les murs). Nouvelle sorte de plugin « Contenu » dans le SDK. Côté Punchlines : `/api/ar/punchlines`
+  (texte et tracé), `/api/ar/events` (nom + id). Vérifié dans Chrome en local. **Pas encore essayé sur téléphone** ;
+  Punchlines doit être mis en ligne d'abord.
 - 0.39.1 : **protection de Sonar suspendue** : le service « auth » d'okto.it répond 503 (« Service momentanément
   indisponible ») depuis le 1er décembre, 17 h 42 ; Rudy ne pouvait plus entrer. `private: false` en attendant ;
   **à remettre à `true`** dès que `/api/health` (champ `auth.lastError`) ou un essai montre que le service répond.
@@ -143,10 +150,19 @@ Dernière mise à jour : 1er décembre 2026, version 0.39.1.
 3. **Nombre d'images repères** : mesurer au-delà de combien d'images du catalogue la reconnaissance ralentit sur
    téléphone (avant une exposition).
 
-## Mis de côté
+## Sculptures Punchlines (décidé avec Rudy le 1er décembre)
 
-- Punchlines (appli okto « punchlines », en lecture seule : demander à Rudy avant d'y toucher), mur de phrases (globe,
-  arbre).
+- Plugin « Punchlines » (Sonar seulement) : deux contenus. **Phrases** : un seul objet (mur de phrases) en trois
+  dispositions, tours, sphère, arbre (sphère et arbre à dessiner, formes à choisir avec Rudy). **Orbe chromatique** de
+  la page Sillages (avec points et tracés) : objet propre au plugin, à faire ensuite.
+- Deux projets publiés dans le lecteur Sonar (World) : « Punchlines » (3 scènes, bouton « Changer de scène ») et
+  « Sillages » (l'orbe). Bouton « Retour à Punchlines » (action Ouvrir un lien) dans chaque scène. La page AR de
+  Punchlines ouvre le lecteur sur chaque projet (`/lecteur/?p=…`).
+- **Photos** : doivent alimenter Punchlines exactement comme aujourd'hui (pseudo, géolocalisation, `/api/ar-photos`,
+  visibles dans Sillages, Escales et la Carte), que le visiteur vienne de Sonar ou de Punchlines. À faire dans le
+  plugin (le SDK devra offrir « après une photo »).
+- Étape en cours : essai des 4 tours dans Sonar, à comparer sur téléphone avec la page AR actuelle de Punchlines.
+- Punchlines (appli okto « punchlines ») : ne la modifier qu'avec l'accord de Rudy.
 
 ## Manière de travailler
 

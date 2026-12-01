@@ -22,13 +22,14 @@
 
 import { strFromU8, unzipSync } from "fflate";
 
-export type PluginKind = "behavior" | "import" | "target";
+export type PluginKind = "behavior" | "import" | "target" | "content";
 
 /** Ce qu'un plugin peut ajouter à l'appli, avec son nom affiché. */
 export const PLUGIN_KINDS: Record<PluginKind, string> = {
   behavior: "Comportement",
   import: "Format d'import",
   target: "Cible de publication",
+  content: "Contenu",
 };
 
 export const PLUGIN_FORMAT = "arplugin/1";
@@ -79,7 +80,7 @@ function text(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
 }
 
-const isKind = (v: unknown): v is PluginKind => v === "behavior" || v === "import" || v === "target";
+const isKind = (v: unknown): v is PluginKind => v === "behavior" || v === "import" || v === "target" || v === "content";
 
 /**
  * Lit et vérifie une fiche plugin.json déjà décodée. `appVersion` : version de l'appli, pour « minApp » (ignorée si

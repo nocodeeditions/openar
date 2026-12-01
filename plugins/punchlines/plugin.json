@@ -1,0 +1,10 @@
+{
+  "format": "arplugin/1",
+  "id": "fr.nocode.punchlines",
+  "name": "Punchlines",
+  "version": "1.0.0",
+  "author": "No code éditions",
+  "description": "Sculptures de phrases importées en direct depuis punchlines.nocode-editions.com : les tours de punchlines, dans la police de Punchlines.",
+  "kinds": ["content"],
+  "minApp": "0.40.0"
+}

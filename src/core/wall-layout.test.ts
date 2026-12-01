@@ -1,14 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { defaultWall, parseProject } from "./model.ts";
-import { extractTexts, knockoutRuns, stackTowers, towerPositions } from "./wall-layout.ts";
+import { extractPhrases, knockoutRuns, parseLine, stackTowers, towerPositions } from "./wall-layout.ts";
+
+const texts = (data: unknown, field: string, max: number) => extractPhrases(data, field, max).map((p) => p.text);
 
 describe("mur de phrases", () => {
   it("lit les phrases d'une source JSON, quelle que soit sa forme", () => {
-    expect(extractTexts(["  Une  phrase ", "", 3, "Deux"], "", 10)).toEqual(["Une phrase", "Deux"]);
-    // Punchlines : /api/generations renvoie des objets avec « inputText ».
-    expect(extractTexts([{ id: 1, inputText: "Bonjour" }, { id: 2, inputText: "" }, { id: 3, inputText: "Salut" }], "inputText", 10)).toEqual(["Bonjour", "Salut"]);
-    expect(extractTexts({ total: 2, items: [{ titre: "A" }, { titre: "B" }] }, "", 1)).toEqual(["A"]);
-    expect(extractTexts("pas une liste", "", 10)).toEqual([]);
+    expect(texts(["  Une  phrase ", "", 3, "Deux"], "", 10)).toEqual(["Une phrase", "Deux"]);
+    // Source réelle : une liste d'objets avec « inputText ».
+    expect(texts([{ id: 1, inputText: "Bonjour" }, { id: 2, inputText: "" }, { id: 3, inputText: "Salut" }], "inputText", 10)).toEqual(["Bonjour", "Salut"]);
+    expect(texts({ total: 2, items: [{ titre: "A" }, { titre: "B" }] }, "", 1)).toEqual(["A"]);
+    expect(texts("pas une liste", "", 10)).toEqual([]);
+    // 0 : toutes les phrases.
+    expect(texts(Array.from({ length: 450 }, (_, i) => `Phrase ${i}`), "", 0)).toHaveLength(450);
+  });
+
+  it("garde le tracé fourni par la source, s'il tient", () => {
+    const line = { pathParts: ["M0 0L10 0L10 10Z", ""], rects: [{ x: 2, w: 5 }, { x: "a", w: 1 }], pw: 40, canvasH: 12, rectTopY: -1, rectH: 13 };
+    const [ph] = extractPhrases([{ text: "Une PHRASE", line }], "text", 10);
+    expect(ph?.line).toEqual({ parts: ["M0 0L10 0L10 10Z"], rects: [{ x: 2, w: 5 }], pw: 40, height: 12, rectTop: -1, rectH: 13 });
+    expect(parseLine({ pathData: "M0 0Z", rects: [], pw: 10, canvasH: 5, rectTopY: 0, rectH: 5 })?.parts).toEqual(["M0 0Z"]);
+    expect(parseLine({ ...line, pw: 0 })).toBeNull();
+    expect(parseLine({ ...line, pathParts: [3] })).toBeNull();
+    expect(parseLine({ ...line, pathParts: ["x".repeat(300_001)] })).toBeNull();
+    expect(extractPhrases(["Sans tracé"], "", 10)[0]?.line).toBeNull();
   });
 
   it("repère les passages en capitales pour les inverser", () => {
@@ -41,7 +56,7 @@ describe("mur de phrases", () => {
   it("relit un mur depuis le fichier de projet, valeurs bornées", () => {
     const p = parseProject({
       format: "ar/1",
-      name: "Punchlines",
+      name: "Exemple",
       scenes: [{ id: 1, nodes: [{ id: 2, kind: { Wall: { towers: 50, speed: -3, source: "/api/generations", field: "inputText", events: ["new-punchline", 4] } } }] }],
     });
     const k = p.scenes[0]?.nodes[0]?.kind;

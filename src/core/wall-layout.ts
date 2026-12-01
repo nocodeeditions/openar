@@ -1,4 +1,5 @@
-// Mur de phrases, partie sans dessin : lecture de la source de données, capitales inversées, disposition des bandes.
+// Mur de phrases, partie sans dessin : lecture de la source de données (textes et tracés), capitales inversées,
+// disposition des bandes.
 // Le dessin (three.js, canvas) est dans wall.ts.
 
 /** Une bande placée : phrase, tour, position verticale (centre) et hauteur, en mètres, dans le repère de l'objet. */
@@ -23,23 +24,74 @@ function firstText(o: Obj): string {
 }
 
 /**
- * Phrases d'une réponse JSON : un tableau de textes, ou d'objets dont on prend le champ `field` (« inputText »),
- * ou un objet qui contient un tel tableau (le premier trouvé). Textes vides retirés, `max` au plus.
+ * Tracé d'une phrase déjà dessiné par la source (objet `line` d'un élément de la liste) : contours au format SVG
+ * (`pathParts`, ou `pathData` seul), remplis en evenodd, une partie par lettre au besoin ; passages inversés (`rects`,
+ * abscisse et largeur) ; largeur d'une répétition de la phrase (`pw`, espace de fin compris) ; hauteur de la bande
+ * (`canvasH`) ; haut et hauteur des rectangles inversés (`rectTopY`, `rectH`). Tout dans la même unité, le centième de
+ * la taille de la police (1 em = 100), origine en haut à gauche. Utile pour les écritures qu'un navigateur ne sait pas mettre en forme comme la source.
  */
-export function extractTexts(data: unknown, field: string, max: number): string[] {
+export interface PhraseLine {
+  parts: string[];
+  rects: { x: number; w: number }[];
+  pw: number;
+  height: number;
+  rectTop: number;
+  rectH: number;
+}
+
+export interface Phrase {
+  text: string;
+  /** Tracé fourni par la source ; null : la phrase est écrite avec la police du mur. */
+  line: PhraseLine | null;
+}
+
+/** Bornes d'un tracé reçu (protègent le téléphone d'une source trop lourde). */
+const LINE_LIMITS = { parts: 400, chars: 300_000, rects: 60 };
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Tracé d'un élément de la liste, vérifié ; null s'il manque ou ne tient pas. */
+export function parseLine(v: unknown): PhraseLine | null {
+  if (!isObj(v)) return null;
+  const raw = Array.isArray(v.pathParts) ? v.pathParts : typeof v.pathData === "string" ? [v.pathData] : null;
+  if (!raw || raw.length === 0 || raw.length > LINE_LIMITS.parts) return null;
+  const parts: string[] = [];
+  let chars = 0;
+  for (const d of raw) {
+    if (typeof d !== "string") return null;
+    chars += d.length;
+    if (d.trim()) parts.push(d);
+  }
+  if (parts.length === 0 || chars > LINE_LIMITS.chars) return null;
+  const { pw, canvasH, rectTopY, rectH } = v;
+  if (!finite(pw) || pw <= 0 || !finite(canvasH) || canvasH <= 0 || !finite(rectTopY) || !finite(rectH)) return null;
+  const rects: { x: number; w: number }[] = [];
+  if (Array.isArray(v.rects)) {
+    for (const r of v.rects.slice(0, LINE_LIMITS.rects)) if (isObj(r) && finite(r.x) && finite(r.w) && r.w > 0) rects.push({ x: r.x, w: r.w });
+  }
+  return { parts, rects, pw, height: canvasH, rectTop: rectTopY, rectH };
+}
+
+/**
+ * Phrases d'une réponse JSON : un tableau de textes, ou d'objets dont on prend le champ `field` (« inputText »),
+ * ou un objet qui contient un tel tableau (le premier trouvé). Un objet peut aussi porter le tracé de sa phrase
+ * (`line`, voir PhraseLine). Textes vides retirés, `max` au plus (0 : toutes).
+ */
+export function extractPhrases(data: unknown, field: string, max: number): Phrase[] {
   let list: unknown[] = [];
   if (Array.isArray(data)) list = data;
   else if (isObj(data)) {
     const inner = Object.values(data).find((v) => Array.isArray(v));
     if (Array.isArray(inner)) list = inner;
   }
-  const out: string[] = [];
+  const out: Phrase[] = [];
   for (const item of list) {
     const raw = typeof item === "string" ? item : isObj(item) ? (field ? item[field] : firstText(item)) : null;
     if (typeof raw !== "string") continue;
-    const t = raw.replace(/\s+/g, " ").trim().slice(0, 300);
-    if (t) out.push(t);
-    if (out.length >= max) break;
+    const text = raw.replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!text) continue;
+    out.push({ text, line: isObj(item) ? parseLine(item.line) : null });
+    if (max > 0 && out.length >= max) break;
   }
   return out;
 }

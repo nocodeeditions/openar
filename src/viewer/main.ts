@@ -812,7 +812,7 @@ ui.xr8.addEventListener("pointerup", (e) => {
 });
 
 /**
- * Scène posée au sol ou au mur, sur téléphone : 8th Wall (comme Punchlines : il laisse filmer la caméra, pour les photos
+ * Scène posée au sol ou au mur, sur téléphone : 8th Wall (comme l'ancienne page AR : il laisse filmer la caméra, pour les photos
  * et les vidéos du visiteur). S'il échoue (réseau, caméra, appareil) : WebXR (Android, sans photo ni vidéo), sinon
  * caméra + gyroscope. Scène en « Point de vue fixe » (`fixed`) : caméra + gyroscope d'emblée, sur tous les téléphones.
  * Sur ordinateur : vue 3D.
@@ -1194,7 +1194,7 @@ ui.restart.addEventListener("click", (e) => {
 });
 
 // ---------- photo ----------
-// Photo à la taille maximale, comme dans Punchlines : l'image du capteur en pleine résolution (ImageCapture, sinon
+// Photo à la taille maximale, comme dans l'ancienne page AR : l'image du capteur en pleine résolution (ImageCapture, sinon
 // l'image de la vidéo, agrandie), recadrée comme à l'écran, puis les objets rendus à nouveau à cette taille (jusqu'à
 // PHOTO_3D_MAX) par notre rendu three.js, sur fond transparent. Le canevas WebGL n'est lisible que juste après son
 // dessin : on le recopie dans la même tâche. Sans vidéo de caméra en mode 8th Wall : copie de son canevas (taille de
@@ -1265,7 +1265,7 @@ async function decodePhoto(blob: Blob): Promise<{ img: HTMLImageElement; close: 
 }
 
 /**
- * Photo du capteur (ImageCapture.takePhoto(), comme Punchlines : iPhone, Chrome sur Android) ; sinon l'image en cours
+ * Photo du capteur (ImageCapture.takePhoto(), comme l'ancienne page AR : iPhone, Chrome sur Android) ; sinon l'image en cours
  * de la vidéo. La vidéo est un recadrage centré du capteur : on garde la même partie, pour que
  * les objets tombent au bon endroit.
  */
@@ -1279,7 +1279,7 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
     diag("photo", `${vid} agrandie (${track ? "ImageCapture absent du navigateur" : "pas de piste vidéo"})`);
     return fromVideo;
   }
-  // Sans réglage, comme Punchlines. Sur iPhone, Safari rend alors la taille du flux de 8th Wall (768 × 1024) ; lui
+  // Sans réglage, comme l'ancienne page AR. Sur iPhone, Safari rend alors la taille du flux de 8th Wall (768 × 1024) ; lui
   // demander la taille maximale du capteur (4032 × 3024), sur la piste ou sur une copie, coupe la caméra de 8th Wall
   // (« Track has ended », essais de 0.30.16 et 0.30.17) : la photo en pleine taille n'est pas possible pendant le
   // suivi du sol. Chrome sur Android rend la photo du capteur.
@@ -1383,7 +1383,7 @@ async function capture(): Promise<Capture | null> {
   const view = shot ? coverRect(shot.part.w, shot.part.h, aspect) : null;
   let w = view ? view.w : window.innerWidth * 3;
   let h = view ? view.h : window.innerHeight * 3;
-  // Toujours à la taille maximale (comme Punchlines) : côté long de PHOTO_MAX, 16 millions de pixels au plus. Sans
+  // Toujours à la taille maximale (comme l'ancienne page AR) : côté long de PHOTO_MAX, 16 millions de pixels au plus. Sans
   // photo du capteur (iPhone), l'image de la caméra est agrandie ; les objets, rendus à cette taille, restent nets.
   const k = Math.min(PHOTO_MAX / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
   w = Math.max(1, Math.round(w * k));
@@ -1625,7 +1625,7 @@ function stopVideo(): void {
   updateShoot();
 }
 
-// ---------- mise au point, exposition, position (comme Punchlines) ----------
+// ---------- mise au point, exposition, position (comme l'ancienne page AR) ----------
 // Toucher l'image fait la mise au point à cet endroit (sinon au centre), puis l'autofocus continu reprend après 3 s.
 // Le curseur à droite règle l'exposition. Les deux n'apparaissent que si la caméra le permet (getCapabilities) ;
 // sinon rien ne se passe. Toucher l'image garde son effet habituel (poser la scène, toucher un objet).
@@ -1655,7 +1655,7 @@ function capabilities(track: MediaStreamTrack): object {
   }
 }
 
-/** Applique un réglage à la caméra ; refusé : sans rien dire (comme Punchlines). */
+/** Applique un réglage à la caméra ; refusé : sans rien dire (comme l'ancienne page AR). */
 function constrain(set: Record<string, unknown>): void {
   const t = cam?.track;
   const fn: unknown = t ? Reflect.get(t, "applyConstraints") : null;

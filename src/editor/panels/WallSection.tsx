@@ -1,7 +1,8 @@
 // Propriétés d'un mur de phrases : disposition, phrases saisies, source de données en direct, police et mise en forme.
+// Mur réglé par un plugin (`provider`) : ni phrases saisies ni source, les phrases viennent seulement de sa source.
 
 import { useState } from "react";
-import { WALL_LAYOUT_LABEL, WALL_LAYOUTS, WALL_LIMITS, type SceneNode, type WallSettings } from "../../core/model.ts";
+import { WALL_LAYOUT_LABEL, WALL_LAYOUTS, WALL_LIMITS, WALL_TYPED_MAX, type SceneNode, type WallSettings } from "../../core/model.ts";
 import { type Editor, useEditor } from "../state.ts";
 import { Field, NumberInput, Select, TextInput, Toggle } from "../ui.tsx";
 
@@ -27,7 +28,7 @@ function PhrasesInput({ value, onChange }: { value: string[]; onChange: (v: stri
           .split("\n")
           .map((l) => l.trim())
           .filter((l) => l !== "")
-          .slice(0, WALL_LIMITS.max[1]);
+          .slice(0, WALL_TYPED_MAX);
         if (lines.join("\n") !== text) onChange(lines);
       }}
     />
@@ -51,55 +52,63 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       <Field label="Disposition" hint="Le globe et l'arbre viendront s'ajouter ici.">
         <Select value={wall.layout} options={WALL_LAYOUTS.map((l) => ({ value: l, label: WALL_LAYOUT_LABEL[l] }))} onChange={(v) => set((w) => (w.layout = v))} />
       </Field>
-      <Field label="Phrases (une par ligne)" hint={wall.source ? "Affichées tant que la source ne répond pas (dans l'éditeur, par exemple)." : "Les mots en CAPITALES sont inversés si l'option est cochée plus bas."}>
-        <PhrasesInput value={wall.texts} onChange={(v) => set((w) => (w.texts = v))} />
-      </Field>
-
-      <h3 className="section-title">Source de données</h3>
-      <Field label="Adresse de la liste (JSON)" hint="Une liste de phrases, ou d'objets qui en contiennent. Adresse complète, ou /chemin sur le site qui publie l'expérience.">
-        <TextInput value={wall.source} placeholder="https://… ou /api/…" maxLength={500} onChange={(v) => set((w) => (w.source = v.trim()))} />
-      </Field>
-      {wall.source ? (
+      {wall.provider ? (
+        <p className="muted small">
+          Phrases importées en direct depuis {wall.provider} : elles ne se saisissent pas ici. Les nouvelles phrases apparaissent sans republier le projet.
+        </p>
+      ) : (
         <>
-          <Field label="Champ du texte" hint="Dans chaque objet de la liste, par exemple « inputText ». Vide : le premier texte trouvé.">
-            <TextInput value={wall.field} placeholder="inputText" maxLength={80} onChange={(v) => set((w) => (w.field = v.trim()))} />
+          <Field label="Phrases (une par ligne)" hint={wall.source ? "Affichées tant que la source ne répond pas (dans l'éditeur, par exemple)." : "Les mots en CAPITALES sont inversés si l'option est cochée plus bas."}>
+            <PhrasesInput value={wall.texts} onChange={(v) => set((w) => (w.texts = v))} />
           </Field>
-          <Field label="Mises à jour en direct (adresse SSE)" hint="Facultatif : à chaque événement, la liste est relue et le mur change aussitôt.">
-            <TextInput value={wall.live} placeholder="/api/events" maxLength={500} onChange={(v) => set((w) => (w.live = v.trim()))} />
+
+          <h3 className="section-title">Source de données</h3>
+          <Field label="Adresse de la liste (JSON)" hint="Une liste de phrases, ou d'objets qui en contiennent. Adresse complète, ou /chemin sur le site qui publie l'expérience.">
+            <TextInput value={wall.source} placeholder="https://… ou /api/…" maxLength={500} onChange={(v) => set((w) => (w.source = v.trim()))} />
           </Field>
-          {wall.live ? (
-            <Field label="Événements (séparés par des virgules)" hint="Vide : les messages sans nom.">
-              <TextInput
-                value={wall.events.join(", ")}
-                placeholder="new-punchline, update-punchline"
-                maxLength={300}
-                onChange={(v) =>
-                  set(
-                    (w) =>
-                      (w.events = v
-                        .split(",")
-                        .map((e) => e.trim())
-                        .filter((e) => e !== "")
-                        .slice(0, 10)),
-                  )
-                }
-              />
-            </Field>
+          {wall.source ? (
+            <>
+              <Field label="Champ du texte" hint="Dans chaque objet de la liste, par exemple « inputText ». Vide : le premier texte trouvé.">
+                <TextInput value={wall.field} placeholder="inputText" maxLength={80} onChange={(v) => set((w) => (w.field = v.trim()))} />
+              </Field>
+              <Field label="Mises à jour en direct (adresse SSE)" hint="Facultatif : à chaque événement, la liste est relue et le mur change aussitôt.">
+                <TextInput value={wall.live} placeholder="/api/events" maxLength={500} onChange={(v) => set((w) => (w.live = v.trim()))} />
+              </Field>
+              {wall.live ? (
+                <Field label="Événements (séparés par des virgules)" hint="Vide : les messages sans nom.">
+                  <TextInput
+                    value={wall.events.join(", ")}
+                    placeholder="new-punchline, update-punchline"
+                    maxLength={300}
+                    onChange={(v) =>
+                      set(
+                        (w) =>
+                          (w.events = v
+                            .split(",")
+                            .map((e) => e.trim())
+                            .filter((e) => e !== "")
+                            .slice(0, 10)),
+                      )
+                    }
+                  />
+                </Field>
+              ) : null}
+              <Field label="Relire la liste toutes les" hint="0 : jamais (le flux d'événements suffit).">
+                <NumberInput value={wall.refresh} min={WALL_LIMITS.refresh[0]} max={WALL_LIMITS.refresh[1]} step={10} digits={0} unit="s" onChange={(v) => set((w) => (w.refresh = Math.round(v)), "refresh")} />
+              </Field>
+              <p className="muted small">Dans l'éditeur, la source doit accepter les demandes venant d'un autre site (CORS) ; sinon, l'éditeur montre les phrases saisies. La page publiée sur le même site que la source les lit toujours.</p>
+            </>
           ) : null}
-          <Field label="Relire la liste toutes les" hint="0 : jamais (le flux d'événements suffit).">
-            <NumberInput value={wall.refresh} min={WALL_LIMITS.refresh[0]} max={WALL_LIMITS.refresh[1]} step={10} digits={0} unit="s" onChange={(v) => set((w) => (w.refresh = Math.round(v)), "refresh")} />
-          </Field>
-          <p className="muted small">Dans l'éditeur, la source doit accepter les demandes venant d'un autre site (CORS) ; sinon, l'éditeur montre les phrases saisies. La page publiée sur le même site que la source les lit toujours.</p>
         </>
-      ) : null}
+      )}
 
       <h3 className="section-title">Mise en forme</h3>
       <Field label="Police" hint={fonts.length ? undefined : "Importez un fichier .otf, .ttf ou .woff2 (panneau Contenu) pour l'utiliser ici."}>
         <Select value={wall.font} options={[{ value: 0, label: "Police de l'appli" }, ...fonts.map((f) => ({ value: f.id, label: f.name }))]} onChange={(v) => set((w) => (w.font = v))} />
       </Field>
       <Toggle label="Capitales en couleurs inversées" checked={wall.knockout} onChange={(v) => set((w) => (w.knockout = v))} />
-      <Field label="Défilement">
-        <NumberInput value={wall.speed} min={WALL_LIMITS.speed[0]} max={WALL_LIMITS.speed[1]} step={5} digits={0} unit="cm/s" onChange={(v) => set((w) => (w.speed = v), "speed")} />
+      <Field label="Défilement" hint="Vitesse par rapport à la taille des lettres : 50, une demi-lettre par seconde ; 0, des phrases fixes. Une phrase courte, sur une bande plus haute, défile plus vite.">
+        <NumberInput value={wall.speed} min={WALL_LIMITS.speed[0]} max={WALL_LIMITS.speed[1]} step={5} digits={0} onChange={(v) => set((w) => (w.speed = v), "speed")} />
       </Field>
       <Field label="Nombre de tours">
         <NumberInput value={wall.towers} min={WALL_LIMITS.towers[0]} max={WALL_LIMITS.towers[1]} step={1} digits={0} onChange={(v) => set((w) => (w.towers = Math.round(v)), "towers")} />
@@ -110,7 +119,7 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       <Field label="Largeur d'une tour">
         <NumberInput value={wall.width * 100} min={WALL_LIMITS.width[0] * 100} max={WALL_LIMITS.width[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.width = v / 100), "width")} />
       </Field>
-      <Field label="Phrases au plus">
+      <Field label="Phrases au plus" hint="0 : toutes les phrases, sans limite.">
         <NumberInput value={wall.max} min={WALL_LIMITS.max[0]} max={WALL_LIMITS.max[1]} step={10} digits={0} onChange={(v) => set((w) => (w.max = Math.round(v)), "max")} />
       </Field>
     </>

@@ -23,5 +23,6 @@
   ],
   "viewport": { "clear": "#000000", "cells": ["#262626", "#1f1f1f"], "meters": ["#555555", "#3d3d3d"] },
   "catalogue": "https://www.nocode-editions.com/wp-json/ar-catalogue/v1/",
-  "reader": { "name": "Sonar" }
+  "reader": { "name": "Sonar" },
+  "plugins": ["fr.nocode.punchlines"]
 }
