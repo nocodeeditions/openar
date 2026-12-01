@@ -66,12 +66,13 @@ describe("thèmes et plugins intégrés", () => {
       names.add(p.dir);
       names.add(p.manifest.id);
     }
-    // Le SDK de la plateforme d'hébergement (src/lib/, généré par elle) porte son nom, comme son chemin d'import.
+    // Le SDK de la plateforme d'hébergement (src/lib/, généré par elle) porte son nom, comme son chemin d'import et les
+    // variables qu'elle pose (OKTO_…).
     const sdk = path.join(ROOT, "src/lib");
     const core = [...files(path.join(ROOT, "src"), [".ts", ".tsx", ".css", ".html", ".md"]), ...files(path.join(ROOT, "server"), [".ts"])].filter((f) => f !== path.join(ROOT, "src/sdk/modules.test.ts") && !f.startsWith(sdk + path.sep));
     const found: string[] = [];
     for (const f of core) {
-      const text = readFileSync(f, "utf8").replaceAll("../src/lib/okto.js", "");
+      const text = readFileSync(f, "utf8").replaceAll("../src/lib/okto.js", "").replace(/\bOKTO_[A-Z_]+/g, "");
       for (const n of names) {
         const esc = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         // Nom court (3 lettres ou moins) : entre guillemets seulement ; sinon comme mot, en minuscules ou capitales.
