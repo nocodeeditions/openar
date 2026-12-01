@@ -18,7 +18,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import { auth } from "../src/lib/okto.js";
+import { auth, OktoError } from "../src/lib/okto.js";
 import { connect, isFtp, parseTarget, safeRel, type Target, type TargetClient, TargetError } from "./targets.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -550,6 +550,16 @@ const EDITOR_ENTRIES = new Set(["/", "/index.html", "/manifest.webmanifest", "/s
 const LOGIN_TRIES = 10;
 const LOGIN_WINDOW = 15 * 60 * 1000;
 const loginTries = new Map<string, { n: number; until: number }>();
+/** Dernière erreur du service de connexion (diagnostic de /api/health, sans secret). */
+let lastAuthError: string | null = null;
+
+/** État du service de connexion pour /api/health : variables présentes (oui ou non, jamais leur valeur). */
+const authHealth = (): Record<string, unknown> => ({
+  url: !!process.env.OKTO_URL,
+  key: !!process.env.OKTO_KEY,
+  secret: !!process.env.OKTO_SESSION_SECRET,
+  lastError: lastAuthError,
+});
 
 const isPrivateHost = (req: http.IncomingMessage): boolean => hostTheme(req)?.private === true;
 
@@ -680,7 +690,8 @@ async function serveLogin(req: http.IncomingMessage, res: http.ServerResponse): 
     });
     res.end();
   } catch (e) {
-    console.error("connexion", e instanceof Error ? e.message : e);
+    lastAuthError = `${new Date().toISOString()} ${e instanceof OktoError ? `${e.status} ` : ""}${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300);
+    console.error("connexion", lastAuthError);
     return loginPage(res, theme, "email", email, "Connexion indisponible pour le moment. Réessayez plus tard.", 503);
   }
 }
@@ -710,7 +721,7 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   const read = req.method === "GET" || req.method === "HEAD";
   const handle = async () => {
-    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY });
+    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY, auth: authHealth() });
     if (p === "/api/target" && req.method === "POST") return relay(req, res, url);
     if (p === "/api/tests" && req.method === "POST") return createTest(req, res);
     if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la diffusion passe maintenant par la cible réglée dans l'éditeur (S3 ou FTP)." });
