@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.39.1 — 2026-12-01
+
+- **Éditeur Sonar rouvert en attendant** : le service de connexion par code d'okto.it répond « 503 : Service momentanément indisponible » à chaque demande de code (variables présentes, porte-monnaie approvisionné), ce qui fermait l'éditeur à Rudy aussi. `private` repassé à `false` dans `themes/sonar/theme.json` ; à remettre à `true` quand le service répond. Signalé à Oktopod.
+- `/api/health` donne l'état du service de connexion (variables présentes oui/non, dernière erreur, sans secret).
+
 ## 0.39.0 — 2026-12-01
 
 - **Éditeur Sonar réservé** (demande de Rudy) : sonar.nocode-editions.com demande une connexion par code (adresse e-mail autorisée, code reçu par e-mail, session de 30 jours) avant d'ouvrir l'éditeur. Service « Connexion par code » de la plateforme d'hébergement : la liste des adresses autorisées et la durée de session se règlent sur okto.it, pas dans le code.

@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 1er décembre 2026, version 0.39.0.
+Dernière mise à jour : 1er décembre 2026, version 0.39.1.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,10 @@ Dernière mise à jour : 1er décembre 2026, version 0.39.0.
 
 ## Fait récemment
 
+- 0.39.1 : **protection de Sonar suspendue** : le service « auth » d'okto.it répond 503 (« Service momentanément
+  indisponible ») depuis le 1er décembre, 17 h 42 ; Rudy ne pouvait plus entrer. `private: false` en attendant ;
+  **à remettre à `true`** dès que `/api/health` (champ `auth.lastError`) ou un essai montre que le service répond.
+  Panne signalée à Oktopod par Rudy.
 - 0.39.0 : **éditeur Sonar réservé à Rudy** (décision du 1er décembre) : connexion par code d'okto.it (service « auth »
   de l'appli, adresse autorisée : celle de Rudy, session de 30 jours ; la liste se change sur okto.it, pas dans le
   code). Lecteur `/lecteur/` et liens `/test/` publics ; AiR (étudiants, collègues) et Open AR restent ouverts. Sonar
