@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.39.0 — 2026-12-01
+
+- **Éditeur Sonar réservé** (demande de Rudy) : sonar.nocode-editions.com demande une connexion par code (adresse e-mail autorisée, code reçu par e-mail, session de 30 jours) avant d'ouvrir l'éditeur. Service « Connexion par code » de la plateforme d'hébergement : la liste des adresses autorisées et la durée de session se règlent sur okto.it, pas dans le code.
+- **Le lecteur reste public** : `/lecteur/` (QR codes, `?annee=`, `?p=`), son manifeste et ses icônes, ainsi que les liens de test `/test/`. AiR et Open AR ne changent pas.
+- **Sonar ne s'ouvre plus ailleurs qu'à son adresse** : ni proposé dans Réglages › Templates, ni accepté par `?template=sonar` sur une autre adresse (adresse technique comprise). Nouveau réglage `private` de `theme.json`.
+- Un appareil qui avait gardé l'éditeur Sonar hors ligne sans être connecté reçoit un service worker qui vide le cache de l'appli et se désinstalle ; les projets (IndexedDB) ne sont pas touchés.
+- Serveur : compilé maintenant dans `dist-server/server/` (il inclut le SDK généré `src/lib/okto.ts`) ; commande de démarrage mise à jour dans `railpack.json`.
+
 ## 0.38.1 — 2026-11-30
 
 - **Open AR : mention No code** (logo et « Studio d'édition et de création numérique », lien vers www.nocode-editions.com) au bas de l'accueil de l'éditeur et de la page de scan d'une zone de dépôt, comme Sonar.

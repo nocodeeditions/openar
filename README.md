@@ -97,7 +97,9 @@ site web (`garage bucket website --allow <bucket>`, document d'index `index.html
 passe par le serveur de l'appli.
 
 Variables du serveur : `AR_TEST_KEY` (clé des tests et du relais ; sans elle, rien n'est relayé ni testé),
-`AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000). Essai en local :
+`AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000). `OKTO_URL`, `OKTO_KEY` et
+`OKTO_SESSION_SECRET` sont posées par okto.it (service « auth », connexion par code) : sans elles, l'éditeur d'un
+template `private` (Sonar) reste fermé. Essai en local :
 
 ```sh
 npm run build && AR_TEST_KEY=essai AR_DATA=./data npm start

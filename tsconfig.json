@@ -18,5 +18,6 @@
     "noEmit": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "wicg-file-system-access"]
   },
-  "include": ["src", "themes", "plugins", "build", "vite.config.ts", "vite.viewer.config.ts", "eslint.config.js"]
+  "include": ["src", "themes", "plugins", "build", "vite.config.ts", "vite.viewer.config.ts", "eslint.config.js"],
+  "exclude": ["src/lib/okto.ts"]
 }

@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 30 novembre 2026, version 0.38.0.
+Dernière mise à jour : 1er décembre 2026, version 0.39.0.
 
 ## Ce qu'est l'appli
 
@@ -20,10 +20,14 @@ Dernière mise à jour : 30 novembre 2026, version 0.38.0.
     une page de scan par cible ; nom choisi par Rudy le 29 novembre, ex-« Standard ») et Okto.it (`themes/okto`, fait par
     Oktopod, qui prévoit de lui donner un catalogue).
 - Adresse technique actuelle : `https://zsv8zxxe.app.okto.page` (appli okto « ar », espace NoCode). On y choisit le
-  template avec `?template=ar|sonar|air|okto`.
+  template avec `?template=ar|air|okto` (Sonar n'y est plus accessible depuis la 0.39.0 : réservé à son adresse).
 
 ## Fait récemment
 
+- 0.39.0 : **éditeur Sonar réservé à Rudy** (décision du 1er décembre) : connexion par code d'okto.it (service « auth »
+  de l'appli, adresse autorisée : celle de Rudy, session de 30 jours ; la liste se change sur okto.it, pas dans le
+  code). Lecteur `/lecteur/` et liens `/test/` publics ; AiR (étudiants, collègues) et Open AR restent ouverts. Sonar
+  n'est plus accessible par `?template=` ailleurs. Vérifié en local (chaque adresse, jeton valide et falsifié).
 - 0.38.1 : mention No code (logo, phrase, lien www.nocode-editions.com) au bas de l'accueil de l'éditeur Open AR et de
   la page de scan des zones de dépôt Open AR (demande de Rudy). Vérifié en local (captures 390 et 1440 px) ; les zones
   la reçoivent à leur prochaine publication.

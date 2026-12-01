@@ -48,6 +48,12 @@ export interface ThemeManifest {
    * faux : l'adresse ouvre sur ce thème et les autres restent au choix. Toujours faux sans « host ».
    */
   hostOnly: boolean;
+  /**
+   * Template réservé : il ne s'ouvre qu'à son adresse, où le serveur demande la connexion par code de la plateforme
+   * d'hébergement avant de servir l'éditeur (server/main.ts) ; ailleurs, il n'est ni proposé ni accepté par « ?template= ». Toujours faux sans
+   * « host ». Le lecteur et les liens de test de son adresse restent publics.
+   */
+  private: boolean;
   /** Nom de l'appli (onglet, écran d'accueil du téléphone). */
   name: string;
   /** Phrase d'accroche de l'accueil (« \n » : retour à la ligne). */
@@ -148,6 +154,9 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
   }
   const hostOnlyRaw = o.hostOnly ?? true;
   if (typeof hostOnlyRaw !== "boolean") fail("« hostOnly » : vrai ou faux");
+  const privateRaw = o.private ?? false;
+  if (typeof privateRaw !== "boolean") fail("« private » : vrai ou faux");
+  if (privateRaw && host === null) fail("« private » : seulement avec « host »");
   const pluginsRaw = o.plugins ?? [];
   const plugins = Array.isArray(pluginsRaw) ? pluginsRaw.map((p: unknown) => (typeof p === "string" && PLUGIN_ID.test(p) ? p : fail("« plugins » : identifiants de plugins"))) : fail("« plugins » : liste");
 
@@ -170,6 +179,7 @@ export function parseTheme(id: string, raw: unknown): ThemeManifest {
     extends: typeof ext === "string" ? ext : null,
     host: typeof host === "string" ? host : null,
     hostOnly: host !== null && hostOnlyRaw === true,
+    private: host !== null && privateRaw === true,
     name: str("name"),
     tagline: str("tagline"),
     themeColor,

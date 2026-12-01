@@ -3,7 +3,8 @@
 //   un essai de connexion. Réglée dans l'appli et gardée sur ce poste seulement, jamais sur le serveur
 //   (voir export/target.ts) ;
 // - Templates : l'habillage de l'appli, un par dossier themes/<id>/ (src/sdk/themes.ts). Une adresse réservée à un thème
-//   (« hostOnly » de theme.json) ferme les autres : cadenas à la place du bouton « Utiliser » ;
+//   (« hostOnly » de theme.json) ferme les autres : cadenas à la place du bouton « Utiliser ». Un template réservé
+//   (« private ») n'est listé qu'à son adresse ;
 // - Plugins : ajouter, activer et retirer des extensions (.arplugin), voir PluginsTab.tsx.
 
 import { Check as CheckIcon, Cloud, Lock, Palette, Puzzle, Server, Settings2, Upload } from "lucide-react";
@@ -11,7 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PluginTargetSettings } from "./targetPlugins.tsx";
 import { PluginsTab } from "./PluginsTab.tsx";
 import { checkTarget, loadTarget, publicBase, saveTarget, targetLabel, targetProblem, type TargetSettings } from "../export/target.ts";
-import { THEME, THEME_LOCKED, THEMES, switchTheme } from "../sdk/themes.ts";
+import { THEME, THEME_LOCKED, THEMES, switchTheme, themeAllowed } from "../sdk/themes.ts";
 import { Field, Modal, Segmented, Toggle } from "./ui.tsx";
 
 /** Réglages de publication, relus quand ils changent (dans cette fenêtre ou une autre). */
@@ -56,7 +57,7 @@ function TemplatesTab() {
       </p>
       {THEME_LOCKED ? <p className="status status--info small">Cette adresse est réservée au template {THEME.label} : les autres templates n'y sont pas accessibles.</p> : null}
       <ul className="template-list">
-        {THEMES.map((c) => {
+        {THEMES.filter(themeAllowed).map((c) => {
           const current = c.id === THEME.id;
           return (
             <li key={c.id} className={`template-choice${current ? " is-current" : ""}`}>

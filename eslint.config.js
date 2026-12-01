@@ -3,7 +3,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-server", "data", "public/runtime", "ressources", "node_modules", "src/vendor/**/*.js"] },
+  { ignores: ["dist", "dist-server", "data", "public/runtime", "ressources", "node_modules", "src/vendor/**/*.js", "src/lib/okto.ts"] },
   js.configs.recommended,
   {
     files: ["**/*.ts", "**/*.tsx"],

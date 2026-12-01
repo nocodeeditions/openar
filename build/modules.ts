@@ -129,7 +129,7 @@ export function editorModules(version: string): Plugin {
         for (const f of fonts.files) this.emitFile({ type: "asset", fileName: dir + f.name, source: f.source });
       }
       // Pour le serveur (server/main.ts) : thème imposé par l'adresse, page et manifeste de l'éditeur à ses couleurs.
-      const server = themes.map((t) => ({ id: t.id, default: t.default, host: t.host, name: t.name, tagline: t.tagline, themeColor: t.themeColor, files: t.files, catalogue: t.catalogue, readerName: t.reader.name }));
+      const server = themes.map((t) => ({ id: t.id, default: t.default, host: t.host, private: t.private, name: t.name, tagline: t.tagline, themeColor: t.themeColor, files: t.files, catalogue: t.catalogue, readerName: t.reader.name }));
       this.emitFile({ type: "asset", fileName: "themes.json", source: `${JSON.stringify(server, null, 2)}\n` });
       for (const p of loadPlugins(version)) {
         const pub = path.join(PLUGINS_DIR, p.dir, "public");

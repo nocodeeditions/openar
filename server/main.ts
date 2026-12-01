@@ -5,6 +5,8 @@
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
 // - sert le lecteur unique du template de l'adresse (/lecteur/), qui ouvre un projet où qu'il soit hébergé ;
+// - réserve l'éditeur d'un template « private » à la connexion par code de la plateforme d'hébergement ; son lecteur et ses liens
+//   de test restent publics (voir « accès réservé ») ;
 // - seule exception : « Tester sur mon téléphone » (POST /api/tests) garde la scène 10 minutes sur le disque,
 //   servie sous /test/<code>/, puis l'efface. Pas de clé : le serveur se protège par la taille (MAX_UPLOAD) et
 //   le nombre de tests actifs (MAX_TESTS).
@@ -16,6 +18,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { unzipSync } from "fflate";
+import { auth } from "../src/lib/okto.js";
 import { connect, isFtp, parseTarget, safeRel, type Target, type TargetClient, TargetError } from "./targets.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -479,6 +482,8 @@ interface ServerTheme {
   id: string;
   default: boolean;
   host: RegExp | null;
+  /** Template réservé : son éditeur demande la connexion par code (voir « accès réservé »). */
+  private: boolean;
   name: string;
   tagline: string;
   themeColor: string;
@@ -502,7 +507,7 @@ function loadThemes(): ServerTheme[] {
       const catalogue = get(t, "catalogue");
       const readerName = get(t, "readerName");
       if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(id) || typeof name !== "string" || typeof tagline !== "string" || typeof color !== "string") return [];
-      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, name, tagline, themeColor: color, files: get(t, "files") === true, catalogue: typeof catalogue === "string" && /^https:\/\/\S+\/$/.test(catalogue) ? catalogue : null, readerName: typeof readerName === "string" && readerName ? readerName : name }];
+      return [{ id, default: get(t, "default") === true, host: typeof host === "string" && host ? new RegExp(host, "i") : null, private: get(t, "private") === true && typeof host === "string" && host !== "", name, tagline, themeColor: color, files: get(t, "files") === true, catalogue: typeof catalogue === "string" && /^https:\/\/\S+\/$/.test(catalogue) ? catalogue : null, readerName: typeof readerName === "string" && readerName ? readerName : name }];
     });
   } catch {
     console.warn("dist/themes.json absent ou illisible : thème par défaut seulement");
@@ -528,6 +533,156 @@ function themedEditorPage(html: string, t: ServerTheme): string {
     .replace(/(<meta name="description" content=")[^"]*/, `$1${escAttr(t.tagline.replace(/\n/g, " "))}`)
     .replace('href="./icon.svg"', `href="./${t.id}/icon.svg"`)
     .replace('href="./icon-192.png"', `href="./${t.id}/icon-192.png"`);
+}
+
+// ---------- accès réservé ----------
+// À l'adresse d'un template « private », l'éditeur ne s'ouvre qu'après la connexion par code de la plateforme
+// d'hébergement (service « auth » de l'appli, SDK généré src/lib/ : les adresses autorisées et la durée de session se
+// règlent sur la plateforme, pas ici). Sont fermés les
+// points d'entrée de l'éditeur : sa page, son manifeste et son service worker. Le reste (scripts, styles, icônes) est le
+// code ouvert de l'appli, sans donnée : le lecteur public de cette adresse en a besoin (icônes, polices du template).
+// Un appareil qui avait gardé l'éditeur hors ligne reçoit à la place un service worker qui vide le cache de l'appli et
+// se désinstalle (les projets, dans IndexedDB, ne sont pas touchés). Sans secret de session (variable posée par la
+// plateforme), l'éditeur reste fermé.
+
+const LOGIN = "/connexion";
+const EDITOR_ENTRIES = new Set(["/", "/index.html", "/manifest.webmanifest", "/sw.js"]);
+const LOGIN_TRIES = 10;
+const LOGIN_WINDOW = 15 * 60 * 1000;
+const loginTries = new Map<string, { n: number; until: number }>();
+
+const isPrivateHost = (req: http.IncomingMessage): boolean => hostTheme(req)?.private === true;
+
+function cookie(req: http.IncomingMessage, name: string): string | null {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return null;
+}
+
+function signedIn(req: http.IncomingMessage): boolean {
+  try {
+    return auth.session(cookie(req, auth.cookieName)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+const KILL_SW =
+  `self.addEventListener("install", () => self.skipWaiting());\n` +
+  `self.addEventListener("activate", (e) => e.waitUntil((async () => {\n` +
+  `  for (const k of await caches.keys()) await caches.delete(k);\n` +
+  `  await self.registration.unregister();\n` +
+  `  for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url);\n` +
+  `})()));\n`;
+
+/** Point d'entrée de l'éditeur demandé sans session : page de connexion, ou service worker qui se désinstalle. */
+function lockedEntry(res: http.ServerResponse, p: string): void {
+  if (p === "/sw.js") return send(res, 200, KILL_SW, "text/javascript; charset=utf-8");
+  if (p === "/manifest.webmanifest") return send(res, 401, "connexion requise");
+  res.writeHead(303, { location: LOGIN, "cache-control": "no-store" });
+  res.end();
+}
+
+function clientIp(req: http.IncomingMessage): string {
+  const fwd = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
+  if (first) return first;
+  return req.socket.remoteAddress ?? "?";
+}
+
+/** Vrai si cette adresse IP a encore droit à un essai (10 par quart d'heure). */
+function loginAllowed(req: http.IncomingMessage): boolean {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const t = loginTries.get(ip);
+  if (!t || t.until < now) {
+    if (loginTries.size > 5000) loginTries.clear();
+    loginTries.set(ip, { n: 1, until: now + LOGIN_WINDOW });
+    return true;
+  }
+  t.n++;
+  return t.n <= LOGIN_TRIES;
+}
+
+async function readForm(req: http.IncomingMessage): Promise<URLSearchParams> {
+  let body = "";
+  for await (const chunk of req) {
+    body += String(chunk);
+    if (body.length > 2048) throw new Error("formulaire trop long");
+  }
+  return new URLSearchParams(body);
+}
+
+/** Page de connexion : adresse e-mail, puis code reçu. */
+function loginPage(res: http.ServerResponse, t: ServerTheme | null, step: "email" | "code", email: string, note = "", status = 200): void {
+  const name = t?.name ?? "Éditeur";
+  const color = t?.themeColor ?? "#17181b";
+  const fonts = t?.files ? `<link rel="stylesheet" href="/${t.id}/fonts.css">` : "";
+  const icon = t?.files ? `<link rel="icon" href="/${t.id}/favicon.svg" type="image/svg+xml">` : "";
+  const form =
+    step === "email"
+      ? `<p>Éditeur réservé. Entrez votre adresse e-mail : si elle est autorisée, vous recevrez un code de connexion.</p>` +
+        `<form method="post" action="${LOGIN}"><input type="hidden" name="step" value="email">` +
+        `<input type="email" name="email" required autocomplete="email" autofocus placeholder="Adresse e-mail" value="${escAttr(email)}">` +
+        `<button type="submit">Recevoir un code</button></form>`
+      : `<p>Si l'adresse ${escHtml(email)} est autorisée, un code vient d'y être envoyé.</p>` +
+        `<form method="post" action="${LOGIN}"><input type="hidden" name="step" value="code"><input type="hidden" name="email" value="${escAttr(email)}">` +
+        `<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" autofocus placeholder="Code reçu">` +
+        `<button type="submit">Se connecter</button></form><p><a href="${LOGIN}">Changer d'adresse</a></p>`;
+  send(
+    res,
+    status,
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
+      `<title>${escHtml(name)} · connexion</title>${icon}${fonts}<meta name="theme-color" content="${escAttr(color)}">` +
+      `<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${escAttr(color)};color:#f4f4f6;font-family:Jost,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px;box-sizing:border-box}` +
+      `main{width:100%;max-width:360px}h1{font-weight:500;letter-spacing:.08em;margin:0 0 16px}p{color:#aaa;line-height:1.5}a{color:#f4f4f6}` +
+      `form{display:grid;gap:10px;margin:20px 0}input,button{font:inherit;padding:12px 14px;border:1px solid #555;background:transparent;color:inherit}` +
+      `button{background:#f4f4f6;color:#000;border-color:#f4f4f6;cursor:pointer}.note{color:#ffb547}</style>` +
+      `</head><body><main><h1>${escHtml(name)}</h1>${note ? `<p class="note">${escHtml(note)}</p>` : ""}${form}</main></body></html>`,
+    "text/html; charset=utf-8",
+  );
+}
+
+async function serveLogin(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  const theme = hostTheme(req);
+  if (req.method !== "POST") {
+    if (signedIn(req)) {
+      res.writeHead(303, { location: "/" });
+      res.end();
+      return;
+    }
+    return loginPage(res, theme, "email", "");
+  }
+  if (!loginAllowed(req)) return loginPage(res, theme, "email", "", "Trop d'essais. Réessayez dans un quart d'heure.", 429);
+  let form: URLSearchParams;
+  try {
+    form = await readForm(req);
+  } catch {
+    return loginPage(res, theme, "email", "", "Formulaire illisible.", 400);
+  }
+  const email = (form.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) return loginPage(res, theme, "email", email, "Adresse e-mail illisible.", 400);
+  try {
+    if (form.get("step") !== "code") {
+      await auth.start(email);
+      return loginPage(res, theme, "code", email);
+    }
+    const code = (form.get("code") ?? "").replace(/\s/g, "").slice(0, 32);
+    const s = code ? await auth.verify(email, code) : null;
+    if (!s) return loginPage(res, theme, "code", email, "Code faux ou expiré.", 401);
+    const expires = new Date(s.expiresAt);
+    res.writeHead(303, {
+      location: "/",
+      "cache-control": "no-store",
+      "set-cookie": `${auth.cookieName}=${s.token}; Path=/; HttpOnly; Secure; SameSite=Lax; Expires=${expires.toUTCString()}`,
+    });
+    res.end();
+  } catch (e) {
+    console.error("connexion", e instanceof Error ? e.message : e);
+    return loginPage(res, theme, "email", email, "Connexion indisponible pour le moment. Réessayez plus tard.", 503);
+  }
 }
 
 // ---------- éditeur ----------
@@ -563,6 +718,10 @@ const server = http.createServer((req, res) => {
     if (t && read) return serveTest(req, res, t[1] ?? "", t[2] ?? "");
     const r = /^\/lecteur(\/.*)?$/.exec(p);
     if (r && read) return serveReader(req, res, url, r[1] ?? "");
+    if (isPrivateHost(req)) {
+      if (p === LOGIN && (read || req.method === "POST")) return serveLogin(req, res);
+      if (read && EDITOR_ENTRIES.has(p) && !signedIn(req)) return lockedEntry(res, p);
+    }
     if (read) return serveEditor(req, res, p);
     send(res, 405, "méthode non permise");
   };

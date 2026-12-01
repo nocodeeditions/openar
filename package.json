@@ -1,6 +1,6 @@
 {
   "name": "ar",
-  "version": "0.38.1",
+  "version": "0.39.0",
   "private": true,
   "type": "module",
   "description": "Éditeur de scènes de réalité augmentée (PWA hors ligne) avec export WebAR à héberger soi-même",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit && tsc -p server --noEmit",
     "test": "vitest run",
     "check": "eslint . && npm run typecheck && vitest run",
-    "start": "node dist-server/main.js"
+    "start": "node dist-server/server/main.js"
   },
   "dependencies": {
     "fflate": "0.8.3",

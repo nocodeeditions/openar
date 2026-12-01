@@ -50,6 +50,14 @@ describe("thèmes et plugins intégrés", () => {
     expect(() => parseTheme("essai", { ...base, hostOnly: "oui" })).toThrow();
   });
 
+  it("réserve un template « private » à son adresse, qui doit exister", () => {
+    const base = { label: "T", description: "d", name: "T", tagline: "t", themeColor: "#000000", viewport: { clear: "#000000", cells: ["#111111", "#222222"], meters: ["#333333", "#444444"] } };
+    expect(parseTheme("essai", base).private).toBe(false);
+    expect(parseTheme("essai", { ...base, host: "^essai\\.", private: true }).private).toBe(true);
+    expect(() => parseTheme("essai", { ...base, private: true })).toThrow();
+    expect(() => parseTheme("essai", { ...base, host: "^essai\\.", private: "oui" })).toThrow();
+  });
+
   it("laisse le cœur sans aucun nom de thème ni de plugin", () => {
     // Noms à chercher : thèmes (hors thème par défaut, qui est l'appli elle-même) et plugins (dossier et identifiant).
     const names = new Set<string>();
@@ -58,10 +66,12 @@ describe("thèmes et plugins intégrés", () => {
       names.add(p.dir);
       names.add(p.manifest.id);
     }
-    const core = [...files(path.join(ROOT, "src"), [".ts", ".tsx", ".css", ".html", ".md"]), ...files(path.join(ROOT, "server"), [".ts"])].filter((f) => f !== path.join(ROOT, "src/sdk/modules.test.ts"));
+    // Le SDK de la plateforme d'hébergement (src/lib/, généré par elle) porte son nom, comme son chemin d'import.
+    const sdk = path.join(ROOT, "src/lib");
+    const core = [...files(path.join(ROOT, "src"), [".ts", ".tsx", ".css", ".html", ".md"]), ...files(path.join(ROOT, "server"), [".ts"])].filter((f) => f !== path.join(ROOT, "src/sdk/modules.test.ts") && !f.startsWith(sdk + path.sep));
     const found: string[] = [];
     for (const f of core) {
-      const text = readFileSync(f, "utf8");
+      const text = readFileSync(f, "utf8").replaceAll("../src/lib/okto.js", "");
       for (const n of names) {
         const esc = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         // Nom court (3 lettres ou moins) : entre guillemets seulement ; sinon comme mot, en minuscules ou capitales.

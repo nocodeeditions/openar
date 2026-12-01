@@ -39,13 +39,21 @@ export function themeOfHost(host: string): ThemeManifest | null {
 /** Thème de l'adresse de cet éditeur ; null si aucun ne la réclame. */
 const HOST_THEME: ThemeManifest | null = typeof location === "undefined" ? null : themeOfHost(location.hostname);
 
+/** Template au choix ici : un template réservé (« private ») ne s'ouvre qu'à son adresse. */
+export const themeAllowed = (t: ThemeManifest): boolean => !t.private || t === HOST_THEME;
+
+const allowedById = (id: string | null | undefined): ThemeManifest | undefined => {
+  const t = themeById(id ?? undefined);
+  return t && themeAllowed(t) ? t : undefined;
+};
+
 function detect(): ThemeManifest {
   if (typeof location === "undefined") return DEFAULT_THEME;
   if (HOST_THEME?.hostOnly) return HOST_THEME;
-  const asked = themeById(new URLSearchParams(location.search).get("template") ?? undefined);
+  const asked = allowedById(new URLSearchParams(location.search).get("template"));
   try {
     if (asked) localStorage.setItem(STORE, asked.id);
-    const saved = themeById(localStorage.getItem(STORE) ?? undefined);
+    const saved = allowedById(localStorage.getItem(STORE));
     if (saved) return saved;
   } catch {
     // stockage indisponible : seul le paramètre de l'adresse compte
