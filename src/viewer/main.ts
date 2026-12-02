@@ -152,6 +152,10 @@ function toast(msg: string): void {
 // Ajouter ?debug à l'adresse affiche, en haut de l'écran, la vidéo de la caméra trouvée, ce que la caméra permet de
 // régler et le résultat de la dernière photo : pour comprendre, sur un téléphone, pourquoi une photo est floue.
 const DEBUG = new URLSearchParams(location.search).has("debug");
+/** Nom du lecteur (titre de la page avant qu'un projet ne le remplace) : le bouton de retour au catalogue le porte. */
+const READER_NAME = document.title.trim();
+/** Téléphone ou tablette : sur ordinateur, la vue 3D n'a ni photo ni vidéo (rien que l'écran, sans caméra derrière). */
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && navigator.userAgent.includes("Mac"));
 const diagLines = new Map<string, string>();
 function diag(key: string, value: string): void {
   if (!DEBUG) return;
@@ -427,7 +431,9 @@ function frame(time?: number): void {
 function showBar(): void {
   ui.bar.style.display = "flex";
   ui.sceneMenu.hidden = ui.sceneMenu.childElementCount === 0;
-  showShoot(mode !== "xr");
+  // Pas de photo ni de vidéo en réalité augmentée WebXR (pas d'image de la caméra), ni dans la vue 3D d'un ordinateur
+  // (une photo n'y serait qu'une capture d'écran sur fond gris ; à revoir avec un décor virtuel derrière la scène).
+  showShoot(mode !== "xr" && (mode !== "3d" || MOBILE));
   startMedia();
 }
 
@@ -2229,6 +2235,8 @@ async function mainProject(): Promise<void> {
     // Projet ouvert depuis le lecteur : les autres projets du catalogue restent à un geste (page et barre du haut).
     ui.readerBack.href = READER_BACK;
     ui.readerBack.hidden = false;
+    // Nom du lecteur plutôt que « Accueil » : le visiteur sait qu'il quitte l'expérience pour le catalogue du lecteur.
+    ui.home.textContent = `‹ ${READER_NAME || "Accueil"}`;
     ui.home.hidden = false;
     ui.home.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -2258,6 +2266,9 @@ async function mainProject(): Promise<void> {
   entryIndex = at;
   buildSceneMenu(p);
   setBackLink(p);
+  // Projet qui a son propre bouton de retour (vers son site) : un seul retour dans la barre, pour ne pas sortir par
+  // erreur ; le catalogue reste proposé sur l'écran d'ouverture (« ‹ Toutes les expériences »).
+  if (p.viewer?.back) ui.home.hidden = true;
   await loadScene(at);
   // Quick Look ne connaît que la première scène.
   const quicklook = at === 0 ? doc.quicklook : null;

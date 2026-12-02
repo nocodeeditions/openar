@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.44.0.
+Dernière mise à jour : 2 décembre 2026, version 0.44.1.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,11 @@ Dernière mise à jour : 2 décembre 2026, version 0.44.0.
 
 ## Fait récemment
 
+- 0.44.1 : « ‹ Sonar » au lieu de « ‹ Accueil » ; un seul retour dans un projet qui a le sien ; pas de photo/vidéo
+  dans la vue 3D sur ordinateur. **Idée de Rudy à garder** : un monde virtuel (décor) derrière la scène dans la vue
+  3D ; la photo et la vidéo y seraient alors rouvertes (réglage de projet).
+- Page de choix des sculptures en ligne sur punchlines.nocode-editions.com/ar (projet Sonar 418zao1qy1, scène 1
+  Tours, scène 2 Tapis : garder cet ordre). Ancienne page AR à /ar-classique, sans lien, à retirer après validation.
 - 0.44.0 : `&scene=` dans l'adresse du lecteur, menu des scènes, bouton de retour vers un site (plugin Punchlines :
   « ‹ Punchlines » vers /ar). Pour la page de choix des sculptures sur Punchlines (décidée avec Rudy le 2 décembre).
 - 0.43.0 : **tapis de punchlines** (réglages de Rudy : 15 cm, 7,5 m, brique max 10×, bords ± 1 m, toutes les

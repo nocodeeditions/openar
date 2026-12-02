@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.1 — 2026-12-02
+
+- **« ‹ Accueil » devient « ‹ Sonar »** (le nom du lecteur, demande de Rudy) dans un projet ouvert depuis le lecteur : le visiteur sait qu'il quitte l'expérience pour le catalogue.
+- **Un seul bouton de retour** dans un projet qui a le sien (Punchlines : « ‹ Punchlines ») : le bouton du catalogue n'est plus dans la barre, pour ne pas sortir par erreur. Le catalogue reste proposé sur l'écran d'ouverture (« ‹ Toutes les expériences »).
+- **Pas de photo ni de vidéo dans la vue 3D sur ordinateur** (demande de Rudy) : sans caméra derrière, ce n'était qu'une capture d'écran sur fond gris. Gardées sur téléphone. À rouvrir avec un décor virtuel derrière la scène (idée de Rudy, à venir).
+- **Vérifié** : eslint, tsc, 89 tests ; vue 3D en local : déclencheur absent sur ordinateur, présent sur téléphone. **Non vérifié** : nom « Sonar » du bouton (seulement dans le lecteur en ligne).
+
 ## 0.44.0 — 2026-12-02
 
 - **Ouvrir le lecteur sur une scène** : `&scene=2` (ou le nom de la scène, `&scene=Tapis`) à la fin de l'adresse d'un projet du lecteur ou d'un lien de test ouvre directement cette scène ; « Recommencer » y ramène. Pour la page de choix des sculptures de Punchlines (un bouton par sculpture).
