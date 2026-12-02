@@ -2275,6 +2275,8 @@ async function mainProject(): Promise<void> {
   setBackLink(p);
   // Projet qui a son propre bouton de retour (vers son site) : un seul retour dans la barre, pour ne pas sortir par
   // erreur ; le catalogue reste proposé sur l'écran d'ouverture (« ‹ Toutes les expériences »).
+  // Projet venu d'un site (bouton de retour) : l'écran d'ouverture tutoie, comme ce site (demande de Rudy).
+  const tu = p.viewer?.back !== undefined;
   if (p.viewer?.back) {
     ui.home.hidden = true;
     // Visiteur venu d'un site : l'écran d'ouverture dit avec quoi la sculpture est faite et mène au catalogue
@@ -2284,10 +2286,10 @@ async function mainProject(): Promise<void> {
       const a = document.createElement("a");
       a.href = READER_BACK;
       a.textContent = "toutes les expériences";
-      ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_NAME || "ce lecteur"}, découvre `, a);
+      ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_NAME || "ce lecteur"},`, document.createElement("br"), "découvre ", a, ".");
       ui.madeWith.hidden = false;
       // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
-      ui.allow.textContent = fr("Autorise l'accès à la caméra et aux mouvements du téléphone si on te le demande.");
+      ui.allow.textContent = fr("Autorise l'accès à la caméra\net aux mouvements du téléphone\nsi on te le demande.");
     }
   }
   await loadScene(at);
@@ -2311,8 +2313,12 @@ async function mainProject(): Promise<void> {
         : "Visez l'image avec la caméra (ou ouvrez ce lien sur un téléphone)."
       : mobile
         ? fixed
-          ? "Touchez l'écran pour poser la scène devant vous, puis regardez autour en tournant le téléphone."
-          : "Visez le sol et touchez l'écran pour y poser la scène."
+          ? tu
+            ? "Touche l'écran pour poser la scène devant toi,\npuis regarde autour en tournant le téléphone."
+            : "Touchez l'écran pour poser la scène devant vous,\npuis regardez autour en tournant le téléphone."
+          : tu
+            ? "Vise le sol et touche l'écran\npour y poser la scène."
+            : "Visez le sol et touchez l'écran\npour y poser la scène."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).",
   );
   ui.start.disabled = false;

@@ -148,6 +148,7 @@
   /* Projet ouvert depuis le lecteur (?p=) : retour à l'accueil du lecteur, discret sous le bouton principal. */
   #reader-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;opacity:.8;font-size:15px;text-decoration:underline;text-underline-offset:4px}
   #reader-back[hidden]{display:none}
+  #mode,#allow{white-space:pre-line}
   #made-with a{color:inherit;text-decoration:underline;text-underline-offset:3px}
   #geo{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:20px;background:rgba(0,0,0,.7);text-align:center}
   #geo[hidden],#geo-arrow[hidden]{display:none}
@@ -250,7 +251,9 @@
     </div>
     <p id="note"></p>
     <button id="quicklook" type="button" hidden>Version interactive</button>
-    <p id="allow" class="small">Autorisez l'accès à la caméra et aux mouvements du téléphone si on vous le demande.</p>
+    <p id="allow" class="small">Autorisez l'accès à la caméra
+et aux mouvements du téléphone
+si on vous le demande.</p>
     <a id="reader-back" hidden>‹ Toutes les expériences</a>
     <p id="made-with" class="small" hidden></p>
   </div>

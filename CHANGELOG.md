@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.5 — 2026-12-02
+
+Retouches de l'écran d'ouverture et de la barre (demandes de Rudy, captures sur iPhone) :
+
+- **Thème Sonar : titre du projet en blanc sur fond noir, en italique** (tous les projets du thème), au lieu du noir sur blanc.
+- **Coupures de ligne** : « Visez le sol et touchez l'écran / pour y poser la scène. » ; « Autorisez l'accès à la caméra / et aux mouvements du téléphone / si on vous le demande. » ; « Sculptures réalisées avec Sonar, / découvre toutes les expériences. » (point final ajouté).
+- **Tutoiement** dans un projet venu d'un site (Punchlines) : « Vise le sol et touche l'écran / pour y poser la scène. » (et « Touche l'écran pour poser la scène devant toi… » en point de vue fixe).
+- **Thème Sonar : bouton « ‹ Punchlines » à angles droits**, en capitales comme les autres boutons de la barre.
+- **Vérifié** : eslint, tsc, 89 tests ; textes et coupures dans le lecteur simulé en local. **Non vérifié** : le thème Sonar (titre, bouton) ne se charge qu'en ligne.
+
 ## 0.44.4 — 2026-12-02
 
 - **Plus de bouton « Version simple (Quick Look) »** (décision de Rudy) : ni sur l'écran d'ouverture d'un projet, ni sur les cartes du catalogue, dans aucun template. Sur iPhone, le suivi du sol 8th Wall joue déjà la version complète (comportements, sons) ; la version simple ajoutait un choix peu utile. Retirée de l'Aide (Tester, Publier).
