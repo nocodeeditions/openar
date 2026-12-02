@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.44.12.
+Dernière mise à jour : 2 décembre 2026, version 0.44.13.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,8 @@ Dernière mise à jour : 2 décembre 2026, version 0.44.12.
 
 ## Fait récemment
 
+- 0.44.13 : **aperçu du projet dans les messageries** : un lien `/lecteur/?p=<id>` montre le titre et la miniature
+  du projet (demandés au catalogue par le serveur), pour tout template qui a un catalogue (demande de Rudy).
 - 0.40.0 : **éditeur Sonar réservé par mot de passe** (décision du 2 décembre ; Oktopod : pas d'authentification
   okto.it pour une appli pour l'instant). Rudy règle le mot de passe avec `node scripts/mot-de-passe.mjs sonar` (seule
   l'empreinte va dans le dépôt). Session de 30 jours, `/deconnexion`. Lecteur et tests publics, AiR et Open AR ouverts.

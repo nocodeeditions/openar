@@ -382,7 +382,72 @@ async function serveReader(req: http.IncomingMessage, res: http.ServerResponse, 
   // Le lecteur ne fait confiance qu'au catalogue de son template (docs/catalogue.md).
   const meta: Record<string, string> = { "ar-page": "reader", "ar-template": theme.id, "ar-default-template": fallback.id };
   if (theme.catalogue) meta["ar-catalogue"] = theme.catalogue;
-  return servePlayer(res, theme.name, theme.id, meta, readerHead(theme, !byHost));
+  const id = url.searchParams.get("p") ?? "";
+  const preview = theme.catalogue && /^[a-z0-9]{10}$/.test(id) ? await projectPreview(theme.catalogue, id) : null;
+  return servePlayer(res, theme.name, theme.id, meta, readerHead(theme, !byHost) + previewTags(theme, req, url, preview));
+}
+
+// ---------- aperçu d'un lien ----------
+// Un lien /lecteur/?p=<id> collé dans une messagerie (WhatsApp, iMessage…) montre le titre et la miniature du projet, pas
+// ceux du lecteur : le serveur demande le projet au catalogue du template (même réponse que celle que lit le lecteur)
+// et pose les balises Open Graph. Réponses gardées 10 minutes ; catalogue lent ou injoignable : aperçu du lecteur.
+
+interface Preview {
+  name: string;
+  description: string;
+  thumb: string | null;
+}
+
+const PREVIEW_TTL = 10 * 60 * 1000;
+const previews = new Map<string, { at: number; value: Preview | null }>();
+
+async function projectPreview(catalogue: string, id: string): Promise<Preview | null> {
+  const key = `${catalogue}${id}`;
+  const hit = previews.get(key);
+  if (hit && Date.now() - hit.at < PREVIEW_TTL) return hit.value;
+  let value: Preview | null = null;
+  try {
+    const r = await fetch(`${catalogue}projects/${id}`, { signal: AbortSignal.timeout(3000), headers: { accept: "application/json" } });
+    if (r.ok) {
+      const p: unknown = await r.json();
+      const name = get(p, "name");
+      const thumb = get(p, "thumb");
+      const card = get(p, "card");
+      const authors = get(card, "authors");
+      const year = get(card, "year");
+      const names = Array.isArray(authors) ? authors.map((a: unknown) => get(a, "name")).filter((n): n is string => typeof n === "string" && n !== "") : [];
+      if (typeof name === "string" && name.trim()) {
+        value = {
+          name: name.trim().slice(0, 120),
+          description: [names.join(", "), typeof year === "number" ? String(year) : ""].filter(Boolean).join(" · ").slice(0, 200),
+          thumb: typeof thumb === "string" && /^https:\/\/\S+$/.test(thumb) ? thumb : null,
+        };
+      }
+    }
+  } catch {
+    // Catalogue lent ou injoignable : aperçu du lecteur, sans garder l'échec.
+    return null;
+  }
+  if (previews.size > 500) previews.clear();
+  previews.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** Balises Open Graph du lien : celles du projet ouvert (?p=), sinon celles du lecteur du template. */
+function previewTags(t: ServerTheme, req: http.IncomingMessage, url: URL, p: Preview | null): string {
+  const host = req.headers.host ?? "";
+  const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `https://${host}` : "";
+  const og: Record<string, string> = {
+    "og:type": "website",
+    "og:site_name": t.readerName,
+    "og:title": p ? p.name : t.readerName,
+    "og:description": p ? p.description || t.readerName : t.tagline.replace(/\n/g, " "),
+    ...(origin ? { "og:url": `${origin}/lecteur/${url.search}` } : {}),
+  };
+  const image = p?.thumb ?? (origin ? `${origin}${readerIcon(t, 512)}` : null);
+  if (image) og["og:image"] = image;
+  const tags = Object.entries(og).map(([k, v]) => `<meta property="${k}" content="${escAttr(v)}">`).join("");
+  return `${tags}<meta name="twitter:card" content="${p?.thumb ? "summary_large_image" : "summary"}">`;
 }
 
 /** Icônes du lecteur installé (dessinées à la construction : build/modules.ts, d'après public/reader-icon.svg). */
