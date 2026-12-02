@@ -137,8 +137,25 @@
   .bar__back{pointer-events:auto;margin-right:auto;display:inline-flex;align-items:center;background:rgba(0,0,0,.6);color:#fff;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;text-decoration:none}
   .bar__back[hidden]{display:none}
   .bar__back + #home{margin-right:0}
-  #scene-menu{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top));z-index:6;display:flex;justify-content:center;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+  #scene-menu{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
   #scene-menu[hidden]{display:none}
+  /* Déclencheur photo/vidéo affiché (téléphone) : le menu des scènes passe au-dessus. */
+  body.is-shooting #scene-menu{bottom:calc(196px + env(safe-area-inset-bottom))}
+  /* Vue 3D sur ordinateur : aide en bandeau en haut (fermable), bouton plein écran en bas à droite. */
+  #help3d{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:stretch;max-width:calc(100vw - 24px);background:rgba(0,0,0,.6);border-radius:22px;overflow:hidden}
+  #help3d[hidden]{display:none}
+  #help3d p{margin:0;padding:10px 18px;font-size:13px;color:#fff}
+  #help3d button{border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px;padding:0 14px;cursor:pointer}
+  #fullscreen{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;opacity:.45;cursor:pointer;transition:opacity .35s}
+  #fullscreen:hover,#fullscreen:focus-visible{opacity:1}
+  #fullscreen[hidden]{display:none}
+  #fullscreen svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #fullscreen .fs__off,html.is-full #fullscreen .fs__on{display:none}
+  html.is-full #fullscreen .fs__off{display:block}
+  /* Plein écran : rien que la scène ; la barre, le menu et le bouton reviennent quand la souris bouge. */
+  html.is-full #bar,html.is-full #scene-menu,html.is-full #help3d,html.is-full #fullscreen,html.is-full #hint{opacity:0;pointer-events:none;transition:opacity .35s}
+  html.is-full.ui-shown #bar,html.is-full.ui-shown #scene-menu,html.is-full.ui-shown #fullscreen{opacity:1;pointer-events:auto}
+  html.is-full.ui-shown #fullscreen{opacity:.45}
   #scene-menu button{pointer-events:auto;flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;font-size:14px;cursor:pointer}
   #scene-menu button[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff;font-weight:600}
   /* Téléphone : « Recommencer » réduit à sa flèche, pour que la barre tienne sur une ligne. */
@@ -313,6 +330,8 @@ si on vous le demande.</p>
   <button id="info" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
 </div>
 <div id="scene-menu" hidden role="group" aria-label="Scènes"></div>
+<div id="help3d" hidden><p id="help3d-text"></p><button id="help3d-close" type="button" aria-label="Fermer l'aide">✕</button></div>
+<button id="fullscreen" type="button" hidden aria-label="Plein écran" title="Plein écran"><svg class="fs__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="fs__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
 <div id="info-card" hidden role="dialog" aria-modal="true" aria-labelledby="info-title">
   <div class="info__box">
     <img id="info-cover" alt="" hidden>

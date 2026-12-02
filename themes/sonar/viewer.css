@@ -24,3 +24,11 @@ html[data-theme~=sonar] #info-cover,html[data-theme~=sonar] .target img{border-r
 html[data-theme~=sonar] #targets-list{background:#000}
 html[data-theme~=sonar] #targets-list h2{font-weight:500}
 html[data-theme~=sonar] #targets-back{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+/* Vue 3D sur ordinateur : aide et plein écran comme la prévisualisation de l'ancienne page AR (bandeau blanc bordé de noir,
+   capitales espacées, croix sur fond noir ; bouton carré noir). */
+html[data-theme~=sonar] #help3d{background:rgba(255,255,255,.92);border:1px solid #000;border-radius:0}
+html[data-theme~=sonar] #help3d p{color:#000;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:9px 19px;white-space:nowrap}
+html[data-theme~=sonar] #help3d button{background:#000;color:#fff;font-size:20px;padding:0 13px}
+html[data-theme~=sonar] #help3d button:hover{background:#fff;color:#000}
+html[data-theme~=sonar] #fullscreen{background:#000;border-radius:0}
+@media (max-width:600px){html[data-theme~=sonar] #help3d p{white-space:normal;font-size:9px;text-align:center}}

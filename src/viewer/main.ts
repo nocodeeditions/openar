@@ -94,6 +94,10 @@ const ui = {
   backLink: el("back-link", HTMLAnchorElement),
   sceneMenu: el("scene-menu", HTMLDivElement),
   madeWith: el("made-with", HTMLParagraphElement),
+  help3d: el("help3d", HTMLDivElement),
+  help3dText: el("help3d-text", HTMLParagraphElement),
+  help3dClose: el("help3d-close", HTMLButtonElement),
+  fullscreen: el("fullscreen", HTMLButtonElement),
   allow: el("allow", HTMLParagraphElement),
   scan: el("scan", HTMLDivElement),
   geo: el("geo", HTMLDivElement),
@@ -409,6 +413,7 @@ function viewCamera(): THREE.Camera {
 function frame(time?: number): void {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 0.1);
+  cinema(dt);
   if (mode === "camera") updateDeviceCamera();
   if (mode === "xr") updateReticle();
   if (!ui.geo.hidden) pointGeoArrow();
@@ -558,9 +563,55 @@ function start3d(): void {
     },
     { passive: false },
   );
-  hint(say("Faites glisser pour tourner, molette ou pincement pour approcher, touchez les objets", "Cliquer-glisser : orbiter — Molette : zoom"));
-  window.setTimeout(() => hint(""), 5000);
+  for (const t of ["pointerdown", "pointermove", "wheel"] as const) canvas.addEventListener(t, () => (lastInput = performance.now()), { passive: true });
+  if (MOBILE) {
+    hint("Faites glisser pour tourner, pincez pour approcher, touchez les objets");
+    window.setTimeout(() => hint(""), 5000);
+    return;
+  }
+  // Ordinateur : l'aide reste en bandeau en haut jusqu'à ce qu'on la ferme ; plein écran en bas à droite.
+  ui.help3dText.textContent = say("Faites glisser pour tourner, molette pour approcher, cliquez sur les objets", "Cliquer-glisser : orbiter — Molette : zoom");
+  ui.help3d.hidden = false;
+  ui.fullscreen.hidden = !document.fullscreenEnabled;
 }
+
+// ---------- plein écran (vue 3D sur ordinateur) ----------
+// Comme la prévisualisation de l'ancienne page AR d'un site partenaire : la scène seule ; après 10 s sans geste, la caméra
+// tourne lentement autour de la scène, jusqu'au prochain geste.
+const CINEMA = { idle: 10_000, speed: 0.05 };
+let lastInput = performance.now();
+let uiTimer = 0;
+function showFullUi(): void {
+  document.documentElement.classList.add("ui-shown");
+  window.clearTimeout(uiTimer);
+  uiTimer = window.setTimeout(() => document.documentElement.classList.remove("ui-shown"), 1500);
+}
+/** Rotation lente de la caméra, en plein écran, après un moment sans geste. */
+function cinema(dt: number): void {
+  if (mode !== "3d" || !document.fullscreenElement || performance.now() - lastInput < CINEMA.idle) return;
+  orbit.yaw += CINEMA.speed * dt;
+  placeOrbitCamera();
+}
+ui.help3dClose.addEventListener("click", (e) => {
+  e.stopPropagation();
+  ui.help3d.hidden = true;
+});
+ui.fullscreen.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  else void document.documentElement.requestFullscreen().catch(() => toast("Plein écran impossible dans ce navigateur"));
+});
+document.addEventListener("fullscreenchange", () => {
+  const full = document.fullscreenElement !== null;
+  document.documentElement.classList.toggle("is-full", full);
+  ui.fullscreen.setAttribute("aria-label", full ? "Quitter le plein écran" : "Plein écran");
+  ui.fullscreen.title = full ? "Quitter le plein écran" : "Plein écran";
+  lastInput = performance.now();
+  if (full) showFullUi();
+});
+document.addEventListener("mousemove", () => {
+  if (document.fullscreenElement) showFullUi();
+});
 
 // ---------- WebXR (Android Chrome) ----------
 const reticle = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));

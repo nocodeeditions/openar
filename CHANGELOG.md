@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.9 — 2026-12-02
+
+Vue 3D sur ordinateur, comme la prévisualisation de l'ancienne page AR de Punchlines (demandes de Rudy) :
+
+- **Menu des scènes en bas** de l'écran (au-dessus du déclencheur photo sur téléphone).
+- **Aide en bandeau en haut**, qui reste jusqu'à ce qu'on la ferme (✕) : « Cliquer-glisser : orbiter — Molette : zoom » pour un projet venu d'un site, sinon « Faites glisser pour tourner, molette pour approcher, cliquez sur les objets ». Thème Sonar : bandeau blanc bordé de noir, capitales espacées, croix sur fond noir. Sur téléphone, l'aide reste brève, au centre.
+- **Plein écran** : bouton carré en bas à droite (mêmes icônes que l'ancienne page). En plein écran, la scène seule ; la barre, le menu et le bouton reviennent quand la souris bouge ; après 10 s sans geste, la caméra tourne lentement autour de la scène, jusqu'au prochain geste. Pour toutes les scènes (tours, tapis…), tous les projets.
+- **Vérifié** : eslint, tsc, 89 tests ; vue 3D en local avec le thème Sonar (bandeau, menu en bas, bouton). **Non vérifié** : le plein écran lui-même (navigateur sans écran dans mes essais).
+
 ## 0.44.8 — 2026-12-02
 
 - **Plus d'anciens boutons ni d'anciens textes pendant le chargement d'un projet** (vu par Rudy en venant de Punchlines) : l'écran d'ouverture ne montre que « Chargement… » ; le titre, le bouton de départ, la phrase sur la caméra et le lien vers le catalogue apparaissent une fois le projet lu, avec leurs textes définitifs. Le lien vers le catalogue reste proposé si le projet ne s'ouvre pas.
