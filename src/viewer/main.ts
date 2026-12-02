@@ -93,6 +93,7 @@ const ui = {
   readerBack: el("reader-back", HTMLAnchorElement),
   backLink: el("back-link", HTMLAnchorElement),
   sceneMenu: el("scene-menu", HTMLDivElement),
+  madeWith: el("made-with", HTMLParagraphElement),
   scan: el("scan", HTMLDivElement),
   geo: el("geo", HTMLDivElement),
   geoArrow: el("geo-arrow", HTMLDivElement),
@@ -153,7 +154,7 @@ function toast(msg: string): void {
 // régler et le résultat de la dernière photo : pour comprendre, sur un téléphone, pourquoi une photo est floue.
 const DEBUG = new URLSearchParams(location.search).has("debug");
 /** Nom du lecteur (titre de la page avant qu'un projet ne le remplace) : le bouton de retour au catalogue le porte. */
-const READER_NAME = document.title.trim();
+const READER_NAME = ((t: string) => (/^[A-ZÀ-Ý]{2,}$/.test(t) ? t[0] + t.slice(1).toLowerCase() : t))(document.title.trim());
 /** Téléphone ou tablette : sur ordinateur, la vue 3D n'a ni photo ni vidéo (rien que l'écran, sans caméra derrière). */
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && navigator.userAgent.includes("Mac"));
 const diagLines = new Map<string, string>();
@@ -2268,7 +2269,19 @@ async function mainProject(): Promise<void> {
   setBackLink(p);
   // Projet qui a son propre bouton de retour (vers son site) : un seul retour dans la barre, pour ne pas sortir par
   // erreur ; le catalogue reste proposé sur l'écran d'ouverture (« ‹ Toutes les expériences »).
-  if (p.viewer?.back) ui.home.hidden = true;
+  if (p.viewer?.back) {
+    ui.home.hidden = true;
+    // Visiteur venu d'un site : l'écran d'ouverture dit avec quoi la sculpture est faite et mène au catalogue
+    // (formulation de Rudy, 2 décembre).
+    if (READER_BACK) {
+      ui.readerBack.hidden = true;
+      const a = document.createElement("a");
+      a.href = READER_BACK;
+      a.textContent = "toutes les expériences";
+      ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_NAME || "ce lecteur"}, découvre `, a);
+      ui.madeWith.hidden = false;
+    }
+  }
   await loadScene(at);
   // Quick Look ne connaît que la première scène.
   const quicklook = at === 0 ? doc.quicklook : null;

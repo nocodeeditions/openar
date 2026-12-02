@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.2 — 2026-12-02
+
+- **Écran d'ouverture d'un projet venu d'un site** (Punchlines, formulation de Rudy) : sous le bouton Quick Look, « Autorisez l'accès à la caméra… », puis « Sculptures réalisées avec Sonar, découvre **toutes les expériences** » (lien vers le catalogue du lecteur), à la place de « ‹ Toutes les expériences ». Les autres projets gardent ce lien, maintenant sous la phrase sur la caméra.
+- Le nom du lecteur s'écrit « Sonar » (et non « SONAR », le titre de la page) dans le bouton de retour et dans cette phrase.
+- **Vérifié** : eslint, tsc, 89 tests ; lecteur simulé en local (catalogue, projet avec bouton de retour) : phrase, lien, ordre. **Non vérifié** : thème Sonar en ligne.
+
 ## 0.44.1 — 2026-12-02
 
 - **« ‹ Accueil » devient « ‹ Sonar »** (le nom du lecteur, demande de Rudy) dans un projet ouvert depuis le lecteur : le visiteur sait qu'il quitte l'expérience pour le catalogue.
