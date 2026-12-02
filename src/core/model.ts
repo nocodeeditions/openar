@@ -380,6 +380,22 @@ export interface PublishSettings {
   plugins?: Record<string, JsonValue>;
 }
 
+/** Site qui reçoit les photos du lecteur (bouton « Publier » après une photo). */
+export interface PhotoPost {
+  /** Adresse https qui reçoit le formulaire : photo, pseudo, lat, lng (si le visiteur l'accepte), clientUploadId, capturedAt. */
+  url: string;
+  /** Nom du site, montré au visiteur (« Publier sur … »). */
+  name: string;
+}
+
+/** Photos prises dans le lecteur ; absent : format de l'écran, rien n'est envoyé. */
+export interface PhotoSettings {
+  /** Photo carrée (le centre de l'écran) au lieu du format de l'écran. */
+  square?: boolean;
+  /** Le visiteur peut publier sa photo sur ce site, avec un pseudo et sa position s'il le veut. */
+  post?: PhotoPost;
+}
+
 export interface Project {
   format: string;
   name: string;
@@ -389,6 +405,8 @@ export interface Project {
   template?: string;
   /** Cartel (bouton « i » du lecteur) : auteurs, année, promo, liens… (card.ts) ; absent des projets d'avant la 0.27. */
   card?: ProjectCard;
+  /** Photos du lecteur (format, publication sur un site) ; absent avant la 0.41. */
+  photos?: PhotoSettings;
   scenes: Scene[];
   assets: Asset[];
   next_id: number;
@@ -699,6 +717,18 @@ function isJson(v: unknown, depth: number): v is JsonValue {
   return Array.isArray(v) ? v.every((x) => isJson(x, depth + 1)) : Object.values(v).every((x) => isJson(x, depth + 1));
 }
 
+/** Réglages des photos ; null s'il n'y a rien à garder (format de l'écran, pas d'envoi). */
+export function parsePhotos(v: unknown): PhotoSettings | null {
+  if (!isObj(v)) return null;
+  const out: PhotoSettings = {};
+  if (v.square === true) out.square = true;
+  const post = v.post;
+  if (isObj(post) && typeof post.url === "string" && post.url.length <= 300 && /^https:\/\/[^\s/]+\/\S*$/.test(post.url)) {
+    out.post = { url: post.url, name: str(post.name, "").trim().slice(0, 40) || new URL(post.url).hostname };
+  }
+  return out.square || out.post ? out : null;
+}
+
 function parsePublish(v: unknown): PublishSettings {
   const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
@@ -733,6 +763,8 @@ export function parseProject(raw: unknown): Project {
   if (typeof raw.template === "string" && THEME_ID.test(raw.template)) p.template = raw.template;
   const card = parseCard(raw.card);
   if (card) p.card = card;
+  const photos = parsePhotos(raw.photos);
+  if (photos) p.photos = photos;
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
   for (const s of p.scenes) {

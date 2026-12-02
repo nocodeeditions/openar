@@ -62,11 +62,41 @@ function SceneInspector({ ed }: { ed: Editor }) {
       <Field label="Nom du projet">
         <TextInput value={st.project.name} maxLength={60} onChange={(v) => ed.update((p) => void (p.name = v || p.name))} />
       </Field>
+      <PhotoFields ed={ed} />
       <p className="muted small">
         {nodeCount} objet(s) · {behCount} comportement(s) · {st.project.scenes.length} scène(s) · {st.project.assets.length} fichier(s)
       </p>
       <p className="muted small">Sélectionnez un objet dans la vue pour modifier ses propriétés et ses comportements.</p>
     </>
+  );
+}
+
+/** Photos prises dans le lecteur : carrées ou au format de l'écran, et publication sur un site (posée par un plugin). */
+function PhotoFields({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const photos = st.project.photos;
+  const set = (fn: (ph: NonNullable<typeof photos>) => void) =>
+    ed.update((p) => {
+      const ph = { ...p.photos };
+      fn(ph);
+      if (ph.square || ph.post) p.photos = ph;
+      else delete p.photos;
+    });
+  return (
+    <Field
+      label="Photos du visiteur"
+      hint={photos?.square ? "Carrées : le centre de l'écran, 3024 × 3024 pixels. Les vidéos gardent le format de l'écran." : "Au format de l'écran du téléphone."}
+    >
+      <Toggle label="Photos carrées" checked={photos?.square === true} onChange={(v) => set((ph) => (v ? (ph.square = true) : delete ph.square))} />
+      {photos?.post ? (
+        <>
+          <p className="muted small">Après une photo, le visiteur peut la publier sur {photos.post.name}, avec un pseudo et sa position s'il l'accepte.</p>
+          <button type="button" className="btn btn--ghost btn--small" onClick={() => set((ph) => delete ph.post)}>
+            Ne plus proposer de publier
+          </button>
+        </>
+      ) : null}
+    </Field>
   );
 }
 

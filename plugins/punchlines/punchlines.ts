@@ -2,13 +2,29 @@
 // avec son tracé (police de Punchlines, rectangles inversés, toutes les écritures), dessiné tel quel. Les phrases ne se
 // saisissent jamais dans l'éditeur : le mur ne montre que celles de Punchlines (`provider`).
 
-import { defaultWall, type WallSettings } from "../../src/sdk/index.ts";
+import { defaultWall, type PhotoPost, type Project, type WallSettings } from "../../src/sdk/index.ts";
 
 export const PUNCHLINES_SITE = "https://punchlines.nocode-editions.com";
 /** Phrases et leurs tracés (sans pseudo ni position), lisibles depuis un autre site. */
 export const PUNCHLINES_LIST = `${PUNCHLINES_SITE}/api/ar/punchlines`;
 /** Flux des changements de phrases (nom de l'événement et id seulement). */
 export const PUNCHLINES_EVENTS = `${PUNCHLINES_SITE}/api/ar/events`;
+/** Photos AR (pseudo, position) : elles vont sur la carte, dans Sillages et Escales, comme celles de la page AR. */
+export const PUNCHLINES_PHOTOS: PhotoPost = { url: `${PUNCHLINES_SITE}/api/ar-photos`, name: "Punchlines" };
+
+/** Le projet propose-t-il de publier les photos sur Punchlines ? */
+export const postsToPunchlines = (p: Project): boolean => p.photos?.post?.url === PUNCHLINES_PHOTOS.url;
+
+/** Photos du projet comme sur la page AR de Punchlines (carrées, publiables sur la carte), ou plus d'envoi à Punchlines. */
+export function setPunchlinesPhotos(p: Project, on: boolean): void {
+  const ph = { ...p.photos };
+  if (on) {
+    ph.post = { ...PUNCHLINES_PHOTOS };
+    ph.square = true;
+  } else if (postsToPunchlines(p)) delete ph.post;
+  if (ph.square || ph.post) p.photos = ph;
+  else delete p.photos;
+}
 
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */
 export function punchlinesTowers(): WallSettings {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { punchlinesTowers, PUNCHLINES_LIST } from "./punchlines.ts";
+import type { Project } from "../../src/sdk/index.ts";
+import { postsToPunchlines, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -14,5 +15,26 @@ describe("Tours de punchlines", () => {
   it("reprend la disposition de la page AR de Punchlines", () => {
     const w = punchlinesTowers();
     expect([w.layout, w.towers, w.spacing, w.width, w.speed, w.max]).toEqual(["Towers", 4, 1, 1, 50, 0]);
+  });
+});
+
+describe("Photos sur la carte de Punchlines", () => {
+  const project = (): Project => ({ format: "ar/1", name: "P", scenes: [], assets: [], next_id: 1, publish: { base_url: "" } });
+
+  it("rend les photos carrées et publiables, puis retire l'envoi seulement", () => {
+    const p = project();
+    setPunchlinesPhotos(p, true);
+    expect(p.photos).toEqual({ square: true, post: { url: "https://punchlines.nocode-editions.com/api/ar-photos", name: "Punchlines" } });
+    expect(postsToPunchlines(p)).toBe(true);
+    setPunchlinesPhotos(p, false);
+    expect(p.photos).toEqual({ square: true });
+    expect(postsToPunchlines(p)).toBe(false);
+  });
+
+  it("ne retire pas l'envoi vers un autre site", () => {
+    const p = project();
+    p.photos = { post: { url: "https://exemple.fr/photos", name: "Exemple" } };
+    setPunchlinesPhotos(p, false);
+    expect(p.photos.post?.name).toBe("Exemple");
   });
 });

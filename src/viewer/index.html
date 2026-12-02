@@ -130,7 +130,7 @@
   @keyframes pulse{50%{transform:scale(.94);opacity:.6}}
   .small{font-size:13px;opacity:.75}
   #hint{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.6);padding:10px 16px;border-radius:18px;font-size:15px;display:none;max-width:calc(100vw - 32px);text-align:center}
-  #toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.7);padding:8px 14px;border-radius:14px;font-size:14px;display:none;max-width:calc(100vw - 32px);text-align:center}
+  #toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.7);padding:8px 14px;border-radius:14px;font-size:14px;display:none;max-width:calc(100vw - 32px);text-align:center}
   #bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;display:none;justify-content:flex-end;flex-wrap:wrap;gap:8px;pointer-events:none}
   #bar button{pointer-events:auto;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
   #home{margin-right:auto}
@@ -178,6 +178,15 @@
   .photo__bar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
   .photo__bar button{min-height:48px;padding:0 22px;border-radius:24px;font-size:16px;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}
   .photo__bar button.is-main{background:#fff;color:#17181b;border-color:#fff;font-weight:600}
+  .photo__post{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px}
+  .photo__post[hidden]{display:none}
+  .photo__post input,.photo__post button{min-height:48px;padding:0 18px;border-radius:24px;font-size:16px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;box-sizing:border-box}
+  .photo__post input{background:rgba(255,255,255,.08)}
+  .photo__post input::placeholder{color:rgba(255,255,255,.55)}
+  .photo__post button{cursor:pointer}
+  .photo__post button[aria-pressed="true"]{border-color:#fff;font-weight:600}
+  .photo__post button.is-main{background:#fff;color:#17181b;border-color:#fff;font-weight:600}
+  .photo__post button:disabled{opacity:.6;cursor:default}
   #geo-here{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;cursor:pointer}
   /* Cartel du projet : bouton « i » (page d'accueil, barre du haut) et sa fenêtre. */
   #info-open{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:italic 600 19px/1 Georgia,"Times New Roman",serif;cursor:pointer}
@@ -265,7 +274,13 @@
   <img id="photo-img" alt="Votre photo">
   <video id="photo-video" hidden playsinline controls loop muted></video>
   <p id="photo-tip"></p>
+  <div id="photo-post" class="photo__post" hidden>
+    <input id="photo-pseudo" type="text" placeholder="Ton pseudo Instagram (ou autre)" maxlength="60" autocapitalize="none" autocomplete="nickname" spellcheck="false" aria-label="Pseudo">
+    <button id="photo-geo" type="button" aria-pressed="false">Géolocaliser ma photo</button>
+    <button id="photo-send" type="button" class="is-main">Publier</button>
+  </div>
   <div class="photo__bar">
+    <button id="photo-publish" type="button" class="is-main" hidden>Publier</button>
     <button id="photo-share" type="button" class="is-main">Partager</button>
     <button id="photo-save" type="button">Enregistrer</button>
     <button id="photo-close" type="button">Fermer</button>

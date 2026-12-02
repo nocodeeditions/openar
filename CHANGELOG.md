@@ -2,6 +2,17 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.41.0 — 2026-12-02
+
+- **Photos carrées** (tous les projets, demande de Rudy) : Propriétés › Projet › « Photos du visiteur » › **Photos carrées**. La photo garde le centre de l'écran, en 3024 × 3024 pixels comme les photos AR de Punchlines : caméra et objets sont recadrés ensemble, sans perte de netteté. Les vidéos gardent le format de l'écran. Désactivé par défaut.
+- **Publier une photo sur un site** (réglage `photos.post` du projet, posé par un plugin) : après une photo, un bouton « Publier sur … » propose un **pseudo** (précédé de @, retenu par le téléphone) et **« Géolocaliser ma photo »** (déjà cochée si la photo du capteur avait une position). Seule la position acceptée est envoyée : la photo envoyée n'a pas de position dans ses métadonnées. Propriétés › Projet le montre, avec « Ne plus proposer de publier ».
+- **Sans réseau, la photo attend sur le téléphone** (comme sur Punchlines) : elle repart seule au retour du réseau, au retour sur la page, à l'ouverture d'un projet du lecteur, et toutes les 30 s ; un renvoi ne crée pas de doublon (`clientUploadId`) et garde l'heure de prise de vue (`capturedAt`).
+- **Plugin Punchlines : « Photos sur la carte de Punchlines »** : les photos du projet vont sur punchlines.nocode-editions.com (`/api/ar-photos`), exactement comme celles de la page AR : carte, Sillages, Escales, notification. Activé d'office (avec les photos carrées) quand on ajoute les premières tours à un projet ; réglable dans la section Punchlines du panneau Contenu.
+- Les messages du lecteur passent au-dessus de la photo affichée.
+- **SDK** : `Toggle` et le type `PhotoPost`.
+- Côté Punchlines (dépôt punchlines) : `POST /api/ar-photos` accepte les envois du lecteur Sonar (sonar.nocode-editions.com et son adresse okto.page seulement).
+- **Vérifié** : eslint, tsc, 83 tests ; lecteur en local dans Chrome, Punchlines simulé : photo 3024 × 3024 centrée, pseudo, position, envoi ; sans réseau, photo gardée puis envoyée au retour du réseau. **Non vérifié** : téléphone (photo du capteur recadrée, 8th Wall).
+
 ## 0.40.0 — 2026-12-01
 
 - **Plugin Punchlines** (demande de Rudy, premier essai des sculptures Punchlines dans Sonar) : section **« Punchlines »** dans le panneau Contenu, avec la tuile **« Tours »**. Elle ajoute les tours de punchlines comme sur la page AR de Punchlines : 4 tours d'1 m, coins à ± 1 m, bandes blanches et noires en alternance, **toutes les phrases, sans limite** (290 aujourd'hui : environ 8 m de haut par tour, et ça grandit avec Punchlines). Activé d'office avec le template Sonar (Réglages › Plugins pour l'ôter).

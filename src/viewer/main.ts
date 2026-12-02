@@ -18,8 +18,9 @@
 // Scène géolocalisée : le visiteur voit la distance et la direction du lieu ; dans le rayon, il pose la scène, orientée
 // avec la boussole du téléphone.
 // Photo et vidéo : un déclencheur toujours présent une fois la scène posée, comme l'appareil photo du téléphone, filme
-// ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager (rien n'est
-// envoyé).
+// ce que voit le visiteur (caméra et objets), en haute définition ; il peut l'enregistrer ou la partager. La photo est
+// au format de l'écran, ou carrée si le projet le demande. Rien n'est envoyé, sauf si le projet propose de publier
+// les photos sur un site (réglage « photos ») et que le visiteur le choisit : pseudo, et sa position s'il l'accepte.
 // Cartel : le bouton « i » (page d'accueil, barre du haut) montre la miniature, le titre, les auteurs, l'année, la
 // promo, les liens, la description et les crédits du projet (card.ts). Page de scan, mode Image : le bouton « Images »
 // montre les images repères à chercher.
@@ -34,6 +35,7 @@ import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
 import { mergeMindFiles } from "./mind-merge.ts";
+import { createPhotoQueue } from "./photo-queue.ts";
 import { isXrScene, loadXR8, XR8_CREDIT, XR8_LICENSE, type XR8Api, type XR8Module } from "./xr8.ts";
 
 const DEG = Math.PI / 180;
@@ -104,6 +106,11 @@ const ui = {
   photoSave: el("photo-save", HTMLButtonElement),
   photoClose: el("photo-close", HTMLButtonElement),
   photoVideo: el("photo-video", HTMLVideoElement),
+  photoPublish: el("photo-publish", HTMLButtonElement),
+  photoPost: el("photo-post", HTMLDivElement),
+  photoPseudo: el("photo-pseudo", HTMLInputElement),
+  photoGeo: el("photo-geo", HTMLButtonElement),
+  photoSend: el("photo-send", HTMLButtonElement),
   shoot: el("shoot", HTMLDivElement),
   shootPhoto: el("shoot-photo", HTMLButtonElement),
   shootVideo: el("shoot-video", HTMLButtonElement),
@@ -1205,6 +1212,20 @@ const PHOTO_MAX = 4032;
 const PHOTO_PIXELS = 16_000_000;
 /** Côté long maximal du rendu des objets (cartes graphiques des téléphones). */
 const PHOTO_3D_MAX = 3072;
+/** Côté d'une photo carrée (comme les photos AR de l'ancienne page). */
+const PHOTO_SQUARE = 3024;
+
+/** Part de la largeur et de la hauteur de l'écran gardée sur la photo : tout l'écran, ou son carré central. */
+function photoKeep(): { fx: number; fy: number } {
+  const a = window.innerWidth / Math.max(window.innerHeight, 1);
+  if (project?.photos?.square !== true) return { fx: 1, fy: 1 };
+  return a > 1 ? { fx: 1 / a, fy: 1 } : { fx: 1, fy: a };
+}
+
+/** Partie centrale d'un rectangle : fx de sa largeur, fy de sa hauteur. */
+function centerPart(r: Rect, fx: number, fy: number): Rect {
+  return { x: r.x + (r.w * (1 - fx)) / 2, y: r.y + (r.h * (1 - fy)) / 2, w: r.w * fx, h: r.h * fy };
+}
 
 let pendingShot: ((c: HTMLCanvasElement) => void) | null = null;
 let photoBusy = false;
@@ -1315,9 +1336,17 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
 }
 
 /** Les objets, rendus à nouveau à la taille de la photo (fond transparent), dessinés sur `g`. */
-function drawObjects(g: CanvasRenderingContext2D, w: number, h: number): void {
+function drawObjects(g: CanvasRenderingContext2D, w: number, h: number, fx = 1, fy = 1): void {
   const scene = mode === "8w" && xrWorld ? xrWorld : world;
   const cam = viewCamera();
+  // Photo carrée : seul le centre de l'écran est rendu (projection agrandie autour du centre, le temps de ce rendu).
+  const cropped = fx !== 1 || fy !== 1;
+  const proj = cam.projectionMatrix.clone();
+  const projInv = cam.projectionMatrixInverse.clone();
+  if (cropped) {
+    cam.projectionMatrix.premultiply(new THREE.Matrix4().makeScale(1 / fx, 1 / fy, 1));
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
   const k = Math.min(1, Math.min(PHOTO_3D_MAX, renderer.capabilities.maxTextureSize) / Math.max(w, h));
   const color = renderer.getClearColor(new THREE.Color());
   const alpha = renderer.getClearAlpha();
@@ -1329,6 +1358,10 @@ function drawObjects(g: CanvasRenderingContext2D, w: number, h: number): void {
     renderer.render(scene, cam);
     g.drawImage(renderer.domElement, 0, 0, w, h);
   } finally {
+    if (cropped) {
+      cam.projectionMatrix.copy(proj);
+      cam.projectionMatrixInverse.copy(projInv);
+    }
     renderer.setClearColor(color, alpha);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1363,7 +1396,19 @@ function enlarge(src: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-/** La photo : caméra et objets, cadrés comme à l'écran, et la position lue dans la photo du capteur. */
+/** Centre d'une copie de l'écran (fx de sa largeur, fy de sa hauteur), au plus PHOTO_SQUARE de côté si elle est carrée. */
+function cropCenter(src: HTMLCanvasElement, fx: number, fy: number): HTMLCanvasElement {
+  if (fx === 1 && fy === 1) return src;
+  const r = centerPart({ x: 0, y: 0, w: src.width, h: src.height }, fx, fy);
+  const k = Math.min(1, PHOTO_SQUARE / Math.max(r.w, r.h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(r.w * k));
+  c.height = Math.max(1, Math.round(r.h * k));
+  c.getContext("2d")?.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return c;
+}
+
+/** La photo : caméra et objets, cadrés comme à l'écran (ou son carré central), et la position lue dans la photo du capteur. */
 interface Capture {
   canvas: HTMLCanvasElement;
   gps: Gps | null;
@@ -1375,17 +1420,22 @@ async function capture(): Promise<Capture | null> {
   const video = mode === "3d" ? null : cameraVideo();
   if (mode === "8w" && !video) {
     diag("photo", "écran de 8th Wall agrandi (aucune vidéo de caméra trouvée)");
-    return { canvas: enlarge(await screen8w()), gps: null };
+    const { fx, fy } = photoKeep();
+    return { canvas: cropCenter(enlarge(await screen8w()), fx, fy), gps: null };
   }
   const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  const { fx, fy } = photoKeep();
   const shot = video ? await cameraShot(video) : null;
-  // Partie de l'image de la caméra visible à l'écran ; sans caméra (vue 3D), 3 fois la taille de l'écran.
-  const view = shot ? coverRect(shot.part.w, shot.part.h, aspect) : null;
-  let w = view ? view.w : window.innerWidth * 3;
-  let h = view ? view.h : window.innerHeight * 3;
-  // Toujours à la taille maximale (comme l'ancienne page AR) : côté long de PHOTO_MAX, 16 millions de pixels au plus. Sans
-  // photo du capteur (iPhone), l'image de la caméra est agrandie ; les objets, rendus à cette taille, restent nets.
-  const k = Math.min(PHOTO_MAX / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
+  // Partie de l'image de la caméra visible à l'écran (ou son carré central) ; sans caméra (vue 3D), 3 fois la taille de
+  // l'écran.
+  const view = shot ? centerPart(coverRect(shot.part.w, shot.part.h, aspect), fx, fy) : null;
+  let w = view ? view.w : window.innerWidth * 3 * fx;
+  let h = view ? view.h : window.innerHeight * 3 * fy;
+  // Toujours à la taille maximale (comme l'ancienne page AR) : côté long de PHOTO_MAX (PHOTO_SQUARE si carrée), 16
+  // millions de pixels au plus. Sans photo du capteur (iPhone), l'image de la caméra est agrandie ; les objets, rendus à
+  // cette taille, restent nets.
+  const max = fx !== 1 || fy !== 1 ? PHOTO_SQUARE : PHOTO_MAX;
+  const k = Math.min(max / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h)));
   w = Math.max(1, Math.round(w * k));
   h = Math.max(1, Math.round(h * k));
   const c = document.createElement("canvas");
@@ -1403,7 +1453,7 @@ async function capture(): Promise<Capture | null> {
     g.fillStyle = "#2b2d31";
     g.fillRect(0, 0, w, h);
   }
-  drawObjects(g, w, h);
+  drawObjects(g, w, h, fx, fy);
   return { canvas: c, gps: shot?.gps ?? null };
 }
 
@@ -1420,6 +1470,8 @@ interface Shot {
   blob: Blob;
   ext: string;
   video: boolean;
+  /** Photo à publier sur le site du projet : sans position dans ses métadonnées (envoyée à part, si le visiteur le veut). */
+  post?: { blob: Blob; at: number; gps: Gps | null };
 }
 let shot: Shot | null = null;
 let shotUrl = "";
@@ -1450,6 +1502,15 @@ function showShot(s: Shot): void {
   ui.photoShare.hidden = !share || IOS;
   ui.photoSave.classList.toggle("is-main", !share || IOS);
   ui.photoTip.textContent = IOS && share ? `Puis « Enregistrer ${s.video ? "la vidéo" : "l'image"} » pour la garder dans Photos.` : "";
+  const site = project?.photos?.post;
+  ui.photoPublish.hidden = !site || !s.post;
+  ui.photoPublish.textContent = site ? `Publier sur ${site.name}` : "Publier";
+  if (site && s.post) {
+    // « Publier » devient le bouton principal ; Partager et Enregistrer restent à côté.
+    ui.photoShare.classList.remove("is-main");
+    ui.photoSave.classList.remove("is-main");
+  } else ui.photoShare.classList.add("is-main");
+  ui.photoPost.hidden = true;
   ui.photo.hidden = false;
 }
 
@@ -1488,8 +1549,11 @@ async function takePhoto(): Promise<void> {
     const jpeg = await new Promise<Blob | null>((resolve) => c.canvas.toBlob(resolve, "image/jpeg", 0.95));
     if (!jpeg) throw new Error("photo vide");
     // Le canevas n'a pas de métadonnées : date et position (celle de la photo du capteur, sinon celle du téléphone).
-    const bytes = writeExif(new Uint8Array(await jpeg.arrayBuffer()), at, c.gps ?? photoGps());
-    showShot({ blob: new Blob([bytes], { type: "image/jpeg" }), ext: "jpg", video: false });
+    const raw = new Uint8Array(await jpeg.arrayBuffer());
+    const gps = c.gps ?? photoGps();
+    const bytes = writeExif(raw, at, gps);
+    const post = project?.photos?.post ? { blob: new Blob([writeExif(raw, at, null)], { type: "image/jpeg" }), at: at.getTime(), gps } : undefined;
+    showShot({ blob: new Blob([bytes], { type: "image/jpeg" }), ext: "jpg", video: false, post });
   } catch (e) {
     console.warn("photo", e);
     toast("La photo n'a pas pu être prise");
@@ -1859,6 +1923,81 @@ ui.photoSave.addEventListener("click", () => {
   a.click();
 });
 ui.photoShare.addEventListener("click", shareShot);
+
+// ---------- publier la photo sur le site du projet ----------
+// Comme sur l'ancienne page AR : pseudo (précédé de @), position du téléphone si le visiteur l'accepte (déjà cochée si
+// la photo du capteur l'avait), puis « Publier ». Sans réseau, la photo reste sur le téléphone et repart seule.
+const photoQueue = createPhotoQueue(toast);
+photoQueue.start();
+const PSEUDO_KEY = "ar.photo.pseudo";
+let postGps: Gps | null = null;
+
+function setPostGps(gps: Gps | null, label?: string): void {
+  postGps = gps;
+  ui.photoGeo.setAttribute("aria-pressed", String(gps !== null));
+  ui.photoGeo.textContent = label ?? (gps ? "Position partagée ✓" : "Géolocaliser ma photo");
+}
+
+ui.photoPublish.addEventListener("click", () => {
+  if (!shot?.post) return;
+  ui.photoPublish.hidden = true;
+  ui.photoPost.hidden = false;
+  try {
+    ui.photoPseudo.value = localStorage.getItem(PSEUDO_KEY) ?? "";
+  } catch {
+    ui.photoPseudo.value = "";
+  }
+  setPostGps(shot.post.gps, shot.post.gps ? "Position détectée ✓" : undefined);
+  ui.photoSend.disabled = false;
+  ui.photoSend.textContent = "Publier";
+});
+ui.photoPseudo.addEventListener("input", () => {
+  const v = ui.photoPseudo.value;
+  if (v && !v.startsWith("@")) {
+    const pos = (ui.photoPseudo.selectionStart ?? v.length) + 1;
+    ui.photoPseudo.value = `@${v}`;
+    ui.photoPseudo.setSelectionRange(pos, pos);
+  } else if (v.startsWith("@@")) ui.photoPseudo.value = v.slice(1);
+});
+ui.photoGeo.addEventListener("click", () => {
+  if (postGps) return setPostGps(null);
+  if (!("geolocation" in navigator)) return toast("Position non disponible");
+  ui.photoGeo.textContent = "Localisation…";
+  navigator.geolocation.getCurrentPosition(
+    (p) => setPostGps({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    (e) => {
+      setPostGps(null);
+      toast(e.code === e.PERMISSION_DENIED ? "Position refusée : autorisez-la dans les réglages du navigateur" : "Position non disponible");
+    },
+    { timeout: 20_000, enableHighAccuracy: false, maximumAge: 60_000 },
+  );
+});
+ui.photoSend.addEventListener("click", () => {
+  const site = project?.photos?.post;
+  const p = shot?.post;
+  if (!site || !p || ui.photoSend.disabled) return;
+  const pseudo = ui.photoPseudo.value.trim();
+  try {
+    if (pseudo) localStorage.setItem(PSEUDO_KEY, pseudo);
+  } catch {
+    // stockage indisponible (navigation privée) : le pseudo sera redemandé
+  }
+  ui.photoSend.disabled = true;
+  ui.photoSend.textContent = "Envoi…";
+  const fields = { pseudo, lat: postGps?.lat ?? null, lng: postGps?.lng ?? null };
+  photoQueue
+    .send(site.url, p.blob, mediaName("jpg"), fields, p.at)
+    .then((r) => {
+      ui.photoVideo.pause();
+      ui.photo.hidden = true;
+      toast(r === "queued" ? "Pas de réseau : la photo reste sur le téléphone, elle partira toute seule" : `Photo publiée sur ${site.name} !`);
+    })
+    .catch((e: unknown) => {
+      ui.photoSend.disabled = false;
+      ui.photoSend.textContent = "Publier";
+      toast(e instanceof Error && e.message ? `Publication impossible : ${e.message}` : "Publication impossible");
+    });
+});
 
 // ---------- détection du téléphone ----------
 interface Device {

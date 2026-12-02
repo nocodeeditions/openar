@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 1er décembre 2026, version 0.40.0.
+Dernière mise à jour : 2 décembre 2026, version 0.41.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,12 @@ Dernière mise à jour : 1er décembre 2026, version 0.40.0.
 
 ## Fait récemment
 
+- 0.41.0 : **photos** (demandes de Rudy, 2 décembre) : réglage « Photos carrées » pour tous les projets (Propriétés ›
+  Projet, désactivé par défaut) ; publication d'une photo sur un site posée par un plugin (pseudo, position si le
+  visiteur l'accepte, file d'attente sans réseau). Le plugin Punchlines l'active vers `/api/ar-photos` (carte,
+  Sillages, Escales), d'office à l'ajout des premières tours. Côté Punchlines : envoi accepté depuis le lecteur Sonar
+  seulement. Les tours fonctionnent sur téléphone (essai de Rudy du 2 décembre) ; **vidéo saccadée** avec les tours, à
+  mesurer ensuite (piste : 290 bandes redessinées à chaque image + copie de l'écran pour la vidéo).
 - 0.40.0 : **plugin Punchlines** (décisions de Rudy, 1er décembre) : section « Punchlines » du panneau Contenu, tuile
   « Tours » (4 tours comme la page AR de Punchlines). **Les phrases ne se saisissent pas dans Sonar**, elles sont
   seulement importées en direct de Punchlines (champ `provider` du mur), **avec leur tracé** calculé par Punchlines
@@ -159,9 +165,9 @@ Dernière mise à jour : 1er décembre 2026, version 0.40.0.
   « Sillages » (l'orbe). Bouton « Retour à Punchlines » (action Ouvrir un lien) dans chaque scène. La page AR de
   Punchlines ouvre le lecteur sur chaque projet (`/lecteur/?p=…`).
 - **Photos** : doivent alimenter Punchlines exactement comme aujourd'hui (pseudo, géolocalisation, `/api/ar-photos`,
-  visibles dans Sillages, Escales et la Carte), que le visiteur vienne de Sonar ou de Punchlines. À faire dans le
-  plugin (le SDK devra offrir « après une photo »).
-- Étape en cours : essai des 4 tours dans Sonar, à comparer sur téléphone avec la page AR actuelle de Punchlines.
+  visibles dans Sillages, Escales et la Carte), que le visiteur vienne de Sonar ou de Punchlines. Fait en 0.41.0
+  (réglage `photos` du projet, carrées comme Punchlines).
+- Tours essayées sur téléphone par Rudy le 2 décembre : « nickel ». Prochaine étape : fluidité de la vidéo.
 - Punchlines (appli okto « punchlines ») : ne la modifier qu'avec l'accord de Rudy.
 
 ## Manière de travailler

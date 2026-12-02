@@ -6,10 +6,11 @@ import type { JsonValue, Project } from "../core/model.ts";
 import type { Editor } from "../editor/state.ts";
 
 export { definePlugin, type ContentSectionProps, type PluginModule, type TargetSectionProps } from "./types.ts";
-export type { JsonValue, Project, SceneNode, WallSettings } from "../core/model.ts";
+export type { JsonValue, PhotoPost, Project, SceneNode, WallSettings } from "../core/model.ts";
 export { defaultWall, makeNode } from "../core/model.ts";
 export { freeSpot } from "../editor/state.ts";
 export { Collapsible } from "../editor/Collapsible.tsx";
+export { Toggle } from "../editor/ui.tsx";
 export type { AssetUrl } from "../core/views.ts";
 export type { ProjectStore } from "../storage/store.ts";
 export { type Editor, useEditor } from "../editor/state.ts";
