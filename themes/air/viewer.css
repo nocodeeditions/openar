@@ -11,9 +11,9 @@ html[data-theme~=air] #geo{border-radius:20px !important}
 html[data-theme~=air] .shoot__modes{border-radius:20px}
 html[data-theme~=air] #shoot-time,html[data-theme~=air] #photo-img,html[data-theme~=air] #photo-video,html[data-theme~=air] #info-cover,html[data-theme~=air] .target img{border-radius:12px}
 html[data-theme~=air] #shoot-btn.is-rec span{border-radius:6px}
-/* Accueil : halo ambre en haut, comme la lueur du site ; titre sur un bandeau ambre. */
+/* Accueil : halo ambre en haut, comme la lueur du site ; titre sans cadre, en italique, comme tous les thèmes (0.44.6). */
 html[data-theme~=air] #overlay{background:radial-gradient(ellipse 90% 40% at 50% 0%,rgba(255,186,59,.12),transparent 70%),#120a1a}
-html[data-theme~=air] #overlay h1{background:#ffba3b;color:#220e37;border-radius:8px;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:22px;letter-spacing:0}
+html[data-theme~=air] #overlay h1{background:none;color:#f1ecf6;border-radius:0;padding:0;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:22px;letter-spacing:0}
 html[data-theme~=air] #overlay p{color:#a79db3}
 html[data-theme~=air] #start,html[data-theme~=air] #choose button{background:#ffba3b;color:#220e37}
 html[data-theme~=air] #list,html[data-theme~=air] #targets-list{background:#120a1a}

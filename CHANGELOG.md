@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.6 — 2026-12-02
+
+- **Titre du projet sur l'écran d'ouverture du lecteur, pour tous les templates** (demande de Rudy) : sans cadre, en italique. Sonar : blanc, sans fond ; AiR : sans le bandeau ambre, texte clair ; Open AR et Okto.it : en italique.
+- **Vérifié** : eslint, tsc, 89 tests. **Non vérifié** : rendu des thèmes en ligne.
+
 ## 0.44.5 — 2026-12-02
 
 Retouches de l'écran d'ouverture et de la barre (demandes de Rudy, captures sur iPhone) :
