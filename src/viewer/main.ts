@@ -641,8 +641,8 @@ function showFullUi(): void {
 /** Rotation lente de la caméra, en plein écran, après un moment sans geste. */
 function cinema(dt: number): void {
   if (mode !== "3d" || !document.fullscreenElement || performance.now() - lastInput < CINEMA.idle) return;
-  // Tapis : la caméra tourne vers la gauche (demande de Rudy) ; ailleurs vers la droite.
-  orbit.yaw += (sceneWalls().includes("Rug") ? -1 : 1) * CINEMA.speed * dt;
+  // La caméra tourne vers la gauche (demande de Rudy).
+  orbit.yaw -= CINEMA.speed * dt;
   placeOrbitCamera();
 }
 ui.help3dClose.addEventListener("click", (e) => {
