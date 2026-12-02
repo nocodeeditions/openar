@@ -9,7 +9,7 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 - Réglages (Propriétés) : diamètre de la sphère (2,5 m), hauteur au-dessus du sol (50 cm), rotation en tours par minute (1,2 : un tour en 50 s ; 0 : fixe), brique la plus longue ; le défilement des phrases reste celui de tous les murs.
 - **Plugin Punchlines** : tuile « Tropiques » dans la section Punchlines du panneau Contenu.
 - Vue 3D du lecteur : la sphère entière à l'ouverture, avec la grille et une ombre ronde au sol.
-- **Vérifié** : eslint, tsc, 92 tests (disposition des Tropiques, réglages du plugin) ; lecteur en local, vue 3D à 1440 px (arrivée, vue de départ, vue de dessus à travers la bande), phrase ajoutée en direct. **Non vérifié** : la tuile dans l'éditeur Sonar (thème Sonar réservé à son adresse), le téléphone.
+- **Vérifié** : eslint, tsc, 90 tests (dont la disposition des Tropiques, réglages du plugin) ; lecteur en local, vue 3D à 1440 px (arrivée, vue de départ, vue de dessus à travers la bande), phrase ajoutée en direct. **Non vérifié** : la tuile dans l'éditeur Sonar (thème Sonar réservé à son adresse), le téléphone.
 
 ## 0.44.14 — 2026-12-02
 
