@@ -64,9 +64,8 @@ Dernière mise à jour : 2 décembre 2026, version 0.44.14.
   (texte et tracé), `/api/ar/events` (nom + id). Vérifié dans Chrome en local. **Pas encore essayé sur téléphone** ;
   Punchlines doit être mis en ligne d'abord.
 - 0.39.1 : **protection de Sonar suspendue** : le service « auth » d'okto.it répond 503 (« Service momentanément
-  indisponible ») depuis le 1er décembre, 17 h 42 ; Rudy ne pouvait plus entrer. `private: false` en attendant ;
-  **à remettre à `true`** dès que `/api/health` (champ `auth.lastError`) ou un essai montre que le service répond.
-  Panne signalée à Oktopod par Rudy.
+  indisponible ») depuis le 1er décembre, 17 h 42 ; Rudy ne pouvait plus entrer. Panne signalée à Oktopod par Rudy.
+  **Remplacé par le mot de passe de la 0.44.14** (connexion par code okto.it abandonnée).
 - 0.39.0 : **éditeur Sonar réservé à Rudy** (décision du 1er décembre) : connexion par code d'okto.it (service « auth »
   de l'appli, adresse autorisée : celle de Rudy, session de 30 jours ; la liste se change sur okto.it, pas dans le
   code). Lecteur `/lecteur/` et liens `/test/` publics ; AiR (étudiants, collègues) et Open AR restent ouverts. Sonar

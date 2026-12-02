@@ -14,9 +14,6 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 ## 0.44.13 — 2026-12-02
 
 - **Aperçu du projet quand on partage un lien du lecteur** (WhatsApp, iMessage, réseaux) : `/lecteur/?p=<id>` montre le titre, les auteurs, l'année et la miniature du projet, et plus l'icône du lecteur. Le serveur demande le projet au catalogue du template (réponse gardée 10 minutes ; catalogue injoignable : aperçu du lecteur). Vaut pour tout template qui a un catalogue (Sonar, AiR). Le lecteur sans `?p=` a aussi son aperçu (nom, accroche, icône).
-
-## 0.44.13 — 2026-12-02
-
 - **Plein écran : la caméra tourne vers la gauche pour toutes les scènes** (tours comprises), comme pour le tapis (demande de Rudy).
 - **Vérifié** : eslint, tsc, 88 tests.
 
