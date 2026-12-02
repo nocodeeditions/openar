@@ -155,6 +155,8 @@ function toast(msg: string): void {
 // régler et le résultat de la dernière photo : pour comprendre, sur un téléphone, pourquoi une photo est floue.
 const DEBUG = new URLSearchParams(location.search).has("debug");
 /** Nom du lecteur (titre de la page avant qu'un projet ne le remplace) : le bouton de retour au catalogue le porte. */
+/** Titre de la page tel quel (en capitales s'il y est) : la phrase vers le catalogue l'écrit comme le logo. */
+const READER_TITLE = document.title.trim();
 const READER_NAME = ((t: string) => (/^[A-ZÀ-Ý]{2,}$/.test(t) ? t[0] + t.slice(1).toLowerCase() : t))(document.title.trim());
 /** Téléphone ou tablette : sur ordinateur, la vue 3D n'a ni photo ni vidéo (rien que l'écran, sans caméra derrière). */
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && navigator.userAgent.includes("Mac"));
@@ -2183,6 +2185,8 @@ function run(go: Promise<void>): void {
 function closed(text: string): void {
   ui.mode.textContent = fr(text);
   ui.start.hidden = true;
+  // Ouvert depuis le catalogue : le chemin du retour reste proposé.
+  if (READER_BACK) ui.readerBack.hidden = false;
 }
 
 /**
@@ -2251,8 +2255,10 @@ function projectDir(src: string): string | null {
 async function mainProject(): Promise<void> {
   if (READER_BACK) {
     // Projet ouvert depuis le lecteur : les autres projets du catalogue restent à un geste (page et barre du haut).
+    // Le lien vers le catalogue n'apparaît qu'une fois le projet lu (il est remplacé pour un projet venu d'un site) : pas
+    // d'ancien bouton ni d'ancien texte le temps du chargement (demande de Rudy).
     ui.readerBack.href = READER_BACK;
-    ui.readerBack.hidden = false;
+    ui.title.textContent = "";
     // Nom du lecteur plutôt que « Accueil » : le visiteur sait qu'il quitte l'expérience pour le catalogue du lecteur.
     ui.home.textContent = `‹ ${READER_NAME || "Accueil"}`;
     ui.home.hidden = false;
@@ -2304,7 +2310,7 @@ async function mainProject(): Promise<void> {
       const a = document.createElement("a");
       a.href = READER_BACK;
       a.textContent = "toutes les expériences";
-      ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_NAME || "ce lecteur"},`, document.createElement("br"), "découvre ", a, ".");
+      ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_TITLE || "ce lecteur"},`, document.createElement("br"), "découvre ", a, ".");
       ui.madeWith.hidden = false;
       // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
       ui.allow.textContent = fr("Autorise l'accès à la caméra\net aux mouvements du téléphone\nsi on te le demande.");
@@ -2344,9 +2350,12 @@ async function mainProject(): Promise<void> {
     // seul reste le bouton de l'ancienne page AR, et la phrase vers le catalogue (demande de Rudy).
     ui.mode.textContent = "";
     ui.mode.hidden = true;
-    ui.allow.hidden = true;
     ui.start.textContent = "Prévisualisation 3D (desktop)";
   }
+  // Textes définitifs en place : bouton, phrase sur la caméra, lien vers le catalogue apparaissent ensemble.
+  ui.allow.hidden = tu && !mobile;
+  if (READER_BACK && !p.viewer?.back) ui.readerBack.hidden = false;
+  ui.start.hidden = false;
   ui.start.disabled = false;
   if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
   if (SHOW_QUICKLOOK && canQuickLook && !imageFirst && !xrOk && quicklook) {
@@ -2623,6 +2632,7 @@ function openWorld(e: Entry): void {
 
 async function mainScan(): Promise<void> {
   ui.start.hidden = true;
+  ui.allow.hidden = false;
   const year = READER_HOME ? readerYear() : null;
   // Accueil du lecteur : le titre (nom du lecteur) double le logo du thème quand il y en a un ; il reste pour les
   // lecteurs d'écran.

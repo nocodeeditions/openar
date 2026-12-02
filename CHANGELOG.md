@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.8 — 2026-12-02
+
+- **Plus d'anciens boutons ni d'anciens textes pendant le chargement d'un projet** (vu par Rudy en venant de Punchlines) : l'écran d'ouverture ne montre que « Chargement… » ; le titre, le bouton de départ, la phrase sur la caméra et le lien vers le catalogue apparaissent une fois le projet lu, avec leurs textes définitifs. Le lien vers le catalogue reste proposé si le projet ne s'ouvre pas.
+- **« Sculptures réalisées avec SONAR, »** : le nom du lecteur en capitales dans cette phrase, comme le logo.
+- **Vérifié** : eslint, tsc, 89 tests ; lecteur simulé en local avec un catalogue lent : seul « Chargement… » pendant 3 s, puis l'écran définitif.
+
 ## 0.44.7 — 2026-12-02
 
 - **Textes de l'ancienne page AR de Punchlines** dans le lecteur, pour un projet venu d'un site (bouton de retour), validés par Rudy en local : bouton « Activer l'expérience AR » ; pendant la réalité augmentée « Pointe vers le sol, clique pour activer » ; « Réinitialiser » au lieu de « Recommencer » ; aide de la vue 3D « Cliquer-glisser : orbiter — Molette : zoom » ; photo : « Géolocaliser ma photo » puis « Publier », « Photo partagée sur la carte ! », « Pas de réseau : photo gardée sur le téléphone, elle sera envoyée automatiquement. ». Les autres projets gardent leurs textes.
