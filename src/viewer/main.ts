@@ -517,8 +517,10 @@ function start3d(): void {
   showBar();
   if (ready3d) return;
   ready3d = true;
-  renderer.setClearColor(0x2b2d31, 1);
-  world.add(new THREE.GridHelper(4, 40, 0x777780, 0x444448));
+  // Projet venu d'un site : fond blanc et grille de carreaux de 50 cm en noir, comme la prévisualisation de l'ancienne
+  // page AR de ce site ; sinon fond gris foncé, carreaux de 10 cm.
+  renderer.setClearColor(tu ? 0xffffff : 0x2b2d31, 1);
+  world.add(tu ? new THREE.GridHelper(8, 16, 0x000000, 0x000000) : new THREE.GridHelper(4, 40, 0x777780, 0x444448));
   placeOrbitCamera();
   const pointers = new Map<number, { x: number; y: number }>();
   let moved = 0;
@@ -569,7 +571,10 @@ function start3d(): void {
     window.setTimeout(() => hint(""), 5000);
     return;
   }
-  // Ordinateur : l'aide reste en bandeau en haut jusqu'à ce qu'on la ferme ; plein écran en bas à droite.
+  // Ordinateur : l'aide reste en bandeau en haut jusqu'à ce qu'on la ferme ; plein écran en bas à droite ; menu des
+  // scènes en bas.
+  document.documentElement.classList.add("view3d");
+  document.documentElement.classList.toggle("view-light", tu);
   ui.help3dText.textContent = say("Faites glisser pour tourner, molette pour approcher, cliquez sur les objets", "Cliquer-glisser : orbiter — Molette : zoom");
   ui.help3d.hidden = false;
   ui.fullscreen.hidden = !document.fullscreenEnabled;
@@ -2346,7 +2351,7 @@ async function mainProject(): Promise<void> {
   // Projet venu d'un site (bouton de retour) : l'écran d'ouverture tutoie, comme ce site (demande de Rudy).
   tu = p.viewer?.back !== undefined;
   if (tu) {
-    ui.start.textContent = "Activer l'expérience AR";
+    ui.start.textContent = "Active l'expérience AR";
     ui.restart.setAttribute("aria-label", "Réinitialiser");
     ui.restart.title = "Réinitialiser";
     const label = ui.restart.querySelector(".bar__label");
@@ -2402,6 +2407,8 @@ async function mainProject(): Promise<void> {
     ui.mode.textContent = "";
     ui.mode.hidden = true;
     ui.start.textContent = "Prévisualisation 3D (desktop)";
+    // Comme le bouton de l'ancienne page : petites capitales espacées, couleurs inversées au survol (thème).
+    ui.start.classList.add("is-cta");
   }
   // Textes définitifs en place : bouton, phrase sur la caméra, lien vers le catalogue apparaissent ensemble.
   ui.allow.hidden = tu && !mobile;

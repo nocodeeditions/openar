@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.10 — 2026-12-02
+
+Projet venu d'un site (Punchlines), comme l'ancienne page AR (demandes de Rudy) :
+
+- **Vue 3D sur ordinateur sur fond blanc**, grille au sol en noir à carreaux de 50 cm (8 m, comme l'ancienne prévisualisation) ; bandeau d'aide translucide (flou derrière) ; dans le menu, la scène choisie en noir.
+- **Bouton « Prévisualisation 3D (desktop) »** à 11 px, capitales espacées, couleurs inversées au survol.
+- **Bouton de départ sur téléphone : « Active l'expérience AR »**.
+- **Menu des scènes en haut pendant l'expérience** (téléphone), en bas seulement dans la vue 3D sur ordinateur.
+- **Vérifié** : eslint, tsc, 89 tests ; vue 3D et écran d'ouverture en local avec le thème Sonar. **Non vérifié** : téléphone.
+
 ## 0.44.9 — 2026-12-02
 
 Vue 3D sur ordinateur, comme la prévisualisation de l'ancienne page AR de Punchlines (demandes de Rudy) :
