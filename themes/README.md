@@ -55,8 +55,8 @@ styles et polices, et n'écrit que ses différences (voir `themes/air/`).
   Réglages › Templates (AiR sur air.interface-media.com, Open AR sur openar.nocode-editions.com) ; `false` : l'adresse ouvre sur ce thème, les autres restent
   au choix (Sonar sur sonar.nocode-editions.com).
 - `private` : `false` (par défaut) ; `true` : template réservé (Sonar). Il ne s'ouvre qu'à son adresse (`host` requis),
-  où le serveur demande la connexion par code d'okto.it (adresses autorisées réglées dans le service « auth » de
-  l'appli sur okto.it, pas dans le code) avant de servir l'éditeur. Ailleurs, il n'est ni proposé ni accepté par
+  où le serveur demande son mot de passe avant de servir l'éditeur (empreinte dans `password.json` du dossier du
+  thème, écrite par `node scripts/mot-de-passe.mjs <id>` ; sans elle, l'éditeur reste fermé). Ailleurs, il n'est ni proposé ni accepté par
   `?template=`. Le lecteur (`/lecteur/`) et les liens de test (`/test/`) de son adresse restent publics.
 - `files` : le thème a ses icônes dans `public/` (`icon.svg`, `favicon.svg`) ; `false` : celles de l'appli.
 - `fonts` : téléchargées et vérifiées (SHA-256) à la construction, avec leur licence ; sans réseau, polices de repli.

@@ -4,7 +4,7 @@
   "order": 10,
   "host": "^sonar\\.",
   "hostOnly": false,
-  "private": false,
+  "private": true,
   "name": "SONAR",
   "tagline": "Créez des expériences de réalité augmentée,\npubliez-les sur votre propre hébergement.",
   "themeColor": "#000000",

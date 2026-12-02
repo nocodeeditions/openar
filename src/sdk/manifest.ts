@@ -49,8 +49,8 @@ export interface ThemeManifest {
    */
   hostOnly: boolean;
   /**
-   * Template réservé : il ne s'ouvre qu'à son adresse, où le serveur demande la connexion par code de la plateforme
-   * d'hébergement avant de servir l'éditeur (server/main.ts) ; ailleurs, il n'est ni proposé ni accepté par « ?template= ». Toujours faux sans
+   * Template réservé : il ne s'ouvre qu'à son adresse, où le serveur demande son mot de passe (empreinte dans
+   * themes/<id>/password.json, scripts/mot-de-passe.mjs) avant de servir l'éditeur (server/main.ts) ; ailleurs, il n'est ni proposé ni accepté par « ?template= ». Toujours faux sans
    * « host ». Le lecteur et les liens de test de son adresse restent publics.
    */
   private: boolean;

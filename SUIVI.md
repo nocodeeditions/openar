@@ -24,6 +24,10 @@ Dernière mise à jour : 2 décembre 2026, version 0.44.12.
 
 ## Fait récemment
 
+- 0.40.0 : **éditeur Sonar réservé par mot de passe** (décision du 2 décembre ; Oktopod : pas d'authentification
+  okto.it pour une appli pour l'instant). Rudy règle le mot de passe avec `node scripts/mot-de-passe.mjs sonar` (seule
+  l'empreinte va dans le dépôt). Session de 30 jours, `/deconnexion`. Lecteur et tests publics, AiR et Open AR ouverts.
+  Le service « auth » reste activé sur l'appli okto « ar » sans servir : à faire désactiver par Oktopod si besoin.
 - 0.44.4 : bouton « Version simple (Quick Look) » masqué partout (décision de Rudy) ; `scene.usdz` toujours
   publié, `SHOW_QUICKLOOK` dans `src/viewer/main.ts` pour le rallumer.
 - 0.44.1 : « ‹ Sonar » au lieu de « ‹ Accueil » ; un seul retour dans un projet qui a le sien ; pas de photo/vidéo

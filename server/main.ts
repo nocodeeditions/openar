@@ -5,20 +5,19 @@
 //   serveur FTP, réglés dans la PWA sur le poste de chacun, jamais sur le serveur) ; le serveur dépose les fichiers et
 //   oublie tout ;
 // - sert le lecteur unique du template de l'adresse (/lecteur/), qui ouvre un projet où qu'il soit hébergé ;
-// - réserve l'éditeur d'un template « private » à la connexion par code de la plateforme d'hébergement ; son lecteur et ses liens
+// - réserve l'éditeur d'un template « private » à son mot de passe ; son lecteur et ses liens
 //   de test restent publics (voir « accès réservé ») ;
 // - seule exception : « Tester sur mon téléphone » (POST /api/tests) garde la scène 10 minutes sur le disque,
 //   servie sous /test/<code>/, puis l'efface. Pas de clé : le serveur se protège par la taille (MAX_UPLOAD) et
 //   le nombre de tests actifs (MAX_TESTS).
 // Sans dépendance de serveur (node:http) ; fflate pour lire l'archive envoyée.
 
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createReadStream, readFileSync } from "node:fs";
+import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createReadStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import { auth, OktoError } from "../src/lib/okto.js";
 import { connect, isFtp, parseTarget, safeRel, type Target, type TargetClient, TargetError } from "./targets.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -482,7 +481,7 @@ interface ServerTheme {
   id: string;
   default: boolean;
   host: RegExp | null;
-  /** Template réservé : son éditeur demande la connexion par code (voir « accès réservé »). */
+  /** Template réservé : son éditeur demande un mot de passe (voir « accès réservé »). */
   private: boolean;
   name: string;
   tagline: string;
@@ -536,30 +535,71 @@ function themedEditorPage(html: string, t: ServerTheme): string {
 }
 
 // ---------- accès réservé ----------
-// À l'adresse d'un template « private », l'éditeur ne s'ouvre qu'après la connexion par code de la plateforme
-// d'hébergement (service « auth » de l'appli, SDK généré src/lib/ : les adresses autorisées et la durée de session se
-// règlent sur la plateforme, pas ici). Sont fermés les
-// points d'entrée de l'éditeur : sa page, son manifeste et son service worker. Le reste (scripts, styles, icônes) est le
-// code ouvert de l'appli, sans donnée : le lecteur public de cette adresse en a besoin (icônes, polices du template).
-// Un appareil qui avait gardé l'éditeur hors ligne reçoit à la place un service worker qui vide le cache de l'appli et
-// se désinstalle (les projets, dans IndexedDB, ne sont pas touchés). Sans secret de session (variable posée par la
-// plateforme), l'éditeur reste fermé.
+// À l'adresse d'un template « private », l'éditeur ne s'ouvre qu'avec le mot de passe de ce template. Son empreinte
+// (scrypt, jamais le mot de passe) est dans themes/<id>/password.json, écrite sur le poste de Rudy par
+// scripts/mot-de-passe.mjs ; elle n'est pas copiée dans dist/ (donc jamais servie). Sans ce fichier, l'éditeur reste
+// fermé. La session (cookie de 30 jours) est signée par une clé tirée au hasard et gardée dans AR_DATA ; changer le mot
+// de passe change la signature attendue, ce qui ferme toutes les sessions.
+// Sont fermés les points d'entrée de l'éditeur : sa page, son manifeste et son service worker. Le reste (scripts,
+// styles, icônes) est le code ouvert de l'appli, sans donnée : le lecteur public de cette adresse en a besoin (icônes,
+// polices du template). Un appareil qui avait gardé l'éditeur hors ligne reçoit à la place un service worker qui vide le
+// cache de l'appli et se désinstalle (les projets, dans IndexedDB, ne sont pas touchés).
 
 const LOGIN = "/connexion";
+const LOGOUT = "/deconnexion";
+const SESSION_COOKIE = "ar_editeur";
+const SESSION_DAYS = 30;
 const EDITOR_ENTRIES = new Set(["/", "/index.html", "/manifest.webmanifest", "/sw.js"]);
 const LOGIN_TRIES = 10;
 const LOGIN_WINDOW = 15 * 60 * 1000;
 const loginTries = new Map<string, { n: number; until: number }>();
-/** Dernière erreur du service de connexion (diagnostic de /api/health, sans secret). */
-let lastAuthError: string | null = null;
+const THEMES_DIR = path.resolve(process.env.AR_THEMES ?? "themes");
 
-/** État du service de connexion pour /api/health : variables présentes (oui ou non, jamais leur valeur). */
-const authHealth = (): Record<string, unknown> => ({
-  url: !!process.env.OKTO_URL,
-  key: !!process.env.OKTO_KEY,
-  secret: !!process.env.OKTO_SESSION_SECRET,
-  lastError: lastAuthError,
-});
+interface PasswordHash {
+  N: number;
+  r: number;
+  p: number;
+  salt: Buffer;
+  hash: Buffer;
+}
+
+/** Empreinte du mot de passe d'un template (themes/<id>/password.json) ; null : absente ou illisible. */
+function readPassword(id: string): PasswordHash | null {
+  try {
+    const raw: unknown = JSON.parse(readFileSync(path.join(THEMES_DIR, id, "password.json"), "utf8"));
+    const [algo, N, r, p, salt, hash] = ["algo", "N", "r", "p", "salt", "hash"].map((k) => get(raw, k));
+    if (algo !== "scrypt" || typeof N !== "number" || typeof r !== "number" || typeof p !== "number" || typeof salt !== "string" || typeof hash !== "string") throw new Error("format inconnu");
+    const out = { N, r, p, salt: Buffer.from(salt, "base64"), hash: Buffer.from(hash, "base64") };
+    if (out.salt.length < 16 || out.hash.length < 32 || N < 2 ** 15) throw new Error("empreinte trop faible");
+    return out;
+  } catch (e) {
+    console.warn(`template ${id} réservé sans mot de passe lisible (${e instanceof Error ? e.message : String(e)}) : éditeur fermé`);
+    return null;
+  }
+}
+
+const PASSWORDS = new Map(THEMES.filter((t) => t.private).map((t) => [t.id, readPassword(t.id)] as const));
+
+/** Clé de signature des sessions : gardée dans AR_DATA (volume persistant), créée au premier démarrage. */
+function sessionKey(): Buffer {
+  const file = path.join(DATA, "session-key");
+  try {
+    const k = readFileSync(file);
+    if (k.length >= 32) return k;
+  } catch {
+    // pas encore de clé
+  }
+  const k = randomBytes(32);
+  try {
+    mkdirSync(DATA, { recursive: true });
+    writeFileSync(file, k, { mode: 0o600 });
+  } catch (e) {
+    console.warn(`clé de session non enregistrée (${e instanceof Error ? e.message : String(e)}) : les sessions finiront au redémarrage`);
+  }
+  return k;
+}
+
+const SESSION_KEY = sessionKey();
 
 const isPrivateHost = (req: http.IncomingMessage): boolean => hostTheme(req)?.private === true;
 
@@ -571,13 +611,24 @@ function cookie(req: http.IncomingMessage, name: string): string | null {
   return null;
 }
 
+const sessionMac = (id: string, exp: number, pw: PasswordHash): string => createHmac("sha256", SESSION_KEY).update(`${id}.${exp}.`).update(pw.hash).digest("base64url");
+
 function signedIn(req: http.IncomingMessage): boolean {
-  try {
-    return auth.session(cookie(req, auth.cookieName)) !== null;
-  } catch {
-    return false;
-  }
+  const t = hostTheme(req);
+  const pw = t ? PASSWORDS.get(t.id) : null;
+  const value = cookie(req, SESSION_COOKIE);
+  if (!t || !pw || !value) return false;
+  const [id, expRaw, mac] = value.split(".");
+  const exp = Number(expRaw);
+  if (id !== t.id || !Number.isInteger(exp) || exp * 1000 < Date.now() || !mac) return false;
+  const [a, b] = [Buffer.from(mac), Buffer.from(sessionMac(id, exp, pw))];
+  return a.length === b.length && timingSafeEqual(a, b);
 }
+
+const scryptAsync = (password: string, pw: PasswordHash): Promise<Buffer> =>
+  new Promise((resolve, reject) => {
+    scrypt(password, pw.salt, pw.hash.length, { N: pw.N, r: pw.r, p: pw.p, maxmem: 256 * 1024 * 1024 }, (err, key) => (err ? reject(err) : resolve(key)));
+  });
 
 const KILL_SW =
   `self.addEventListener("install", () => self.skipWaiting());\n` +
@@ -625,75 +676,63 @@ async function readForm(req: http.IncomingMessage): Promise<URLSearchParams> {
   return new URLSearchParams(body);
 }
 
-/** Page de connexion : adresse e-mail, puis code reçu. */
-function loginPage(res: http.ServerResponse, t: ServerTheme | null, step: "email" | "code", email: string, note = "", status = 200): void {
+/** Page de connexion : le mot de passe du template. */
+function loginPage(res: http.ServerResponse, t: ServerTheme | null, note = "", status = 200): void {
   const name = t?.name ?? "Éditeur";
   const color = t?.themeColor ?? "#17181b";
   const fonts = t?.files ? `<link rel="stylesheet" href="/${t.id}/fonts.css">` : "";
   const icon = t?.files ? `<link rel="icon" href="/${t.id}/favicon.svg" type="image/svg+xml">` : "";
-  const form =
-    step === "email"
-      ? `<p>Éditeur réservé. Entrez votre adresse e-mail : si elle est autorisée, vous recevrez un code de connexion.</p>` +
-        `<form method="post" action="${LOGIN}"><input type="hidden" name="step" value="email">` +
-        `<input type="email" name="email" required autocomplete="email" autofocus placeholder="Adresse e-mail" value="${escAttr(email)}">` +
-        `<button type="submit">Recevoir un code</button></form>`
-      : `<p>Si l'adresse ${escHtml(email)} est autorisée, un code vient d'y être envoyé.</p>` +
-        `<form method="post" action="${LOGIN}"><input type="hidden" name="step" value="code"><input type="hidden" name="email" value="${escAttr(email)}">` +
-        `<input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" autofocus placeholder="Code reçu">` +
-        `<button type="submit">Se connecter</button></form><p><a href="${LOGIN}">Changer d'adresse</a></p>`;
   send(
     res,
     status,
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
       `<title>${escHtml(name)} · connexion</title>${icon}${fonts}<meta name="theme-color" content="${escAttr(color)}">` +
       `<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${escAttr(color)};color:#f4f4f6;font-family:Jost,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px;box-sizing:border-box}` +
-      `main{width:100%;max-width:360px}h1{font-weight:500;letter-spacing:.08em;margin:0 0 16px}p{color:#aaa;line-height:1.5}a{color:#f4f4f6}` +
+      `main{width:100%;max-width:360px}h1{font-weight:500;letter-spacing:.08em;margin:0 0 16px}p{color:#aaa;line-height:1.5}` +
       `form{display:grid;gap:10px;margin:20px 0}input,button{font:inherit;padding:12px 14px;border:1px solid #555;background:transparent;color:inherit}` +
-      `button{background:#f4f4f6;color:#000;border-color:#f4f4f6;cursor:pointer}.note{color:#ffb547}</style>` +
-      `</head><body><main><h1>${escHtml(name)}</h1>${note ? `<p class="note">${escHtml(note)}</p>` : ""}${form}</main></body></html>`,
+      `button{background:#f4f4f6;color:#000;border-color:#f4f4f6;cursor:pointer}.note{color:#ffb547}.hidden{display:none}</style>` +
+      `</head><body><main><h1>${escHtml(name)}</h1>${note ? `<p class="note">${escHtml(note)}</p>` : ""}` +
+      `<p>Éditeur réservé.</p><form method="post" action="${LOGIN}">` +
+      `<input class="hidden" type="text" name="username" autocomplete="username" value="${escAttr(t?.id ?? "")}" tabindex="-1" aria-hidden="true">` +
+      `<input type="password" name="password" required autocomplete="current-password" autofocus placeholder="Mot de passe" aria-label="Mot de passe">` +
+      `<button type="submit">Entrer</button></form></main></body></html>`,
     "text/html; charset=utf-8",
   );
 }
 
 async function serveLogin(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
   const theme = hostTheme(req);
+  const pw = theme ? PASSWORDS.get(theme.id) : null;
   if (req.method !== "POST") {
     if (signedIn(req)) {
       res.writeHead(303, { location: "/" });
       res.end();
       return;
     }
-    return loginPage(res, theme, "email", "");
+    return pw ? loginPage(res, theme) : loginPage(res, theme, "Aucun mot de passe n'est réglé pour cet éditeur.", 503);
   }
-  if (!loginAllowed(req)) return loginPage(res, theme, "email", "", "Trop d'essais. Réessayez dans un quart d'heure.", 429);
-  let form: URLSearchParams;
+  if (!theme || !pw) return loginPage(res, theme, "Aucun mot de passe n'est réglé pour cet éditeur.", 503);
+  if (!loginAllowed(req)) return loginPage(res, theme, "Trop d'essais. Réessayez dans un quart d'heure.", 429);
+  let password: string;
   try {
-    form = await readForm(req);
+    password = (await readForm(req)).get("password") ?? "";
   } catch {
-    return loginPage(res, theme, "email", "", "Formulaire illisible.", 400);
+    return loginPage(res, theme, "Formulaire illisible.", 400);
   }
-  const email = (form.get("email") ?? "").trim().toLowerCase().slice(0, 254);
-  if (!/^[^\s@]+@[^\s@]+$/.test(email)) return loginPage(res, theme, "email", email, "Adresse e-mail illisible.", 400);
-  try {
-    if (form.get("step") !== "code") {
-      await auth.start(email);
-      return loginPage(res, theme, "code", email);
-    }
-    const code = (form.get("code") ?? "").replace(/\s/g, "").slice(0, 32);
-    const s = code ? await auth.verify(email, code) : null;
-    if (!s) return loginPage(res, theme, "code", email, "Code faux ou expiré.", 401);
-    const expires = new Date(s.expiresAt);
-    res.writeHead(303, {
-      location: "/",
-      "cache-control": "no-store",
-      "set-cookie": `${auth.cookieName}=${s.token}; Path=/; HttpOnly; Secure; SameSite=Lax; Expires=${expires.toUTCString()}`,
-    });
-    res.end();
-  } catch (e) {
-    lastAuthError = `${new Date().toISOString()} ${e instanceof OktoError ? `${e.status} ` : ""}${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300);
-    console.error("connexion", lastAuthError);
-    return loginPage(res, theme, "email", email, "Connexion indisponible pour le moment. Réessayez plus tard.", 503);
-  }
+  const key = password ? await scryptAsync(password.normalize("NFC"), pw) : null;
+  if (!key || !timingSafeEqual(key, pw.hash)) return loginPage(res, theme, "Mot de passe incorrect.", 401);
+  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 3600;
+  res.writeHead(303, {
+    location: "/",
+    "cache-control": "no-store",
+    "set-cookie": `${SESSION_COOKIE}=${theme.id}.${exp}.${sessionMac(theme.id, exp, pw)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 24 * 3600}`,
+  });
+  res.end();
+}
+
+function serveLogout(res: http.ServerResponse): void {
+  res.writeHead(303, { location: LOGIN, "cache-control": "no-store", "set-cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
+  res.end();
 }
 
 // ---------- éditeur ----------
@@ -721,7 +760,7 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   const read = req.method === "GET" || req.method === "HEAD";
   const handle = async () => {
-    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY, auth: authHealth() });
+    if (p === "/api/health") return json(res, 200, { ok: true, relay: !!KEY, tests: !!KEY });
     if (p === "/api/target" && req.method === "POST") return relay(req, res, url);
     if (p === "/api/tests" && req.method === "POST") return createTest(req, res);
     if (p.startsWith("/api/")) return json(res, 404, { error: "Service retiré : la diffusion passe maintenant par la cible réglée dans l'éditeur (S3 ou FTP)." });
@@ -731,6 +770,7 @@ const server = http.createServer((req, res) => {
     if (r && read) return serveReader(req, res, url, r[1] ?? "");
     if (isPrivateHost(req)) {
       if (p === LOGIN && (read || req.method === "POST")) return serveLogin(req, res);
+      if (p === LOGOUT && read) return serveLogout(res);
       if (read && EDITOR_ENTRIES.has(p) && !signedIn(req)) return lockedEntry(res, p);
     }
     if (read) return serveEditor(req, res, p);

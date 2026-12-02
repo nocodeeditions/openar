@@ -151,6 +151,14 @@ Retouches de l'écran d'ouverture et de la barre (demandes de Rudy, captures sur
 - Côté Punchlines (dépôt punchlines) : `/api/ar/punchlines` et `/api/ar/events`, lisibles depuis un autre site (CORS). À mettre en ligne avant d'essayer.
 - **Vérifié** : eslint, tsc, 78 tests (dont la lecture des tracés) ; éditeur en local dans Chrome, Punchlines simulé avec ses 290 vraies phrases et les tracés calculés par son propre code : arabe avec rectangles, aperçu animé, 1440 et 390 px. **Non vérifié** : téléphone (fluidité avec 290 bandes redessinées à chaque image).
 
+## 0.40.0 — 2026-12-02
+
+- **Éditeur Sonar réservé par mot de passe** : la connexion par code d'okto.it n'est pas utilisable pour le moment (Oktopod : le service d'authentification n'accepte pas encore d'adresse de retour pour une appli). sonar.nocode-editions.com demande maintenant un mot de passe, puis s'en souvient 30 jours (`/deconnexion` pour sortir).
+- Le mot de passe se règle sur le poste avec `node scripts/mot-de-passe.mjs sonar` : seule son empreinte (scrypt, sel aléatoire) est écrite, dans `themes/sonar/password.json`, jamais copiée dans `dist/`. Sans ce fichier, l'éditeur reste fermé. Changer le mot de passe ferme toutes les sessions.
+- Sessions signées par une clé tirée au hasard et gardée dans `AR_DATA` ; 10 essais par quart d'heure et par adresse IP.
+- Toujours publics : `/lecteur/`, `/test/`, icônes et polices. AiR et Open AR inchangés. Sonar reste fermé ailleurs qu'à son adresse.
+- Retirés : la connexion par code, le diagnostic de `/api/health`, la compilation du SDK okto.it dans le serveur (de nouveau dans `dist-server/main.js`). Le service « auth » reste activé sur okto.it sans servir.
+
 ## 0.39.1 — 2026-12-01
 
 - **Éditeur Sonar rouvert en attendant** : le service de connexion par code d'okto.it répond « 503 : Service momentanément indisponible » à chaque demande de code (variables présentes, porte-monnaie approvisionné), ce qui fermait l'éditeur à Rudy aussi. `private` repassé à `false` dans `themes/sonar/theme.json` ; à remettre à `true` quand le service répond. Signalé à Oktopod.

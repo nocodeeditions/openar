@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit && tsc -p server --noEmit",
     "test": "vitest run",
     "check": "eslint . && npm run typecheck && vitest run",
-    "start": "node dist-server/server/main.js"
+    "start": "node dist-server/main.js"
   },
   "dependencies": {
     "fflate": "0.8.3",

@@ -97,9 +97,13 @@ site web (`garage bucket website --allow <bucket>`, document d'index `index.html
 passe par le serveur de l'appli.
 
 Variables du serveur : `AR_TEST_KEY` (clé des tests et du relais ; sans elle, rien n'est relayé ni testé),
-`AR_DATA` (dossier des tests, défaut `/app/prisma`), `PORT` (défaut 3000). `OKTO_URL`, `OKTO_KEY` et
-`OKTO_SESSION_SECRET` sont posées par okto.it (service « auth », connexion par code) : sans elles, l'éditeur d'un
-template `private` (Sonar) reste fermé. Essai en local :
+`AR_DATA` (dossier des tests et de la clé des sessions, défaut `/app/prisma`), `PORT` (défaut 3000).
+
+**Mot de passe de l'éditeur d'un template réservé** (`private` dans `theme.json`, Sonar) : dans un Terminal, à la
+racine du projet, `node scripts/mot-de-passe.mjs sonar`, taper deux fois le mot de passe (rien ne s'affiche), puis
+mettre en ligne (commit et push de `themes/sonar/password.json`). Seule l'empreinte (scrypt) est enregistrée ; sans ce
+fichier, l'éditeur reste fermé. Changer le mot de passe ferme toutes les sessions ; `/deconnexion` ferme celle du
+navigateur. Essai en local :
 
 ```sh
 npm run build && AR_TEST_KEY=essai AR_DATA=./data npm start

@@ -10,8 +10,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "rootDir": "..",
+    "rootDir": ".",
     "outDir": "../dist-server"
   },
-  "include": ["*.ts", "../src/lib/okto.ts"]
+  "include": ["*.ts"]
 }

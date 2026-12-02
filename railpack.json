@@ -2,5 +2,5 @@
   "$schema": "https://schema.railpack.com",
   "provider": "node",
   "packages": { "node": "22" },
-  "deploy": { "startCommand": "node dist-server/server/main.js" }
+  "deploy": { "startCommand": "node dist-server/main.js" }
 }
