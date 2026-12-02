@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.41.2.
+Dernière mise à jour : 2 décembre 2026, version 0.42.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,9 @@ Dernière mise à jour : 2 décembre 2026, version 0.41.2.
 
 ## Fait récemment
 
+- 0.42.0 : **mur de phrases animé par la carte graphique** (shader) : chaque phrase envoyée une fois, deux
+  décalages par image. Vidéo iPhone avec les tours mesurée à 7 images/s avant ; à réessayer (`&debug` montre les
+  images/s pendant qu'on filme). Photos validées sur iPhone par Rudy (0.41.2).
 - 0.41.2 : viseur carré (premier appui : le carré ; second : la photo) dans tout projet aux photos carrées.
 - 0.41.1 : **photo noire puis scène abîmée sur iPhone** avec les tours (photo carrée) : manque de mémoire graphique.
   Rendu des objets de la photo limité à 3 millions de pixels ; rechargement de la scène si le contexte WebGL est

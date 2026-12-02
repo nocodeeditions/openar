@@ -42,7 +42,6 @@ async function fontFamily(p: Project, id: number, url: AssetUrl): Promise<string
 
 // ---------- dessin d'une bande ----------
 
-const css = (c: Rgb): string => `rgb(${c[0]},${c[1]},${c[2]})`;
 /** Largeur de la texture d'une bande, en pixels (une face de tour montre une répétition de la phrase). */
 const TEX_W = 400;
 
@@ -118,55 +117,117 @@ function textArt(text: string, family: string, knockout: boolean): Art {
   };
 }
 
-/** Deux répétitions de la phrase côte à côte, sur une toile de 2 × TEX_W (fond plein, ou transparent si bg null). */
-function strip(art: Art, texH: number, fill: string, bg: string | null): HTMLCanvasElement {
+/** Largeur de la bande des rectangles inversés (une ligne de pixels par bande, pour des bords nets). */
+const MASK_W = 1024;
+
+/** Une répétition de la phrase en blanc sur fond transparent, raccordée aux répétitions voisines (défilement sans couture). */
+function textStrip(art: Art, texH: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
-  c.width = TEX_W * 2;
+  c.width = TEX_W;
   c.height = texH;
   const ctx = c.getContext("2d");
   if (!ctx) return c;
-  if (bg) {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, c.width, c.height);
-  }
   const sc = TEX_W / art.pw;
-  ctx.scale(sc, sc);
-  ctx.fillStyle = fill;
-  art.paint(ctx);
-  ctx.translate(art.pw, 0);
-  art.paint(ctx);
+  ctx.fillStyle = "#fff";
+  for (const copy of [-1, 0, 1]) {
+    ctx.save();
+    ctx.scale(sc, sc);
+    ctx.translate(copy * art.pw, 0);
+    art.paint(ctx);
+    ctx.restore();
+  }
   return c;
 }
 
+/** Où sont les rectangles inversés le long d'une répétition (blanc : dedans), raccordés aux répétitions voisines. */
+function maskStrip(art: Art): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = MASK_W;
+  c.height = 1;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+  const sc = MASK_W / art.pw;
+  ctx.fillStyle = "#fff";
+  for (const r of art.rects) for (const copy of [-1, 0, 1]) ctx.fillRect((r.x + copy * art.pw) * sc, 0, r.w * sc, 1);
+  return c;
+}
+
+/** Couleur d'une bande pour le shader (espace de travail linéaire de three.js). */
+const linear = (c: Rgb): THREE.Color => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+
 /**
- * Texture animée d'une bande, comme sur la page AR d'origine : la phrase défile dans un sens, les rectangles inversés
- * dans l'autre, et la phrase apparaît en couleur de fond à l'intérieur des rectangles. Redessinée à chaque image.
+ * Le dessin de la bande, fait par la carte graphique : la texture de la phrase et celle des rectangles sont envoyées une
+ * seule fois ; à chaque image, seuls leurs deux décalages changent. Hors des rectangles : phrase `fg` sur fond `bg` ;
+ * dedans : fond `fg` et phrase `bg`.
+ */
+function bandShader(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(shader.uniforms, this.userData.band);
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec2 vBandUv;")
+    .replace("#include <uv_vertex>", "#include <uv_vertex>\nvBandUv = uv;");
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      "#include <common>\nvarying vec2 vBandUv;\nuniform sampler2D bandMask;\nuniform float bandShift;\nuniform vec2 bandRectV;\nuniform vec3 bandBg;\nuniform vec3 bandFg;",
+    )
+    .replace(
+      "#include <map_fragment>",
+      `#ifdef USE_MAP
+  float bandInk = texture2D(map, vMapUv).a;
+  float bandIn = texture2D(bandMask, vec2(fract(vBandUv.x - bandShift), 0.5)).r;
+  bandIn *= step(bandRectV.x, vBandUv.y) * step(vBandUv.y, bandRectV.y);
+  diffuseColor.rgb = mix(mix(bandBg, bandFg, bandInk), mix(bandFg, bandBg, bandInk), bandIn);
+#endif`,
+    );
+}
+
+/**
+ * Animation d'une bande, comme sur la page AR d'origine : la phrase défile dans un sens, les rectangles inversés dans
+ * l'autre, et la phrase apparaît en couleur de fond à l'intérieur des rectangles. Avant la 0.42, chaque bande était
+ * redessinée puis renvoyée à la carte graphique à chaque image : trop lourd pour un téléphone avec 290 bandes (vidéo à
+ * 7 images/s sur iPhone).
  */
 class BandTexture {
-  readonly tex: THREE.CanvasTexture;
-  private readonly canvas = document.createElement("canvas");
-  private readonly ctx: CanvasRenderingContext2D | null;
-  private readonly base: HTMLCanvasElement;
-  private readonly inverse: HTMLCanvasElement | null;
+  /** Matériau des faces de la bande (le même pour les quatre). */
+  readonly material: THREE.MeshBasicMaterial;
+  private readonly text: THREE.CanvasTexture;
+  private readonly mask: THREE.CanvasTexture | null;
+  private readonly shift = { value: 0 };
   private tX: number;
   private rX = 0;
 
   constructor(
     private readonly art: Art,
-    private readonly bg: string,
-    private readonly fg: string,
+    bg: Rgb,
+    fg: Rgb,
     start: number,
   ) {
     const texH = Math.max(2, Math.round((art.h / art.pw) * TEX_W));
-    this.canvas.width = TEX_W;
-    this.canvas.height = texH;
-    this.ctx = this.canvas.getContext("2d");
-    this.base = strip(art, texH, fg, bg);
-    this.inverse = art.rects.length ? strip(art, texH, bg, null) : null;
+    this.text = new THREE.CanvasTexture(textStrip(art, texH));
+    this.text.wrapS = THREE.RepeatWrapping;
+    this.text.anisotropy = 4;
+    this.mask = art.rects.length ? new THREE.CanvasTexture(maskStrip(art)) : null;
+    if (this.mask) {
+      this.mask.wrapS = THREE.RepeatWrapping;
+      this.mask.generateMipmaps = false;
+      this.mask.minFilter = THREE.LinearFilter;
+    }
+    // Rectangles : de rectTop à rectTop + rectH depuis le haut de la bande (v = 1 en haut de la texture).
+    const top = 1 - art.rectTop / art.h;
+    const bottom = 1 - (art.rectTop + art.rectH) / art.h;
+    this.material = new THREE.MeshBasicMaterial({ map: this.text, side: THREE.DoubleSide });
+    this.material.userData.band = {
+      bandMask: { value: this.mask },
+      bandShift: this.shift,
+      // Sans rectangle : une plage vide, rien n'est inversé.
+      bandRectV: { value: this.mask ? new THREE.Vector2(bottom, top) : new THREE.Vector2(2, 2) },
+      bandBg: { value: linear(bg) },
+      bandFg: { value: linear(fg) },
+    };
+    this.material.onBeforeCompile = bandShader;
+    this.material.customProgramCacheKey = () => "phrase-band";
     this.tX = start * art.pw;
-    this.tex = new THREE.CanvasTexture(this.canvas);
-    this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.draw();
+    this.place();
   }
 
   /** Avance de `units` (unités de la phrase) : la phrase dans le sens `dir`, les rectangles en sens inverse. */
@@ -174,38 +235,20 @@ class BandTexture {
     const pw = this.art.pw;
     this.tX = (((this.tX + units) % pw) + pw) % pw;
     this.rX = (((this.rX - units) % pw) + pw) % pw;
-    this.draw();
+    this.place();
   }
 
-  private draw(): void {
-    const { ctx, art } = this;
-    if (!ctx) return;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const sc = w / art.pw;
-    const off = ((((-this.tX) % art.pw) + art.pw) % art.pw) * sc;
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(this.base, off, 0, w, h, 0, 0, w, h);
-    if (this.inverse) {
-      const top = art.rectTop * sc;
-      const rh = art.rectH * sc;
-      for (const r of art.rects) {
-        const rw = r.w * sc;
-        for (const copy of [-1, 0, 1]) {
-          const x = (this.rX + copy * art.pw + r.x) * sc;
-          if (x + rw < 0 || x > w) continue;
-          ctx.save();
-          ctx.fillStyle = this.fg;
-          ctx.fillRect(x, top, rw, rh);
-          ctx.beginPath();
-          ctx.rect(x, top, rw, rh);
-          ctx.clip();
-          ctx.drawImage(this.inverse, off, 0, w, h, 0, 0, w, h);
-          ctx.restore();
-        }
-      }
-    }
-    this.tex.needsUpdate = true;
+  private place(): void {
+    const pw = this.art.pw;
+    // Le point x de la bande montre la phrase en x - tX et les rectangles en x - rX (en fraction d'une répétition).
+    this.text.offset.x = -this.tX / pw;
+    this.shift.value = this.rX / pw;
+  }
+
+  dispose(): void {
+    this.text.dispose();
+    this.mask?.dispose();
+    this.material.dispose();
   }
 }
 
@@ -343,6 +386,7 @@ export class PhraseWall implements Media {
         }
       });
     }
+    for (const b of this.bands) b.anim.dispose();
     this.bands = [];
   }
 
@@ -351,8 +395,7 @@ export class PhraseWall implements Media {
     this.clear();
     const w = this.w;
     // Couleurs alternées dans chaque tour : fond de la couleur de l'objet et texte noir, puis l'inverse.
-    const black = css([0, 0, 0]);
-    const color = css(this.color);
+    const black: Rgb = [0, 0, 0];
     const arts = this.phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
     const places = stackTowers(
       arts.map((art) => (w.width * art.h) / art.pw),
@@ -364,12 +407,12 @@ export class PhraseWall implements Media {
       const art = arts[i];
       if (!art) return;
       const inverse = place.level % 2 === 1;
-      const anim = new BandTexture(art, inverse ? black : color, inverse ? color : black, (i * 0.37) % 1);
+      const anim = new BandTexture(art, inverse ? black : this.color, inverse ? this.color : black, (i * 0.37) % 1);
       const group = new THREE.Group();
       const s = w.width;
       const hs = s / 2;
       const face = (ry: number, x: number, z: number) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(s, place.height + 0.003), new THREE.MeshBasicMaterial({ map: anim.tex, side: THREE.DoubleSide }));
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(s, place.height + 0.003), anim.material);
         m.rotation.y = ry;
         m.position.set(x, 0, z);
         group.add(m);

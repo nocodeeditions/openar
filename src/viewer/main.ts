@@ -1597,6 +1597,9 @@ interface Recording {
   chunks: Blob[];
   start: number;
   timer: number;
+  /** Images filmées depuis le dernier relevé (?debug : images par seconde de la vidéo). */
+  frames: number;
+  counted: number;
 }
 let recording: Recording | null = null;
 
@@ -1619,6 +1622,15 @@ function recordFrame(): void {
   const r = recording;
   if (!r) return;
   const { canvas: c, g } = r;
+  if (DEBUG) {
+    r.frames++;
+    const now = performance.now();
+    if (now - r.counted >= 1000) {
+      diag("vidéo", `${Math.round((r.frames * 1000) / (now - r.counted))} images/s`);
+      r.frames = 0;
+      r.counted = now;
+    }
+  }
   if (mode === "8w") drawCover(g, c, ui.xr8, ui.xr8.width, ui.xr8.height);
   else {
     const video = cameraVideo();
@@ -1670,7 +1682,7 @@ function startVideo(): void {
     toast("La vidéo n'a pas pu démarrer");
     return;
   }
-  const r: Recording = { recorder, canvas, g, track, chunks: [], start: Date.now(), timer: 0 };
+  const r: Recording = { recorder, canvas, g, track, chunks: [], start: Date.now(), timer: 0, frames: 0, counted: performance.now() };
   recorder.addEventListener("dataavailable", (e) => {
     if (e.data.size > 0) r.chunks.push(e.data);
   });

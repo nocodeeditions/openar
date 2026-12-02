@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.42.0 — 2026-12-02
+
+- **Mur de phrases bien plus léger : animation faite par la carte graphique** (vidéo saccadée avec les tours de punchlines, demande de Rudy). Avant, chaque bande était redessinée puis renvoyée à la carte graphique à chaque image : 290 bandes, près de 9 000 envois par seconde ; la vidéo iPhone de Rudy tournait à **7 images/s** (mesuré sur son fichier). Maintenant chaque phrase est envoyée **une seule fois** (en blanc sur transparent, plus une ligne de pixels pour ses rectangles inversés) et un petit shader place, à chaque image, la phrase et les rectangles (deux décalages par bande). Même rendu : phrase dans un sens, rectangles dans l'autre, phrase en couleur de fond dans les rectangles, alternance des couleurs. Mémoire aussi divisée par cinq environ (une toile par bande au lieu de trois).
+- `?debug` affiche le nombre d'images par seconde de la vidéo pendant qu'on filme.
+- **Vérifié** : eslint, tsc, 83 tests ; dans Chrome en local avec les 290 vraies phrases : gros plan identique à l'ancien rendu (arabe, rectangles, capitales), défilement et rectangles en sens inverse. **Non vérifié** : iPhone (fluidité de la vidéo, c'est l'essai à faire).
+
 ## 0.41.2 — 2026-12-02
 
 - **Viseur carré** (demande de Rudy) : dans un projet aux photos carrées, un premier appui sur le déclencheur montre le carré gardé sur la photo (le reste de l'écran assombri, « Cadrez, puis appuyez à nouveau »), un second prend la photo. Pour tous les projets où « Photos carrées » est activé ; la publication sur un site reste réservée aux projets qui la proposent (plugin Punchlines). Passer en Vidéo retire le viseur.
