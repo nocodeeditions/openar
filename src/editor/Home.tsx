@@ -23,6 +23,7 @@ import {
   openFolder,
   openRecent,
   readRecentProject,
+  peekRecentProject,
   readRecentThumb,
   type ProjectStore,
   type RecentProject,
@@ -65,6 +66,17 @@ function rememberAuthor(a: { name: string; instagram: string } | undefined): voi
     localStorage.setItem(AUTHOR_STORE, JSON.stringify({ name: a.name.trim(), instagram: a.instagram.trim() }));
   } catch {
     // stockage indisponible : l'auteur sera redemandé
+  }
+}
+
+/** Miniature d'un projet récent pour l'accueil : celle qui sera publiée ; l'aperçu de la vue 3D à défaut. */
+async function recentCover(r: RecentProject): Promise<Blob | null> {
+  const snapshot = () => readRecentThumb(r).catch(() => null);
+  try {
+    const open = await peekRecentProject(r);
+    return open ? ((await projectCover(open.project, open.store, snapshot)) ?? (await snapshot())) : await snapshot();
+  } catch {
+    return snapshot();
   }
 }
 
@@ -174,12 +186,13 @@ export function Home({ onOpen }: { onOpen: (store: ProjectStore, project: Projec
     };
   }, [target, targetReady, online, catalogTick]);
 
-  // Aperçus enregistrés à la fermeture des projets (un dossier pas encore autorisé n'en montre pas).
+  // Miniature de chaque projet, la même que celle publiée (cartel, catalogue) : image importée dans les infos, image
+  // cible, ou aperçu de la vue 3D enregistré à la fermeture du projet. Un dossier pas encore autorisé n'en montre pas.
   useEffect(() => {
     if (!recents) return;
     let alive = true;
     const made: string[] = [];
-    void Promise.all(recents.map(async (r) => [r.key, await readRecentThumb(r).catch(() => null)] as const)).then((list) => {
+    void Promise.all(recents.map(async (r) => [r.key, await recentCover(r)] as const)).then((list) => {
       if (!alive) return;
       const next: Record<string, string> = {};
       for (const [key, blob] of list) {

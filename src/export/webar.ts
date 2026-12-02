@@ -76,7 +76,7 @@ export interface ExportOptions {
   onStep?: (msg: string) => void;
 }
 
-export async function buildExport(p: Project, store: ProjectStore, opts: ExportOptions): Promise<{ files: ExportFile[]; missing: string[] }> {
+export async function buildExport(p: Project, store: ProjectStore, opts: ExportOptions): Promise<{ files: ExportFile[]; missing: string[]; cover: string | null }> {
   const used = usedAssetIds(p);
   const runtime = await runtimeFiles();
   const tracking = p.scenes.some((s) => s.anchor === "Image" && findAsset(p, s.anchor_image)?.target);
@@ -96,10 +96,12 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
     }
   }
   if (opts.cover) {
-    // Un nom que les fichiers du projet n'utilisent pas.
+    // Nom tiré du contenu : un navigateur qui garde l'ancienne miniature en cache (7 jours sur certains hébergeurs) ne
+    // la remontre pas sous le même nom. Un nom que les fichiers du projet n'utilisent pas.
     const taken = new Set(p.assets.flatMap((a) => [a.file, a.alt ?? "", a.target ?? ""]).map((f) => f.toLowerCase()));
-    let name = "miniature.jpg";
-    for (let i = 2; taken.has(name); i++) name = `miniature-${i}.jpg`;
+    const stem = `miniature-${await shortHash(opts.cover)}`;
+    let name = `${stem}.jpg`;
+    for (let i = 2; taken.has(name); i++) name = `${stem}-${i}.jpg`;
     files.push({ path: `assets/${name}`, data: opts.cover });
     doc.cover = `assets/${name}`;
   }
@@ -118,7 +120,7 @@ export async function buildExport(p: Project, store: ProjectStore, opts: ExportO
       else missing.push(`${a.name} (${file})`);
     }
   }
-  return { files, missing };
+  return { files, missing, cover: doc.cover ?? null };
 }
 
 function escapeHtml(s: string): string {
@@ -162,4 +164,14 @@ export function slug(s: string): string {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "projet"
   );
+}
+
+/** Empreinte courte d'un fichier (8 caractères hexadécimaux du SHA-256) ; à défaut, la date en base 36. */
+async function shortHash(data: Blob): Promise<string> {
+  try {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", await data.arrayBuffer()));
+    return Array.from(d.slice(0, 4), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return Date.now().toString(36);
+  }
 }

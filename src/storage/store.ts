@@ -323,6 +323,14 @@ export async function readRecentThumb(r: RecentProject): Promise<Blob | null> {
   }
 }
 
+/** Lit un projet récent sans rien demander (dossier déjà autorisé) ; null sinon. Pour la miniature de l'accueil. */
+export async function peekRecentProject(r: RecentProject): Promise<{ project: Project; store: ProjectStore } | null> {
+  const dir = await recentDir(r, false);
+  if (!dir) return null;
+  const store = new DirStore(r.key, r.kind, r.name, dir);
+  return { project: await store.readProject(), store };
+}
+
 /** Lit un projet récent sans l'ouvrir (fenêtre « Modifier le projet ») : le projet et son stockage (miniature). */
 export async function readRecentProject(r: RecentProject): Promise<{ project: Project; store: ProjectStore }> {
   const dir = await recentDir(r, true);

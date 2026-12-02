@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.3 — 2026-12-02
+
+- **Cartel : la miniature ne reste plus en cache** (vu par Rudy : le cartel du projet Punchlines montrait l'ancienne capture du tapis au lieu de l'image choisie dans les infos). L'hébergeur fait garder les fichiers 7 jours aux navigateurs ; la miniature publiée gardait le même nom (`miniature.jpg`). Elle prend maintenant un nom tiré de son contenu (`miniature-<empreinte>.jpg`) : une nouvelle image, un nouveau nom. La liste « World », le catalogue et l'aperçu des liens partagés utilisent ce même fichier (plus de `thumb.jpg` à part). À republier pour en profiter.
+- **Accueil de l'éditeur** : la miniature de chaque projet est celle qui sera publiée (image importée dans les infos, image cible, ou aperçu de la vue 3D), et non plus toujours l'aperçu de la vue 3D.
+- **Vérifié** : eslint, tsc, 90 tests. **Non vérifié** : une publication réelle, l'accueil avec un vrai dossier de projet.
+
 ## 0.45.2 — 2026-12-02
 
 - **Ombre au sol** (Tropiques et tours) : elle restait sous l'objet quand on le montait par sa position (Tropiques à 1,5 m dans le projet Punchlines : l'ombre flottait). Elle est maintenant ramenée au sol de la scène juste avant chaque dessin, dans le lecteur comme dans l'éditeur (rotations de l'objet non compensées).

@@ -273,12 +273,13 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   const step = opts.onStep;
   step?.("Lecture de la liste des projets publiés…");
   const cat = await readTargetList(t);
-  const { files } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, cover: opts.thumb, onStep: step });
+  const { files, cover } = await buildExport(p, opts.store, { assetUrl: opts.assetUrl, quickLook: true, cover: opts.thumb, onStep: step });
   // Trop lourd pour un téléphone : refusé avant tout envoi.
   const heavy = projectWeightError(files);
   if (heavy) throw new Error(heavy);
   const keep: PutFile[] = files.filter((f) => f.path === "scene.json" || f.path === "scene.usdz" || f.path.startsWith("assets/"));
-  if (opts.thumb) keep.push({ path: "thumb.jpg", data: opts.thumb });
+  // Miniature : celle du cartel (assets/, nom tiré de son contenu, pour qu'un cache ne garde pas l'ancienne).
+  const thumb = opts.thumb && cover ? cover : null;
 
   let id = p.publish.server_id ?? "";
   if (!/^[a-z0-9]{10}$/.test(id)) id = "";
@@ -286,7 +287,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
   if (!id) id = randomId(10);
   // Aperçu du lien partagé : le titre et la miniature (adresse complète, exigée par les messageries).
   const base = publicBase(t);
-  const og: Record<string, string> = { "og:type": "website", "og:title": p.name, ...(opts.thumb && base ? { "og:image": `${base}p/${id}/thumb.jpg` } : {}) };
+  const og: Record<string, string> = { "og:type": "website", "og:title": p.name, ...(thumb && base ? { "og:image": `${base}p/${id}/${thumb}` } : {}) };
   keep.push({ path: "index.html", data: await playerPage(p.name, "project", "../../", { "ar-id": id }, og) });
 
   // Ce que la page de scan doit savoir : la scène « World » et les images repères.
@@ -336,7 +337,7 @@ export async function publishProject(t: TargetSettings, opts: PublishOptions): P
     createdAt: prev?.createdAt ?? now,
     updatedAt: now,
     path: `p/${id}/`,
-    thumb: opts.thumb ? `p/${id}/thumb.jpg` : null,
+    thumb: thumb ? `p/${id}/${thumb}` : null,
     world,
     // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
     quicklook: world !== null && !geo && byPath.has("scene.usdz"),
