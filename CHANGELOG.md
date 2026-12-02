@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.14 — 2026-12-02
+
+- **Éditeur Sonar réservé par mot de passe** : la connexion par code d'okto.it n'est pas utilisable pour le moment (Oktopod : le service d'authentification n'accepte pas encore d'adresse de retour pour une appli). sonar.nocode-editions.com demande maintenant un mot de passe, puis s'en souvient 30 jours (`/deconnexion` pour sortir).
+- Le mot de passe se règle sur le poste avec `node scripts/mot-de-passe.mjs sonar` : seule son empreinte (scrypt, sel aléatoire) est écrite, dans `themes/sonar/password.json`, jamais copiée dans `dist/`. Sans ce fichier, l'éditeur reste fermé. Changer le mot de passe ferme toutes les sessions.
+- Sessions signées par une clé tirée au hasard et gardée dans `AR_DATA` ; 10 essais par quart d'heure et par adresse IP.
+- Toujours publics : `/lecteur/`, `/test/`, icônes et polices. AiR et Open AR inchangés. Sonar reste fermé ailleurs qu'à son adresse.
+- Retirés : la connexion par code, le diagnostic de `/api/health`, la compilation du SDK okto.it dans le serveur (de nouveau dans `dist-server/main.js`). Le service « auth » reste activé sur okto.it sans servir.
+- Mot de passe réglé par Rudy (`themes/sonar/password.json`). Publié d'abord sous le numéro 0.40.0, déjà pris par le plugin Punchlines.
+
 ## 0.44.13 — 2026-12-02
 
 - **Aperçu du projet quand on partage un lien du lecteur** (WhatsApp, iMessage, réseaux) : `/lecteur/?p=<id>` montre le titre, les auteurs, l'année et la miniature du projet, et plus l'icône du lecteur. Le serveur demande le projet au catalogue du template (réponse gardée 10 minutes ; catalogue injoignable : aperçu du lecteur). Vaut pour tout template qui a un catalogue (Sonar, AiR). Le lecteur sans `?p=` a aussi son aperçu (nom, accroche, icône).
@@ -159,14 +168,6 @@ Retouches de l'écran d'ouverture et de la barre (demandes de Rudy, captures sur
 - **Mur de phrases** : nouveau champ `provider` (nom de la source qui fournit les phrases, "" : mur ordinaire) ; renseigné, le mur n'affiche jamais de phrase saisie. La tuile « Phrases » du cœur reste masquée.
 - Côté Punchlines (dépôt punchlines) : `/api/ar/punchlines` et `/api/ar/events`, lisibles depuis un autre site (CORS). À mettre en ligne avant d'essayer.
 - **Vérifié** : eslint, tsc, 78 tests (dont la lecture des tracés) ; éditeur en local dans Chrome, Punchlines simulé avec ses 290 vraies phrases et les tracés calculés par son propre code : arabe avec rectangles, aperçu animé, 1440 et 390 px. **Non vérifié** : téléphone (fluidité avec 290 bandes redessinées à chaque image).
-
-## 0.40.0 — 2026-12-02
-
-- **Éditeur Sonar réservé par mot de passe** : la connexion par code d'okto.it n'est pas utilisable pour le moment (Oktopod : le service d'authentification n'accepte pas encore d'adresse de retour pour une appli). sonar.nocode-editions.com demande maintenant un mot de passe, puis s'en souvient 30 jours (`/deconnexion` pour sortir).
-- Le mot de passe se règle sur le poste avec `node scripts/mot-de-passe.mjs sonar` : seule son empreinte (scrypt, sel aléatoire) est écrite, dans `themes/sonar/password.json`, jamais copiée dans `dist/`. Sans ce fichier, l'éditeur reste fermé. Changer le mot de passe ferme toutes les sessions.
-- Sessions signées par une clé tirée au hasard et gardée dans `AR_DATA` ; 10 essais par quart d'heure et par adresse IP.
-- Toujours publics : `/lecteur/`, `/test/`, icônes et polices. AiR et Open AR inchangés. Sonar reste fermé ailleurs qu'à son adresse.
-- Retirés : la connexion par code, le diagnostic de `/api/health`, la compilation du SDK okto.it dans le serveur (de nouveau dans `dist-server/main.js`). Le service « auth » reste activé sur okto.it sans servir.
 
 ## 0.39.1 — 2026-12-01
 
