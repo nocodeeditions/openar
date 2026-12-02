@@ -533,6 +533,7 @@ export class PhraseWall implements Media {
         sh.position.x = place.x;
         sh.position.z = place.z;
         this.root.add(sh);
+        this.ground(sh);
       }
     });
     if (settled) this.update(0);
@@ -577,7 +578,9 @@ export class PhraseWall implements Media {
     globe.rotation.y = this.globe?.rotation.y ?? 0;
     this.globe = globe;
     this.root.add(globe);
-    this.root.add(roundShadow(w.globeDiameter * 1.1));
+    const shadow = roundShadow(w.globeDiameter * 1.1);
+    this.root.add(shadow);
+    this.ground(shadow);
     for (const b of bricks) {
       const i = order[b.index] ?? 0;
       const art = arts[i];
@@ -677,6 +680,21 @@ export class PhraseWall implements Media {
       if (b.grow) b.group.scale.setScalar(b.from + (1 - b.from) * e);
       else b.group.position.y = b.from + (b.place.y - b.from) * e;
     }
+  }
+
+  /**
+   * Ombre (tours, Tropiques) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
+   * dans la scène) : juste avant chaque dessin, on retranche cette hauteur, à l'échelle de l'objet. Les rotations de
+   * l'objet ne sont pas compensées. Avant le dessin : vaut aussi dans l'éditeur, qui n'anime pas les objets en mode Modifier.
+   */
+  private ground(shadow: THREE.Mesh): void {
+    shadow.onBeforeRender = () => {
+      const g = this.root.parent;
+      const y = 0.001 - (g ? g.position.y / (Math.abs(g.scale.y) > 1e-6 ? g.scale.y : 1) : 0);
+      if (shadow.position.y === y) return;
+      shadow.position.y = y;
+      shadow.updateMatrixWorld();
+    };
   }
 
   dispose(): void {

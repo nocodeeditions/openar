@@ -529,10 +529,10 @@ let ready3d = false;
 /** Grille au sol de la vue 3D (absente sous un tapis de phrases, qui est déjà un sol). */
 let grid3d: THREE.GridHelper | null = null;
 
-/** Murs de phrases de la scène en cours (leur disposition règle la vue 3D). */
-function sceneWalls(): WallSettings[] {
+/** Murs de phrases de la scène en cours, avec la hauteur et l'échelle de leur objet (ils règlent la vue 3D). */
+function sceneWalls(): { wall: WallSettings; y: number; scale: number }[] {
   const sc = project?.scenes[sceneIndex];
-  return (sc?.nodes ?? []).flatMap((n) => ("Wall" in n.kind ? [n.kind.Wall] : []));
+  return (sc?.nodes ?? []).flatMap((n) => ("Wall" in n.kind ? [{ wall: n.kind.Wall, y: n.pos[1], scale: n.scale[1] }] : []));
 }
 
 /**
@@ -542,14 +542,16 @@ function sceneWalls(): WallSettings[] {
 function fit3d(): void {
   if (mode !== "3d") return;
   const all = sceneWalls();
-  const walls = all.map((w) => w.layout);
-  const globe = all.find((w) => w.layout === "Globe");
+  const walls = all.map((w) => w.wall.layout);
+  const found = all.find((w) => w.wall.layout === "Globe");
   if (grid3d) grid3d.visible = !walls.includes("Rug");
-  if (globe) {
-    // Tropiques : la sphère entière, vue d'un peu plus haut que son centre.
-    orbit.dist = globe.globeDiameter * 1.3 + 1;
+  if (found) {
+    // Tropiques : la sphère entière, vue d'un peu plus haut que son centre (objet monté par sa position compris).
+    const g = found.wall;
+    const k = Math.abs(found.scale) || 1;
+    orbit.dist = g.globeDiameter * k * 1.3 + 1;
     orbit.pitch = 0.3;
-    orbit.target.set(0, globe.globeLift + globe.globeDiameter / 2, 0);
+    orbit.target.set(0, found.y + (g.globeLift + g.globeDiameter / 2) * k, 0);
   } else if (walls.includes("Rug")) {
     orbit.dist = 9.5;
     orbit.pitch = 0.7;

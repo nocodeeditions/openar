@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.2 — 2026-12-02
+
+- **Ombre au sol** (Tropiques et tours) : elle restait sous l'objet quand on le montait par sa position (Tropiques à 1,5 m dans le projet Punchlines : l'ombre flottait). Elle est maintenant ramenée au sol de la scène juste avant chaque dessin, dans le lecteur comme dans l'éditeur (rotations de l'objet non compensées).
+- Vue 3D des Tropiques : le cadrage tient compte de la position et de l'échelle de l'objet (la sphère montée à 1,5 m était coupée en haut).
+- **Vérifié** : eslint, tsc, 90 tests ; lecteur en local, Tropiques montés à 1,5 m, en vue 3D : ombre au sol, sphère entière. **Non vérifié** : l'éditeur, le téléphone.
+
 ## 0.45.1 — 2026-12-02
 
 - Éditeur, Propriétés d'un mur de phrases : plus d'annonce de l'arbre sous « Disposition » (demande de Rudy : l'arbre et l'orbe n'apparaîtront qu'une fois faits). Sur Punchlines, la page AR ne montre plus que Tours, Tapis et Tropiques, avec de nouvelles miniatures (vues 3D en plongée du lecteur Sonar).
