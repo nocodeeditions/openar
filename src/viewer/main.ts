@@ -556,7 +556,7 @@ function start3d(): void {
     },
     { passive: false },
   );
-  hint("Faites glisser pour tourner, molette ou pincement pour approcher, touchez les objets");
+  hint(say("Faites glisser pour tourner, molette ou pincement pour approcher, touchez les objets", "Cliquer-glisser : orbiter — Molette : zoom"));
   window.setTimeout(() => hint(""), 5000);
 }
 
@@ -729,7 +729,14 @@ function updateDeviceCamera(): void {
 // Avec l'échelle « responsive », le sol est le plan Y = 0 et le téléphone part à PHONE_HEIGHT au-dessus : les objets
 // gardent à peu près leur taille réelle. La scène (root) passe dans la scène three.js créée par le moteur.
 const PHONE_HEIGHT = 1.4;
-const PLACE_HINT = "Visez le sol puis touchez l'écran pour placer la scène";
+const PLACE_HINT_VOUS = "Visez le sol puis touchez l'écran pour placer la scène";
+/**
+ * Projet venu d'un site (bouton de retour) : le lecteur tutoie et reprend les textes de l'ancienne page AR
+ * de ce site (demande de Rudy, 2 décembre). Fixé à l'ouverture du projet.
+ */
+let tu = false;
+const say = (vous: string, toi: string): string => (tu ? toi : vous);
+const placeHint = (): string => say(PLACE_HINT_VOUS, "Pointe vers le sol, clique pour activer");
 let xr8: XR8Api | null = null;
 let xrCam: THREE.PerspectiveCamera | null = null;
 /** Scène three.js du moteur (photo : rendue une seconde fois en haute définition). */
@@ -764,7 +771,7 @@ async function start8w(): Promise<void> {
   unplace();
   if (xr8 && xrCam) {
     // Déjà lancé (autre projet de la liste World) : on repose simplement la scène.
-    if (ui.geo.hidden) hint(PLACE_HINT);
+    if (ui.geo.hidden) hint(placeHint());
     return;
   }
   hint("Chargement du suivi du sol…");
@@ -820,7 +827,7 @@ async function start8w(): Promise<void> {
     throw e;
   }
   if (mode !== "8w") return;
-  if (ui.geo.hidden) hint(PLACE_HINT);
+  if (ui.geo.hidden) hint(placeHint());
   else updateGeo();
 }
 
@@ -1065,7 +1072,7 @@ ui.geoHere.addEventListener("click", (e) => {
   e.stopPropagation();
   geoAnywhere = true;
   showGeo(false);
-  hint(mode === "camera" ? "Touchez l'écran pour placer la scène devant vous" : PLACE_HINT);
+  hint(mode === "camera" ? say("Touchez l'écran pour placer la scène devant vous", "Touche l'écran pour placer la scène devant toi") : placeHint());
 });
 
 // ---------- images repères (MindAR, tous les téléphones) ----------
@@ -1258,7 +1265,7 @@ ui.restart.addEventListener("click", (e) => {
   if (arMode()) {
     unplace();
     if (geoGoal && !geoAnywhere) updateGeo();
-    else hint(mode === "camera" ? "Touchez l'écran pour placer la scène devant vous" : PLACE_HINT);
+    else hint(mode === "camera" ? say("Touchez l'écran pour placer la scène devant vous", "Touche l'écran pour placer la scène devant toi") : placeHint());
   }
   void loadScene(entryIndex);
 });
@@ -1574,7 +1581,7 @@ function showShot(s: Shot): void {
   ui.photoTip.textContent = IOS && share ? `Puis « Enregistrer ${s.video ? "la vidéo" : "l'image"} » pour la garder dans Photos.` : "";
   const site = project?.photos?.post;
   ui.photoPublish.hidden = !site || !s.post;
-  ui.photoPublish.textContent = site ? `Publier sur ${site.name}` : "Publier";
+  ui.photoPublish.textContent = site ? say(`Publier sur ${site.name}`, "Géolocaliser ma photo") : "Publier";
   if (site && s.post) {
     // « Publier » devient le bouton principal ; Partager et Enregistrer restent à côté.
     ui.photoShare.classList.remove("is-main");
@@ -2119,7 +2126,11 @@ ui.photoSend.addEventListener("click", () => {
       ui.photoVideo.pause();
       ui.photo.hidden = true;
       if (gpuLost) window.setTimeout(() => location.reload(), 2500);
-      toast(r === "queued" ? "Pas de réseau : la photo reste sur le téléphone, elle partira toute seule" : `Photo publiée sur ${site.name} !`);
+      toast(
+        r === "queued"
+          ? say("Pas de réseau : la photo reste sur le téléphone, elle partira toute seule", "Pas de réseau : photo gardée sur le téléphone, elle sera envoyée automatiquement.")
+          : say(`Photo publiée sur ${site.name} !`, "Photo partagée sur la carte !"),
+      );
     })
     .catch((e: unknown) => {
       ui.photoSend.disabled = false;
@@ -2276,7 +2287,14 @@ async function mainProject(): Promise<void> {
   // Projet qui a son propre bouton de retour (vers son site) : un seul retour dans la barre, pour ne pas sortir par
   // erreur ; le catalogue reste proposé sur l'écran d'ouverture (« ‹ Toutes les expériences »).
   // Projet venu d'un site (bouton de retour) : l'écran d'ouverture tutoie, comme ce site (demande de Rudy).
-  const tu = p.viewer?.back !== undefined;
+  tu = p.viewer?.back !== undefined;
+  if (tu) {
+    ui.start.textContent = "Activer l'expérience AR";
+    ui.restart.setAttribute("aria-label", "Réinitialiser");
+    ui.restart.title = "Réinitialiser";
+    const label = ui.restart.querySelector(".bar__label");
+    if (label) label.textContent = "Réinitialiser";
+  }
   if (p.viewer?.back) {
     ui.home.hidden = true;
     // Visiteur venu d'un site : l'écran d'ouverture dit avec quoi la sculpture est faite et mène au catalogue
@@ -2321,6 +2339,14 @@ async function mainProject(): Promise<void> {
             : "Visez le sol et touchez l'écran\npour y poser la scène."
         : "Vue 3D interactive (ouvrez ce lien sur un téléphone pour la réalité augmentée).",
   );
+  if (tu && !mobile) {
+    // Ordinateur, projet venu d'un site : la page du site a déjà tout dit (« … voici tout de même un aperçu 3D ») ;
+    // seul reste le bouton de l'ancienne page AR, et la phrase vers le catalogue (demande de Rudy).
+    ui.mode.textContent = "";
+    ui.mode.hidden = true;
+    ui.allow.hidden = true;
+    ui.start.textContent = "Prévisualisation 3D (desktop)";
+  }
   ui.start.disabled = false;
   if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
   if (SHOW_QUICKLOOK && canQuickLook && !imageFirst && !xrOk && quicklook) {

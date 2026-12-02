@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.7 — 2026-12-02
+
+- **Textes de l'ancienne page AR de Punchlines** dans le lecteur, pour un projet venu d'un site (bouton de retour), validés par Rudy en local : bouton « Activer l'expérience AR » ; pendant la réalité augmentée « Pointe vers le sol, clique pour activer » ; « Réinitialiser » au lieu de « Recommencer » ; aide de la vue 3D « Cliquer-glisser : orbiter — Molette : zoom » ; photo : « Géolocaliser ma photo » puis « Publier », « Photo partagée sur la carte ! », « Pas de réseau : photo gardée sur le téléphone, elle sera envoyée automatiquement. ». Les autres projets gardent leurs textes.
+- **Ordinateur, projet venu d'un site** : l'écran d'ouverture ne garde que le bouton « Prévisualisation 3D (desktop) » et « Sculptures réalisées avec Sonar, découvre toutes les expériences. » (la page AR du site explique déjà l'aperçu 3D).
+- **AiR : titre du projet droit** (Unbounded n'a pas d'italique), toujours sans cadre.
+- **Vérifié** : eslint, tsc, 89 tests ; écran d'ouverture (téléphone et ordinateur) dans le lecteur simulé en local avec le thème Sonar. **Non vérifié** : textes pendant la réalité augmentée et la photo (téléphone).
+
 ## 0.44.6 — 2026-12-02
 
 - **Titre du projet sur l'écran d'ouverture du lecteur, pour tous les templates** (demande de Rudy) : sans cadre, en italique. Sonar : blanc, sans fond ; AiR : sans le bandeau ambre, texte clair ; Open AR et Okto.it : en italique.
