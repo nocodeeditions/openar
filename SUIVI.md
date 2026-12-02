@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.44.3.
+Dernière mise à jour : 2 décembre 2026, version 0.44.4.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,8 @@ Dernière mise à jour : 2 décembre 2026, version 0.44.3.
 
 ## Fait récemment
 
+- 0.44.4 : bouton « Version simple (Quick Look) » masqué partout (décision de Rudy) ; `scene.usdz` toujours
+  publié, `SHOW_QUICKLOOK` dans `src/viewer/main.ts` pour le rallumer.
 - 0.44.1 : « ‹ Sonar » au lieu de « ‹ Accueil » ; un seul retour dans un projet qui a le sien ; pas de photo/vidéo
   dans la vue 3D sur ordinateur. **Idée de Rudy à garder** : un monde virtuel (décor) derrière la scène dans la vue
   3D ; la photo et la vidéo y seraient alors rouvertes (réglage de projet).

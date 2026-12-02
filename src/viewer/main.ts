@@ -1239,6 +1239,11 @@ function projectTargets(p: Project): ImageTarget[] {
 }
 
 // ---------- Quick Look (iPhone/iPad : AR native, sans comportements) ----------
+/**
+ * Bouton « Version simple (Quick Look) » : masqué partout depuis la 0.44.4 (décision de Rudy, 2 décembre 2026) ; le suivi
+ * du sol 8th Wall joue la version complète sur iPhone. scene.usdz est toujours fabriqué et publié : passer à true suffit.
+ */
+const SHOW_QUICKLOOK = false;
 /** Ouvre un fichier .usdz dans Quick Look (doit suivre un geste du visiteur). */
 function openQuickLook(href: string): void {
   const a = document.createElement("a");
@@ -2312,7 +2317,7 @@ async function mainProject(): Promise<void> {
   );
   ui.start.disabled = false;
   if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
-  if (canQuickLook && !imageFirst && !xrOk && quicklook) {
+  if (SHOW_QUICKLOOK && canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : le suivi du sol (8th Wall) joue les comportements ; Quick Look (AR d'Apple, scène fixe) reste proposé.
     ui.quicklook.textContent = "Version simple (Quick Look)";
     ui.quicklook.hidden = false;
@@ -2509,7 +2514,7 @@ function showList(): void {
 }
 
 /** iPhone/iPad sans WebXR : Quick Look (AR d'Apple, sans comportements) proposé en second choix. */
-const quickLookFirst = (): boolean => !device.xrOk && document.createElement("a").relList.supports("ar");
+const quickLookFirst = (): boolean => SHOW_QUICKLOOK && !device.xrOk && document.createElement("a").relList.supports("ar");
 
 function renderList(): void {
   const ql = quickLookFirst();

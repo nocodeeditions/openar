@@ -23,7 +23,7 @@ Le lien est temporaire : il est valable **10 minutes** (l'heure de fin s'affiche
 
 ## Sur iPhone
 
-Le bouton principal lance la version complète, avec les comportements. **Version simple (Quick Look)** ouvre la réalité augmentée d'Apple : la scène tient très bien au sol, mais sans les comportements ni les sons.
+**Démarrer l'expérience** lance la version complète, avec les comportements et les sons, directement dans Safari.
 
 ## Sur ordinateur
 

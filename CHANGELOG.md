@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.4 — 2026-12-02
+
+- **Plus de bouton « Version simple (Quick Look) »** (décision de Rudy) : ni sur l'écran d'ouverture d'un projet, ni sur les cartes du catalogue, dans aucun template. Sur iPhone, le suivi du sol 8th Wall joue déjà la version complète (comportements, sons) ; la version simple ajoutait un choix peu utile. Retirée de l'Aide (Tester, Publier).
+- **Gardée en réserve** : `scene.usdz` est toujours fabriqué et publié ; `SHOW_QUICKLOOK` (`src/viewer/main.ts`) suffit à rallumer le bouton.
+- **Vérifié** : eslint, tsc, 89 tests.
+
 ## 0.44.3 — 2026-12-02
 
 - **Tutoiement sur l'écran d'ouverture d'un projet venu d'un site** (Punchlines, demande de Rudy) : « Autorise l'accès à la caméra et aux mouvements du téléphone si on te le demande. », comme la phrase « découvre toutes les expériences » et le site Punchlines. Les autres projets gardent le vouvoiement.

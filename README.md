@@ -35,7 +35,7 @@ Pas encore : comportements dans Quick Look, conversion automatique des vidéos (
 |---|---|---|
 | Image repère | tous les téléphones | suivi d'image MindAR |
 | Sol, mur, géolocalisation | Android avec WebXR | WebXR (ARCore), détection des surfaces |
-| Sol, mur, géolocalisation | iPhone, Android sans WebXR | suivi du sol **8th Wall** ; sur iPhone, Quick Look en second choix (« Version simple », sans comportements) |
+| Sol, mur, géolocalisation | iPhone, Android sans WebXR | suivi du sol **8th Wall** (le `scene.usdz` Quick Look est toujours publié, mais plus proposé : `SHOW_QUICKLOOK` dans `src/viewer/main.ts`) |
 | Sol, mur, géolocalisation | si 8th Wall échoue (réseau, permissions, appareil) | caméra + gyroscope, automatiquement |
 | Toutes | ordinateur, ou `?vue3d` | vue 3D interactive |
 
