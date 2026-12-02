@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.4 — 2026-12-02
+
+- **« ‹ Punchlines » sur l'écran d'ouverture** (demande de Rudy) : un projet venu d'un site (bouton de retour) montre ce retour en haut à gauche de l'écran d'ouverture, à la place du bouton de la barre pendant l'expérience. Il est discret : texte seul, gris, en capitales espacées dans le thème Sonar, et passe en blanc au survol. Sur téléphone (600 px de large au plus), le logo descend un peu pour lui laisser la place. Les autres projets ne changent pas.
+- **Vérifié** : eslint, tsc, 90 tests ; lecteur en ligne avec ce code injecté (projet Punchlines), en 1440 × 800 et 390 × 844 : lien vers punchlines.nocode-editions.com/ar, rien ne se chevauche. **Non vérifié** : un vrai téléphone.
+
 ## 0.45.3 — 2026-12-02
 
 - **Cartel : la miniature ne reste plus en cache** (vu par Rudy : le cartel du projet Punchlines montrait l'ancienne capture du tapis au lieu de l'image choisie dans les infos). L'hébergeur fait garder les fichiers 7 jours aux navigateurs ; la miniature publiée gardait le même nom (`miniature.jpg`). Elle prend maintenant un nom tiré de son contenu (`miniature-<empreinte>.jpg`) : une nouvelle image, un nouveau nom. La liste « World », le catalogue et l'aperçu des liens partagés utilisent ce même fichier (plus de `thumb.jpg` à part). À republier pour en profiter.

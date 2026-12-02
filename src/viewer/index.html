@@ -168,6 +168,15 @@
   /* Projet ouvert depuis le lecteur (?p=) : retour à l'accueil du lecteur, discret sous le bouton principal. */
   #reader-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;opacity:.8;font-size:15px;text-decoration:underline;text-underline-offset:4px}
   #reader-back[hidden]{display:none}
+  /* Projet venu d'un site : retour vers ce site, discret en haut à gauche de l'écran d'ouverture (même place que le
+     bouton de la barre pendant l'expérience). Téléphone : le logo descend pour lui laisser la place. */
+  #overlay-back{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top));z-index:1;display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#c8c8cc;font-size:14px;text-decoration:none;transition:color .15s}
+  #overlay-back:hover,#overlay-back:focus-visible{color:#fff}
+  #overlay-back[hidden]{display:none}
+  @media (max-width:600px){
+    #overlay.has-back{padding-top:calc(136px + env(safe-area-inset-top))}
+    #overlay.has-back .logo{top:calc(68px + env(safe-area-inset-top))}
+  }
   #mode,#allow{white-space:pre-line}
   #made-with.is-floating{position:absolute;left:0;right:0;margin:0 auto;padding:0 16px;box-sizing:border-box;text-align:center}
   #made-with a{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -259,6 +268,7 @@
 <canvas id="xr8" hidden></canvas>
 <div id="overlay">
   <p class="version">v__AR_VERSION__</p>
+  <a id="overlay-back" hidden></a>
   <svg class="logo logo--default" viewBox="92 76 328 360" aria-hidden="true"><path d="M256 92 404 178v156L256 420 108 334V178z" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round"/><path d="M108 178 256 264l148-86M256 264v156" fill="none" stroke="#f4f4f6" stroke-width="28" stroke-linejoin="round" opacity=".55"/><circle cx="256" cy="264" r="34" fill="#ffb547"/></svg>
   <div class="overlay__head">
     <h1 id="title">Expérience AR</h1>

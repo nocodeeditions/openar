@@ -92,6 +92,7 @@ const ui = {
   quicklook: el("quicklook", HTMLButtonElement),
   readerBack: el("reader-back", HTMLAnchorElement),
   backLink: el("back-link", HTMLAnchorElement),
+  overlayBack: el("overlay-back", HTMLAnchorElement),
   sceneMenu: el("scene-menu", HTMLDivElement),
   madeWith: el("made-with", HTMLParagraphElement),
   help3d: el("help3d", HTMLDivElement),
@@ -474,9 +475,14 @@ function markSceneMenu(): void {
 function setBackLink(p: Project): void {
   const b = p.viewer?.back;
   ui.backLink.hidden = !b;
+  // Le même retour sur l'écran d'ouverture, en haut à gauche (demande de Rudy, 2 décembre).
+  ui.overlayBack.hidden = !b;
+  ui.overlay.classList.toggle("has-back", !!b);
   if (!b) return;
-  ui.backLink.href = b.url;
-  ui.backLink.textContent = `‹ ${b.label}`;
+  for (const a of [ui.backLink, ui.overlayBack]) {
+    a.href = b.url;
+    a.textContent = `‹ ${b.label}`;
+  }
 }
 
 /**
