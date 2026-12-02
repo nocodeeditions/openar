@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.12 — 2026-12-02
+
+Corrections vues par Rudy :
+
+- **« Sculptures réalisées avec SONAR… » centrée** sur toute la largeur (elle se calait à gauche sur ordinateur), toujours au milieu de l'espace entre le dernier texte et la mention du bas.
+- **Plus de chevauchement pendant le chargement** (téléphone) : cette phrase n'apparaît qu'avec le bouton, une fois tout chargé ; seul « Chargement… » reste avant.
+- **Plein écran : plus de bande noire en bas** ; la vue est recalculée pendant que la fenêtre finit de s'agrandir (animation de macOS).
+- **Tapis en plein écran : la caméra tourne vers la gauche** (vers la droite pour les autres scènes).
+- **Vérifié** : eslint, tsc, 88 tests ; écran d'ouverture (chargement puis final, téléphone et ordinateur) en local avec le thème Sonar. **Non vérifié** : plein écran (à essayer sur Mac).
+
 ## 0.44.11 — 2026-12-02
 
 Demandes de Rudy :

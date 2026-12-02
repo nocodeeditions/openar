@@ -490,7 +490,8 @@ function placeMadeWith(): void {
   const above = last.getBoundingClientRect().bottom;
   const brand = document.querySelector("#overlay .brand");
   const below = brand ? brand.getBoundingClientRect().top : window.innerHeight;
-  m.style.top = `${Math.max(above + 8, (above + below - m.offsetHeight) / 2)}px`;
+  const top = ui.overlay.getBoundingClientRect().top;
+  m.style.top = `${Math.max(above + 8, (above + below - m.offsetHeight) / 2) - top}px`;
 }
 
 /** Scène d'ouverture demandée par l'adresse (?scene=2, ou le nom de la scène) ; 0 sinon. */
@@ -640,7 +641,8 @@ function showFullUi(): void {
 /** Rotation lente de la caméra, en plein écran, après un moment sans geste. */
 function cinema(dt: number): void {
   if (mode !== "3d" || !document.fullscreenElement || performance.now() - lastInput < CINEMA.idle) return;
-  orbit.yaw += CINEMA.speed * dt;
+  // Tapis : la caméra tourne vers la gauche (demande de Rudy) ; ailleurs vers la droite.
+  orbit.yaw += (sceneWalls().includes("Rug") ? -1 : 1) * CINEMA.speed * dt;
   placeOrbitCamera();
 }
 ui.help3dClose.addEventListener("click", (e) => {
@@ -659,6 +661,9 @@ document.addEventListener("fullscreenchange", () => {
   ui.fullscreen.title = full ? "Quitter le plein écran" : "Plein écran";
   lastInput = performance.now();
   if (full) showFullUi();
+  // Passage en plein écran : la fenêtre finit de grandir après l'événement (animation de macOS) ; sans un nouveau
+  // calcul, la vue gardait l'ancienne hauteur et laissait une bande noire en bas.
+  for (const ms of [0, 150, 500, 1000]) window.setTimeout(resizeView, ms);
 });
 document.addEventListener("mousemove", () => {
   if (document.fullscreenElement) showFullUi();
@@ -1019,14 +1024,17 @@ function preload8w(dev: Device): void {
   if (dev.mobile) void loadXR8().catch((e: unknown) => console.warn(e));
 }
 
-window.addEventListener("resize", () => {
-  // Tourner le téléphone pendant une vidéo : on l'arrête (sa taille ne peut plus changer).
-  stopVideo();
+function resizeView(): void {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (mode === "image") fitImageCamera();
   if (mode === "8w") fit8w();
+}
+window.addEventListener("resize", () => {
+  // Tourner le téléphone pendant une vidéo : on l'arrête (sa taille ne peut plus changer).
+  stopVideo();
+  resizeView();
 });
 
 // ---------- scène géolocalisée ----------
@@ -2413,7 +2421,9 @@ async function mainProject(): Promise<void> {
       a.href = READER_BACK;
       a.textContent = "toutes les expériences";
       ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_TITLE || "ce lecteur"},`, document.createElement("br"), "découvre ", a, ".");
-      ui.madeWith.hidden = false;
+      // Placée dans l'écran d'ouverture lui-même (pas dans la colonne centrale) ; montrée avec le bouton, une fois tout
+      // chargé, pour ne pas chevaucher « Chargement… ».
+      ui.overlay.append(ui.madeWith);
       ui.madeWith.classList.add("is-floating");
       window.addEventListener("resize", placeMadeWith);
       // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
@@ -2463,6 +2473,7 @@ async function mainProject(): Promise<void> {
   if (READER_BACK && !p.viewer?.back) ui.readerBack.hidden = false;
   ui.start.hidden = false;
   ui.start.disabled = false;
+  if (ui.madeWith.classList.contains("is-floating")) ui.madeWith.hidden = false;
   placeMadeWith();
   // Police du thème arrivée après coup : les textes au-dessus changent de hauteur.
   void document.fonts.ready.then(placeMadeWith);
