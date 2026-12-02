@@ -2,6 +2,16 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.11 — 2026-12-02
+
+Demandes de Rudy :
+
+- **Phrases dans un ordre au hasard, nouveau à chaque ouverture** des tours et du tapis (ordinateur et téléphone), **et à chaque phrase ajoutée ou retirée** : tout est remélangé (le tapis change un peu de forme) ; seule la nouvelle phrase tombe en place, les autres sont aussitôt à leur nouvelle place.
+- **Vue 3D** : point de vue reculé à l'ouverture des tours (on voit leur pied et leur hauteur) et du tapis (vu d'un peu plus haut) ; **pas de grille sous le tapis**.
+- **Cartel (bouton « i »), tous les templates** : titre sans cadre, en italique (droit pour AiR) ; « Fermer » aux couleurs inversées au survol.
+- **« Sculptures réalisées avec SONAR, découvre toutes les expériences. »** centrée dans l'espace libre entre le dernier texte de l'écran d'ouverture et la mention du bas (téléphone et ordinateur).
+- **Vérifié** : eslint, tsc, 88 tests (le test de l'ordre gardé du tapis est retiré) ; écran d'ouverture (téléphone, ordinateur), tours et tapis en vue 3D, en local avec le thème Sonar. **Non vérifié** : le cartel (projet d'essai sans cartel), le téléphone.
+
 ## 0.44.10 — 2026-12-02
 
 Projet venu d'un site (Punchlines), comme l'ancienne page AR (demandes de Rudy) :

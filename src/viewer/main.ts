@@ -374,6 +374,7 @@ async function loadScene(i: number): Promise<void> {
   }
   engine.reset(sc);
   markSceneMenu();
+  fit3d();
   if (placed) startMedia();
 }
 
@@ -478,6 +479,20 @@ function setBackLink(p: Project): void {
   ui.backLink.textContent = `‹ ${b.label}`;
 }
 
+/**
+ * « Sculptures réalisées avec … » (projet venu d'un site) : centrée dans l'espace libre entre le dernier texte de
+ * l'écran d'ouverture et la mention du bas (logo), au lieu de suivre le texte (demande de Rudy).
+ */
+function placeMadeWith(): void {
+  const m = ui.madeWith;
+  if (m.hidden || !m.classList.contains("is-floating")) return;
+  const last = ui.allow.hidden ? ui.start : ui.allow;
+  const above = last.getBoundingClientRect().bottom;
+  const brand = document.querySelector("#overlay .brand");
+  const below = brand ? brand.getBoundingClientRect().top : window.innerHeight;
+  m.style.top = `${Math.max(above + 8, (above + below - m.offsetHeight) / 2)}px`;
+}
+
 /** Scène d'ouverture demandée par l'adresse (?scene=2, ou le nom de la scène) ; 0 sinon. */
 function sceneParam(p: Project): number {
   const v = new URLSearchParams(location.search).get("scene")?.trim() ?? "";
@@ -510,6 +525,35 @@ function placeOrbitCamera(): void {
   camera.lookAt(o.target);
 }
 let ready3d = false;
+/** Grille au sol de la vue 3D (absente sous un tapis de phrases, qui est déjà un sol). */
+let grid3d: THREE.GridHelper | null = null;
+
+/** Murs de phrases de la scène en cours (leur disposition règle la vue 3D). */
+function sceneWalls(): string[] {
+  const sc = project?.scenes[sceneIndex];
+  return (sc?.nodes ?? []).flatMap((n) => ("Wall" in n.kind ? [n.kind.Wall.layout] : []));
+}
+
+/**
+ * Vue 3D adaptée à la scène : point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
+ * d'un peu plus haut, sans grille dessous) ; les autres scènes gardent la vue de départ.
+ */
+function fit3d(): void {
+  if (mode !== "3d") return;
+  const walls = sceneWalls();
+  if (grid3d) grid3d.visible = !walls.includes("Rug");
+  if (walls.includes("Rug")) {
+    orbit.dist = 9.5;
+    orbit.pitch = 0.7;
+    orbit.target.set(0, 0, 0);
+  } else if (walls.includes("Towers")) {
+    orbit.dist = 7.5;
+    orbit.pitch = 0.28;
+    orbit.target.set(0, 1.6, 0);
+  } else return;
+  placeOrbitCamera();
+}
+
 function start3d(): void {
   mode = "3d";
   placed = true;
@@ -520,7 +564,9 @@ function start3d(): void {
   // Projet venu d'un site : fond blanc et grille de carreaux de 50 cm en noir, comme la prévisualisation de l'ancienne
   // page AR de ce site ; sinon fond gris foncé, carreaux de 10 cm.
   renderer.setClearColor(tu ? 0xffffff : 0x2b2d31, 1);
-  world.add(tu ? new THREE.GridHelper(8, 16, 0x000000, 0x000000) : new THREE.GridHelper(4, 40, 0x777780, 0x444448));
+  grid3d = tu ? new THREE.GridHelper(8, 16, 0x000000, 0x000000) : new THREE.GridHelper(4, 40, 0x777780, 0x444448);
+  world.add(grid3d);
+  fit3d();
   placeOrbitCamera();
   const pointers = new Map<number, { x: number; y: number }>();
   let moved = 0;
@@ -2368,6 +2414,8 @@ async function mainProject(): Promise<void> {
       a.textContent = "toutes les expériences";
       ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_TITLE || "ce lecteur"},`, document.createElement("br"), "découvre ", a, ".");
       ui.madeWith.hidden = false;
+      ui.madeWith.classList.add("is-floating");
+      window.addEventListener("resize", placeMadeWith);
       // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
       ui.allow.textContent = fr("Autorise l'accès à la caméra\net aux mouvements du téléphone\nsi on te le demande.");
     }
@@ -2415,6 +2463,9 @@ async function mainProject(): Promise<void> {
   if (READER_BACK && !p.viewer?.back) ui.readerBack.hidden = false;
   ui.start.hidden = false;
   ui.start.disabled = false;
+  placeMadeWith();
+  // Police du thème arrivée après coup : les textes au-dessus changent de hauteur.
+  void document.fonts.ready.then(placeMadeWith);
   if (!imageFirst && !fixed) preload8w({ xrOk, mobile });
   if (SHOW_QUICKLOOK && canQuickLook && !imageFirst && !xrOk && quicklook) {
     // iPhone : le suivi du sol (8th Wall) joue les comportements ; Quick Look (AR d'Apple, scène fixe) reste proposé.

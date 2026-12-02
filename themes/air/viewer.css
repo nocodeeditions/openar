@@ -24,8 +24,9 @@ html[data-theme~=air] .card__main{color:#f1ecf6}
 html[data-theme~=air] .shoot__modes button[aria-pressed=true],html[data-theme~=air] .photo__bar button.is-main{background:#ffba3b;border-color:#ffba3b;color:#220e37}
 /* Cartel (bouton « i ») : panneau aubergine, titre sur un bandeau ambre, liens couleur miel. */
 html[data-theme~=air] .info__box{background:#1c1127;border:1px solid #3a2b4d;border-radius:18px;color:#f1ecf6}
-html[data-theme~=air] .info__box h2{background:#ffba3b;color:#220e37;border-radius:6px;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:18px;letter-spacing:0}
+html[data-theme~=air] .info__box h2{background:none;color:#f1ecf6;border-radius:0;padding:0;font-style:normal;font-family:"Unbounded","Jost",sans-serif;font-weight:600;font-size:18px;letter-spacing:0}
 html[data-theme~=air] .info__box a{color:#ffd27a}
+html[data-theme~=air] #info-close:hover,html[data-theme~=air] #info-close:focus-visible{background:#ffba3b;color:#220e37;border-color:#ffba3b}
 html[data-theme~=air] #info-meta,html[data-theme~=air] #info-site,html[data-theme~=air] #info-desc{color:#d9d1e3}
 html[data-theme~=air] #info-credits{color:#a79db3}
 /* Mention du bas : « MADE BY » à gauche du logo MMI, logo en ambre. */

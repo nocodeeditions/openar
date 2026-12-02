@@ -173,19 +173,6 @@ export function hash01(key: string): number {
 }
 
 /**
- * Ordre des phrases du tapis. La première fois : au hasard (fixe pour une phrase donnée). Ensuite les phrases déjà
- * posées gardent leur ordre (une phrase retirée laisse filer les suivantes) et les nouvelles s'ajoutent au bout : une
- * punchline arrivée en direct se pose sans déplacer les autres.
- */
-export function rugOrder(keys: readonly string[], prev: readonly string[]): string[] {
-  if (prev.length === 0) return [...keys].sort((a, b) => hash01(a) - hash01(b) || (a < b ? -1 : a > b ? 1 : 0));
-  const present = new Set(keys);
-  const kept = prev.filter((k) => present.has(k));
-  const seen = new Set(kept);
-  return [...kept, ...keys.filter((k) => !seen.has(k))];
-}
-
-/**
  * Tapis : briques de phrases bord à bord, en rangées. Longueur d'une brique = hauteur × rapport largeur/hauteur de la
  * phrase (`ratios`, dans l'ordre du tapis), borné entre RUG_MIN et `max`. Chaque rangée commence et finit à une place
  * tirée au hasard (fixe pour la rangée) autour de ± width/2 ; on passe à la suivante une fois sa fin dépassée.

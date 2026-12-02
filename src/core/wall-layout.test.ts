@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultWall, parseProject } from "./model.ts";
-import { extractPhrases, hash01, knockoutRuns, layRug, parseLine, rugOrder, stackTowers, towerPositions } from "./wall-layout.ts";
+import { extractPhrases, hash01, knockoutRuns, layRug, parseLine, stackTowers, towerPositions } from "./wall-layout.ts";
 
 const texts = (data: unknown, field: string, max: number) => extractPhrases(data, field, max).map((p) => p.text);
 
@@ -79,15 +79,6 @@ describe("Tapis", () => {
       const b = r0[i]!;
       expect(b.x - b.len / 2).toBeCloseTo(a.x + a.len / 2, 5);
     }
-  });
-
-  it("garde la place des phrases et ajoute les nouvelles au bout", () => {
-    const first = rugOrder(["a", "b", "c", "d"], []);
-    expect([...first].sort()).toEqual(["a", "b", "c", "d"]);
-    expect(rugOrder(["a", "b", "c", "d"], [])).toEqual(first);
-    const next = rugOrder(["e", "a", "b", "c", "d"], first);
-    expect(next).toEqual([...first, "e"]);
-    expect(rugOrder(["a", "c", "d", "e"], next)).toEqual(next.filter((k) => k !== "b"));
   });
 
   it("bords irréguliers fixes d'une ouverture à l'autre", () => {

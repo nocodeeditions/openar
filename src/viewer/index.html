@@ -169,6 +169,7 @@
   #reader-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;opacity:.8;font-size:15px;text-decoration:underline;text-underline-offset:4px}
   #reader-back[hidden]{display:none}
   #mode,#allow{white-space:pre-line}
+  #made-with.is-floating{position:fixed;left:16px;right:16px;margin:0;text-align:center}
   #made-with a{color:inherit;text-decoration:underline;text-underline-offset:3px}
   #geo{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border-radius:20px;background:rgba(0,0,0,.7);text-align:center}
   #geo[hidden],#geo-arrow[hidden]{display:none}
@@ -229,7 +230,7 @@
   .card__by{font-size:13px;line-height:1.3;opacity:.75;overflow-wrap:anywhere}
   #info-card{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.7);box-sizing:border-box;touch-action:auto}
   .info__box{width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px;border-radius:18px;background:#1f2024;color:#eee;text-align:left;-webkit-user-select:text;user-select:text}
-  .info__box h2{margin:0;font-size:22px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+  .info__box h2{margin:0;font-size:22px;font-weight:600;font-style:italic;line-height:1.25;overflow-wrap:anywhere}
   .info__box a{color:#fff;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
   #info-authors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.35}
   #info-authors a{margin-left:6px;font-size:14px;opacity:.85}
@@ -249,7 +250,8 @@
   .target{display:flex;flex-direction:column;gap:6px;margin:0}
   .target img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff}
   .target figcaption{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
-  #info-close{align-self:flex-end;min-height:44px;margin-top:6px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer}
+  #info-close{align-self:flex-end;min-height:44px;margin-top:6px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  #info-close:hover,#info-close:focus-visible{background:#fff;color:#111;border-color:#fff}
 </style>
 </head>
 <body>

@@ -7,7 +7,17 @@
 import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
-import { extractPhrases, hash01, knockoutRuns, layRug, type Phrase, type PhraseLine, type PlacedBand, rugOrder, stackTowers } from "./wall-layout.ts";
+import { extractPhrases, hash01, knockoutRuns, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
+
+/** Copie mélangée au hasard (Fisher-Yates). */
+function shuffle<T>(list: readonly T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j] as T, a[i] as T];
+  }
+  return a;
+}
 
 const DEFAULT_FAMILY = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const FONT_PX = 120;
@@ -319,9 +329,9 @@ export class PhraseWall implements Media {
   private timer = 0;
   private pending = 0;
   private disposed = false;
-  /** Tapis : ordre des phrases (clés), gardé d'une mise à jour à l'autre pour que les briques restent en place. */
+  /** Tapis : phrases (clés) de la dernière pose, pour faire tomber seulement les nouvelles. */
   private rugKeys: string[] = [];
-  /** Tapis : nombre de rangées à l'ouverture (le centre du tapis ne bouge plus quand des rangées s'ajoutent). */
+  /** Tapis : nombre de rangées de la dernière pose (le tapis est centré dessus). */
   private rugRows = 0;
 
   private constructor(
@@ -417,7 +427,10 @@ export class PhraseWall implements Media {
     const w = this.w;
     // Couleurs alternées dans chaque tour : fond de la couleur de l'objet et texte noir, puis l'inverse.
     const black: Rgb = [0, 0, 0];
-    const arts = this.phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
+    // Ordre des phrases au hasard, nouveau à chaque ouverture et à chaque changement de la liste (demande de Rudy) ;
+    // le tapis mélange lui-même ses briques.
+    const phrases = w.layout === "Rug" ? this.phrases : shuffle(this.phrases);
+    const arts = phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
     if (w.layout === "Rug") {
       this.buildRug(arts, settled);
       if (settled) this.update(0);
@@ -480,7 +493,8 @@ export class PhraseWall implements Media {
       return n ? `${ph.text}\u0000${n}` : ph.text;
     });
     const before = new Set(this.rugKeys);
-    this.rugKeys = rugOrder(keys, this.rugKeys);
+    // Au hasard à chaque fois (ouverture, phrase ajoutée ou retirée) : la forme du tapis change un peu.
+    this.rugKeys = shuffle(keys);
     const at = new Map(keys.map((k, i) => [k, i]));
     const order = this.rugKeys.map((k) => at.get(k) ?? 0);
     const ratios = order.map((i) => {
@@ -488,7 +502,7 @@ export class PhraseWall implements Media {
       return a ? a.pw / a.h : 1;
     });
     const { bricks, rows } = layRug(ratios, { width: w.rugWidth, row: w.rugRow, max: w.rugMax, edge: w.rugEdge });
-    if (!this.rugRows || !settled) this.rugRows = rows;
+    this.rugRows = rows;
     const depth = w.rugRow;
     for (const b of bricks) {
       const i = order[b.index] ?? 0;
