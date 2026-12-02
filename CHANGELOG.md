@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.41.1 — 2026-12-02
+
+- **Photo noire et scène abîmée sur iPhone** (essai de Rudy avec les tours de punchlines, photo carrée) : les objets étaient rendus à 3024 × 3024 pour la photo, deux fois plus de pixels qu'une photo au format de l'écran. Avec les 290 bandes déjà en mémoire, l'iPhone manquait de mémoire graphique : photo entièrement noire (publiée telle quelle sur Punchlines), puis textures de la scène perdues. Les objets sont maintenant rendus en 3 millions de pixels au plus (1732 × 1732 pour une photo carrée), puis agrandis à la taille de la photo. La caméra garde sa pleine taille. La mémoire de la photo est rendue tout de suite après.
+- **Si la mémoire graphique est quand même perdue**, le lecteur recharge la scène au lieu de la laisser abîmée, après la fermeture de la photo affichée (une photo en attente d'envoi reste sur le téléphone).
+- `?debug` montre la taille du rendu des objets.
+- **Vérifié** : eslint, tsc, 83 tests ; photo carrée et publication en local dans Chrome. **Non vérifié** : iPhone avec les tours (c'est l'essai à refaire).
+
 ## 0.41.0 — 2026-12-02
 
 - **Photos carrées** (tous les projets, demande de Rudy) : Propriétés › Projet › « Photos du visiteur » › **Photos carrées**. La photo garde le centre de l'écran, en 3024 × 3024 pixels comme les photos AR de Punchlines : caméra et objets sont recadrés ensemble, sans perte de netteté. Les vidéos gardent le format de l'écran. Désactivé par défaut.

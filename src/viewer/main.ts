@@ -770,6 +770,8 @@ async function start8w(): Promise<void> {
 
 /** Arrête le moteur et rend la main à notre rendu (repli sur le gyroscope). */
 function stop8w(): void {
+  // 8th Wall peut lâcher son contexte WebGL en s'arrêtant : ce n'est pas un manque de mémoire.
+  xr8Stopped = true;
   try {
     xr8?.stop();
     xr8?.clearCameraPipelineModules();
@@ -1212,6 +1214,12 @@ const PHOTO_MAX = 4032;
 const PHOTO_PIXELS = 16_000_000;
 /** Côté long maximal du rendu des objets (cartes graphiques des téléphones). */
 const PHOTO_3D_MAX = 3072;
+/**
+ * Pixels au plus du rendu des objets, agrandi ensuite à la taille de la photo. Au-delà, l'iPhone manque de mémoire
+ * graphique avec une scène lourde (tours de 290 phrases, photo carrée de 3024 × 3024 en 0.41.0) : photo noire et
+ * textures de la scène perdues.
+ */
+const PHOTO_3D_PIXELS = 3_000_000;
 /** Côté d'une photo carrée (comme les photos AR de l'ancienne page). */
 const PHOTO_SQUARE = 3024;
 
@@ -1347,7 +1355,8 @@ function drawObjects(g: CanvasRenderingContext2D, w: number, h: number, fx = 1, 
     cam.projectionMatrix.premultiply(new THREE.Matrix4().makeScale(1 / fx, 1 / fy, 1));
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
-  const k = Math.min(1, Math.min(PHOTO_3D_MAX, renderer.capabilities.maxTextureSize) / Math.max(w, h));
+  const k = Math.min(1, Math.min(PHOTO_3D_MAX, renderer.capabilities.maxTextureSize) / Math.max(w, h), Math.sqrt(PHOTO_3D_PIXELS / (w * h)));
+  diag("objets", `rendus en ${Math.round(w * k)}×${Math.round(h * k)} pour une photo de ${w}×${h}`);
   const color = renderer.getClearColor(new THREE.Color());
   const alpha = renderer.getClearAlpha();
   const display = renderer.domElement.style.display;
@@ -1547,6 +1556,9 @@ async function takePhoto(): Promise<void> {
     const c = await capture();
     if (!c) throw new Error("photo impossible");
     const jpeg = await new Promise<Blob | null>((resolve) => c.canvas.toBlob(resolve, "image/jpeg", 0.95));
+    // Mémoire de la photo rendue tout de suite (l'iPhone limite la mémoire de toutes les toiles de la page).
+    c.canvas.width = 0;
+    c.canvas.height = 0;
     if (!jpeg) throw new Error("photo vide");
     // Le canevas n'a pas de métadonnées : date et position (celle de la photo du capteur, sinon celle du téléphone).
     const raw = new Uint8Array(await jpeg.arrayBuffer());
@@ -1912,7 +1924,23 @@ ui.shootBtn.addEventListener("click", () => {
 ui.photoClose.addEventListener("click", () => {
   ui.photoVideo.pause();
   ui.photo.hidden = true;
+  if (gpuLost) location.reload();
 });
+
+// Mémoire graphique perdue (téléphone à court de mémoire) : les textures de la scène sont perdues et elle s'affiche
+// abîmée. On recharge la page, mais pas sous une photo ou une vidéo encore affichée : à sa fermeture.
+let gpuLost = false;
+let xr8Stopped = false;
+function onGpuLost(e: Event): void {
+  if (gpuLost || (e.target === ui.xr8 && xr8Stopped)) return;
+  gpuLost = true;
+  console.warn("contexte WebGL perdu");
+  if (ui.photo.hidden) {
+    toast("Le téléphone a manqué de mémoire : la scène redémarre");
+    window.setTimeout(() => location.reload(), 1500);
+  }
+}
+for (const c of [renderer.domElement, ui.xr8]) c.addEventListener("webglcontextlost", onGpuLost);
 ui.photoSave.addEventListener("click", () => {
   if (!shotUrl || !shot) return;
   // iPhone : un téléchargement irait dans Fichiers ; la feuille de partage propose « Enregistrer l'image » (Photos).
@@ -1990,6 +2018,7 @@ ui.photoSend.addEventListener("click", () => {
     .then((r) => {
       ui.photoVideo.pause();
       ui.photo.hidden = true;
+      if (gpuLost) window.setTimeout(() => location.reload(), 2500);
       toast(r === "queued" ? "Pas de réseau : la photo reste sur le téléphone, elle partira toute seule" : `Photo publiée sur ${site.name} !`);
     })
     .catch((e: unknown) => {
