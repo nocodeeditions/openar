@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../../src/sdk/index.ts";
-import { postsToPunchlines, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos } from "./punchlines.ts";
+import { postsToPunchlines, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -36,5 +36,12 @@ describe("Photos sur la carte de Punchlines", () => {
     p.photos = { post: { url: "https://exemple.fr/photos", name: "Exemple" } };
     setPunchlinesPhotos(p, false);
     expect(p.photos.post?.name).toBe("Exemple");
+  });
+});
+
+describe("Tapis de punchlines", () => {
+  it("toutes les phrases de Punchlines, 15 cm de haut, 7,5 m de large", () => {
+    const w = punchlinesRug();
+    expect([w.layout, w.provider, w.max, w.rugRow, w.rugWidth, w.rugMax, w.rugEdge]).toEqual(["Rug", "Punchlines", 0, 0.15, 7.5, 10, 1]);
   });
 });

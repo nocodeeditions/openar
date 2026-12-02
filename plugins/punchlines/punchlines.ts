@@ -26,6 +26,11 @@ export function setPunchlinesPhotos(p: Project, on: boolean): void {
   else delete p.photos;
 }
 
+/** Tapis (choix de Rudy, 2 décembre) : toutes les phrases au hasard, bord à bord, 15 cm de haut, 7,5 m de large. */
+export function punchlinesRug(): WallSettings {
+  return { ...punchlinesTowers(), layout: "Rug", rugWidth: 7.5, rugRow: 0.15, rugMax: 10, rugEdge: 1 };
+}
+
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */
 export function punchlinesTowers(): WallSettings {
   return {

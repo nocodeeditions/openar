@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.43.0 — 2026-12-02
+
+- **Tapis de punchlines** (idée et réglages de Rudy, croquis du 2 décembre) : nouvelle disposition « Tapis » du mur de phrases, et tuile **« Tapis »** dans la section Punchlines du panneau Contenu. Les phrases sont des briques posées à plat, **bord à bord**, en rangées : même hauteur pour toutes (**15 cm**), longueur qui suit la phrase entre 2,5 et **10 fois** la hauteur (une phrase plus longue défile dans sa brique), rangées de **7,5 m** dont le début et la fin sont décalés au hasard (**± 1 m**, bords irréguliers). **Toutes les phrases**, dans un ordre **au hasard** (fixe d'une ouverture à l'autre) : avec les 290 punchlines, environ 7,5 × 7,5 m.
+- **Une punchline ajoutée arrive en direct** : elle tombe en place au bout du tapis, sans déplacer les autres briques. À l'ouverture, les briques tombent en place rangée après rangée.
+- Noir et blanc en alternance d'une brique à l'autre, une rangée sur deux défile dans l'autre sens, rectangles inversés comme dans les tours (même rendu par la carte graphique). Les phrases se lisent depuis le bord où l'on se tient en posant le tapis.
+- Réglages du tapis dans les propriétés : largeur, hauteur des phrases, brique la plus longue, bords irréguliers (`rugWidth`, `rugRow`, `rugMax`, `rugEdge`).
+- **Vérifié** : eslint, tsc, 87 tests (placement des briques, ordre gardé, nouvelles phrases au bout) ; lecteur et éditeur en local dans Chrome avec les 290 vraies phrases. **Non vérifié** : iPhone (mémoire : environ 60 Mo de textures pour le tapis, netteté au sol) ; arrivée en direct vue seulement par les tests.
+
 ## 0.42.0 — 2026-12-02
 
 - **Mur de phrases bien plus léger : animation faite par la carte graphique** (vidéo saccadée avec les tours de punchlines, demande de Rudy). Avant, chaque bande était redessinée puis renvoyée à la carte graphique à chaque image : 290 bandes, près de 9 000 envois par seconde ; la vidéo iPhone de Rudy tournait à **7 images/s** (mesuré sur son fichier). Maintenant chaque phrase est envoyée **une seule fois** (en blanc sur transparent, plus une ligne de pixels pour ses rectangles inversés) et un petit shader place, à chaque image, la phrase et les rectangles (deux décalages par bande). Même rendu : phrase dans un sens, rectangles dans l'autre, phrase en couleur de fond dans les rectangles, alternance des couleurs. Mémoire aussi divisée par cinq environ (une toile par bande au lieu de trois).

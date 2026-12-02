@@ -139,3 +139,72 @@ export function stackTowers(heights: readonly number[], count: number, spacing: 
     return { index: i, tower: t, level, x, y: round(y), z, height: h };
   });
 }
+
+/** Réglages du tapis, en mètres (voir WallSettings). */
+export interface RugShape {
+  /** Largeur visée de chaque rangée. */
+  width: number;
+  /** Hauteur des phrases = profondeur d'une rangée. */
+  row: number;
+  /** Brique la plus longue, en hauteurs de phrase (une phrase plus longue défile dans sa brique). */
+  max: number;
+  /** Bords irréguliers : début et fin de chaque rangée décalés au hasard, jusqu'à cette distance. */
+  edge: number;
+}
+
+/** Brique la plus courte, en hauteurs de phrase (une phrase plus courte s'y répète). */
+export const RUG_MIN = 2.5;
+
+/** Une brique du tapis : phrase (rang dans l'ordre du tapis), rangée, centre en x, longueur. */
+export interface RugBrick {
+  index: number;
+  row: number;
+  x: number;
+  len: number;
+}
+
+/** Nombre pseudo-aléatoire fixe entre 0 et 1 pour une clé (le tapis garde sa forme d'une ouverture à l'autre). */
+export function hash01(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Ordre des phrases du tapis. La première fois : au hasard (fixe pour une phrase donnée). Ensuite les phrases déjà
+ * posées gardent leur ordre (une phrase retirée laisse filer les suivantes) et les nouvelles s'ajoutent au bout : une
+ * punchline arrivée en direct se pose sans déplacer les autres.
+ */
+export function rugOrder(keys: readonly string[], prev: readonly string[]): string[] {
+  if (prev.length === 0) return [...keys].sort((a, b) => hash01(a) - hash01(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const present = new Set(keys);
+  const kept = prev.filter((k) => present.has(k));
+  const seen = new Set(kept);
+  return [...kept, ...keys.filter((k) => !seen.has(k))];
+}
+
+/**
+ * Tapis : briques de phrases bord à bord, en rangées. Longueur d'une brique = hauteur × rapport largeur/hauteur de la
+ * phrase (`ratios`, dans l'ordre du tapis), borné entre RUG_MIN et `max`. Chaque rangée commence et finit à une place
+ * tirée au hasard (fixe pour la rangée) autour de ± width/2 ; on passe à la suivante une fois sa fin dépassée.
+ */
+export function layRug(ratios: readonly number[], s: RugShape): { bricks: RugBrick[]; rows: number } {
+  const bricks: RugBrick[] = [];
+  const half = s.width / 2;
+  const start = (r: number) => -half - hash01(`debut ${r}`) * s.edge;
+  const end = (r: number) => half + (hash01(`fin ${r}`) - 0.5) * s.edge;
+  let row = 0;
+  let x = start(0);
+  ratios.forEach((ratio, index) => {
+    if (x >= end(row)) {
+      row++;
+      x = start(row);
+    }
+    const len = s.row * Math.min(Math.max(ratio, RUG_MIN), Math.max(s.max, RUG_MIN));
+    bricks.push({ index, row, x: round(x + len / 2), len: round(len) });
+    x += len;
+  });
+  return { bricks, rows: bricks.length ? row + 1 : 0 };
+}

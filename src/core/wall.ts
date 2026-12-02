@@ -7,13 +7,17 @@
 import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
-import { extractPhrases, knockoutRuns, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
+import { extractPhrases, hash01, knockoutRuns, layRug, type Phrase, type PhraseLine, type PlacedBand, rugOrder, stackTowers } from "./wall-layout.ts";
 
 const DEFAULT_FAMILY = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const FONT_PX = 120;
 const FETCH_TIMEOUT = 5000;
 /** Montée des bandes à l'ouverture : durée et décalages (comme les tours de l'ancienne page AR). */
 const RISE = { duration: 1.6, perLevel: 0.12, perTower: 0.08, from: -0.5 };
+/** Tapis : les briques tombent en place depuis cette hauteur (m), rangée après rangée. */
+const DROP = { from: 0.6, perRow: 0.05, jitter: 0.25 };
+/** Tapis : juste au-dessus du sol (le sol d'ombre est à 0). */
+const RUG_Y = 0.003;
 
 // ---------- police ----------
 
@@ -117,21 +121,28 @@ function textArt(text: string, family: string, knockout: boolean): Art {
   };
 }
 
+/**
+ * Tapis : hauteur de la texture d'une brique, en pixels (64 px pour 15 cm, la densité des tours), et largeur au plus
+ * (une phrase très longue est un peu moins nette).
+ */
+const RUG_TEX_H = 64;
+const RUG_TEX_MAX = 2048;
+
 /** Largeur de la bande des rectangles inversés (une ligne de pixels par bande, pour des bords nets). */
 const MASK_W = 1024;
 
 /** Une répétition de la phrase en blanc sur fond transparent, raccordée aux répétitions voisines (défilement sans couture). */
-function textStrip(art: Art, texH: number): HTMLCanvasElement {
+function textStrip(art: Art, texW: number, texH: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
-  c.width = TEX_W;
+  c.width = texW;
   c.height = texH;
   const ctx = c.getContext("2d");
   if (!ctx) return c;
-  const sc = TEX_W / art.pw;
+  // Échelle propre à chaque axe : une phrase très longue (tapis) peut être resserrée en largeur.
   ctx.fillStyle = "#fff";
   for (const copy of [-1, 0, 1]) {
     ctx.save();
-    ctx.scale(sc, sc);
+    ctx.scale(texW / art.pw, texH / art.h);
     ctx.translate(copy * art.pw, 0);
     art.paint(ctx);
     ctx.restore();
@@ -201,9 +212,13 @@ class BandTexture {
     bg: Rgb,
     fg: Rgb,
     start: number,
+    rug = false,
   ) {
-    const texH = Math.max(2, Math.round((art.h / art.pw) * TEX_W));
-    this.text = new THREE.CanvasTexture(textStrip(art, texH));
+    // Tours : une face d'1 m montre une répétition, sur TEX_W pixels. Tapis : la répétition fait toute la longueur de
+    // la phrase, à hauteur fixe.
+    const texW = rug ? Math.min(RUG_TEX_MAX, Math.max(8, Math.round((art.pw / art.h) * RUG_TEX_H))) : TEX_W;
+    const texH = rug ? RUG_TEX_H : Math.max(2, Math.round((art.h / art.pw) * TEX_W));
+    this.text = new THREE.CanvasTexture(textStrip(art, texW, texH));
     this.text.wrapS = THREE.RepeatWrapping;
     this.text.anisotropy = 4;
     this.mask = art.rects.length ? new THREE.CanvasTexture(maskStrip(art)) : null;
@@ -287,6 +302,8 @@ interface Band {
   rate: number;
   /** Délai de montée (s) ; négatif : déjà en place (bande arrivée après l'ouverture). */
   delay: number;
+  /** Hauteur de départ de la montée (tours : sous le sol ; tapis : au-dessus, la brique tombe). */
+  from: number;
 }
 
 export class PhraseWall implements Media {
@@ -302,6 +319,10 @@ export class PhraseWall implements Media {
   private timer = 0;
   private pending = 0;
   private disposed = false;
+  /** Tapis : ordre des phrases (clés), gardé d'une mise à jour à l'autre pour que les briques restent en place. */
+  private rugKeys: string[] = [];
+  /** Tapis : nombre de rangées à l'ouverture (le centre du tapis ne bouge plus quand des rangées s'ajoutent). */
+  private rugRows = 0;
 
   private constructor(
     private readonly w: WallSettings,
@@ -397,6 +418,11 @@ export class PhraseWall implements Media {
     // Couleurs alternées dans chaque tour : fond de la couleur de l'objet et texte noir, puis l'inverse.
     const black: Rgb = [0, 0, 0];
     const arts = this.phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
+    if (w.layout === "Rug") {
+      this.buildRug(arts, settled);
+      if (settled) this.update(0);
+      return;
+    }
     const places = stackTowers(
       arts.map((art) => (w.width * art.h) / art.pw),
       w.towers,
@@ -426,7 +452,7 @@ export class PhraseWall implements Media {
       // Vitesse en centièmes de la taille de la police par seconde, comme sur la page AR d'origine : la phrase défile
       // à la même allure par rapport à ses lettres, donc plus vite sur une bande haute (phrase courte).
       const rate = w.speed * art.unit * (inverse ? 1 : -1);
-      this.bands.push({ place, group, anim, rate, delay: settled ? -2 * RISE.duration : place.level * RISE.perLevel + place.tower * RISE.perTower });
+      this.bands.push({ place, group, anim, rate, delay: settled ? -2 * RISE.duration : place.level * RISE.perLevel + place.tower * RISE.perTower, from: RISE.from });
       if (!shadows.has(place.tower)) {
         shadows.add(place.tower);
         const sh = towerShadow(s);
@@ -436,6 +462,61 @@ export class PhraseWall implements Media {
       }
     });
     if (settled) this.update(0);
+  }
+
+  /**
+   * Tapis : une brique par phrase, à plat, bord à bord, en rangées (layRug). Une rangée sur deux défile dans l'autre
+   * sens ; couleurs alternées d'une brique à l'autre. À l'ouverture, les briques tombent en place rangée après rangée ;
+   * ensuite, seule une phrase nouvelle tombe, au bout du tapis.
+   */
+  private buildRug(arts: Art[], settled: boolean): void {
+    const w = this.w;
+    const black: Rgb = [0, 0, 0];
+    // Clé d'une phrase : son texte (et son rang s'il revient plusieurs fois).
+    const seen = new Map<string, number>();
+    const keys = this.phrases.map((ph) => {
+      const n = seen.get(ph.text) ?? 0;
+      seen.set(ph.text, n + 1);
+      return n ? `${ph.text}\u0000${n}` : ph.text;
+    });
+    const before = new Set(this.rugKeys);
+    this.rugKeys = rugOrder(keys, this.rugKeys);
+    const at = new Map(keys.map((k, i) => [k, i]));
+    const order = this.rugKeys.map((k) => at.get(k) ?? 0);
+    const ratios = order.map((i) => {
+      const a = arts[i];
+      return a ? a.pw / a.h : 1;
+    });
+    const { bricks, rows } = layRug(ratios, { width: w.rugWidth, row: w.rugRow, max: w.rugMax, edge: w.rugEdge });
+    if (!this.rugRows || !settled) this.rugRows = rows;
+    const depth = w.rugRow;
+    for (const b of bricks) {
+      const i = order[b.index] ?? 0;
+      const art = arts[i];
+      const key = this.rugKeys[b.index] ?? "";
+      if (!art) continue;
+      const inverse = (b.row + b.index) % 2 === 1;
+      const anim = new BandTexture(art, inverse ? black : this.color, inverse ? this.color : black, hash01(key), true);
+      // La texture montre une répétition de la phrase sur sa longueur entière (hauteur × rapport) : la brique, plus
+      // courte ou plus longue, en montre une partie ou la répète.
+      const geo = new THREE.PlaneGeometry(b.len, depth);
+      const k = b.len / (depth * (art.pw / art.h));
+      const uv = geo.getAttribute("uv");
+      for (let j = 0; j < uv.count; j++) uv.setX(j, uv.getX(j) * k);
+      const m = new THREE.Mesh(geo, anim.material);
+      m.rotation.x = -Math.PI / 2;
+      const group = new THREE.Group();
+      group.add(m);
+      // Rangée 0 devant (vers le visiteur), les suivantes vers le fond ; centré sur le nombre de rangées d'ouverture.
+      const z = (this.rugRows / 2 - b.row - 0.5) * depth;
+      group.position.set(b.x, RUG_Y, z);
+      this.root.add(group);
+      const place: PlacedBand = { index: i, tower: 0, level: b.row, x: b.x, y: RUG_Y, z, height: depth };
+      const rate = w.speed * art.unit * (b.row % 2 ? 1 : -1);
+      const fresh = settled && before.size > 0 && !before.has(key);
+      const delay = !settled ? b.row * DROP.perRow + hash01(`${key} chute`) * DROP.jitter : fresh ? this.time : -2 * RISE.duration;
+      this.bands.push({ place, group, anim, rate, delay, from: RUG_Y + DROP.from });
+    }
   }
 
   get playing(): boolean {
@@ -451,7 +532,7 @@ export class PhraseWall implements Media {
     this.time = 0;
     this.running = autoplay;
     for (const b of this.bands) {
-      b.group.position.y = autoplay && b.delay >= 0 ? RISE.from : b.place.y;
+      b.group.position.y = autoplay && b.delay >= 0 ? b.from : b.place.y;
       if (!autoplay) b.delay = 0;
     }
     if (autoplay) for (const b of this.bands) if (b.delay < 0) b.delay = 0;
@@ -464,7 +545,7 @@ export class PhraseWall implements Media {
       if (b.rate && dt) b.anim.move(b.rate * dt);
       const t = Math.min(Math.max((this.time - b.delay) / RISE.duration, 0), 1);
       const e = 1 - Math.pow(1 - t, 4);
-      b.group.position.y = RISE.from + (b.place.y - RISE.from) * e;
+      b.group.position.y = b.from + (b.place.y - b.from) * e;
     }
   }
 

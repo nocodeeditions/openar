@@ -49,7 +49,7 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
   return (
     <>
       <h3 className="section-title">Mur de phrases</h3>
-      <Field label="Disposition" hint="Le globe et l'arbre viendront s'ajouter ici.">
+      <Field label="Disposition" hint="La sphère et l'arbre viendront s'ajouter ici.">
         <Select value={wall.layout} options={WALL_LAYOUTS.map((l) => ({ value: l, label: WALL_LAYOUT_LABEL[l] }))} onChange={(v) => set((w) => (w.layout = v))} />
       </Field>
       {wall.provider ? (
@@ -110,15 +110,34 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       <Field label="Défilement" hint="Vitesse par rapport à la taille des lettres : 50, une demi-lettre par seconde ; 0, des phrases fixes. Une phrase courte, sur une bande plus haute, défile plus vite.">
         <NumberInput value={wall.speed} min={WALL_LIMITS.speed[0]} max={WALL_LIMITS.speed[1]} step={5} digits={0} onChange={(v) => set((w) => (w.speed = v), "speed")} />
       </Field>
-      <Field label="Nombre de tours">
-        <NumberInput value={wall.towers} min={WALL_LIMITS.towers[0]} max={WALL_LIMITS.towers[1]} step={1} digits={0} onChange={(v) => set((w) => (w.towers = Math.round(v)), "towers")} />
-      </Field>
-      <Field label="Écart entre le centre et les tours">
-        <NumberInput value={wall.spacing * 100} min={WALL_LIMITS.spacing[0] * 100} max={WALL_LIMITS.spacing[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.spacing = v / 100), "spacing")} />
-      </Field>
-      <Field label="Largeur d'une tour">
-        <NumberInput value={wall.width * 100} min={WALL_LIMITS.width[0] * 100} max={WALL_LIMITS.width[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.width = v / 100), "width")} />
-      </Field>
+      {wall.layout === "Rug" ? (
+        <>
+          <Field label="Largeur du tapis" hint="Les rangées s'ajoutent vers le fond jusqu'à poser toutes les phrases.">
+            <NumberInput value={wall.rugWidth * 100} min={WALL_LIMITS.rugWidth[0] * 100} max={WALL_LIMITS.rugWidth[1] * 100} step={50} digits={0} unit="cm" onChange={(v) => set((w) => (w.rugWidth = v / 100), "rugWidth")} />
+          </Field>
+          <Field label="Hauteur des phrases" hint="La même pour toutes : c'est la profondeur d'une rangée.">
+            <NumberInput value={wall.rugRow * 100} min={WALL_LIMITS.rugRow[0] * 100} max={WALL_LIMITS.rugRow[1] * 100} step={1} digits={0} unit="cm" onChange={(v) => set((w) => (w.rugRow = v / 100), "rugRow")} />
+          </Field>
+          <Field label="Brique la plus longue" hint="En hauteurs de phrase. Une phrase plus longue défile dans sa brique ; la plus courte fait 2,5 hauteurs.">
+            <NumberInput value={wall.rugMax} min={WALL_LIMITS.rugMax[0]} max={WALL_LIMITS.rugMax[1]} step={0.5} digits={1} onChange={(v) => set((w) => (w.rugMax = v), "rugMax")} />
+          </Field>
+          <Field label="Bords irréguliers" hint="Début et fin de chaque rangée décalés au hasard, jusqu'à cette distance.">
+            <NumberInput value={wall.rugEdge * 100} min={WALL_LIMITS.rugEdge[0] * 100} max={WALL_LIMITS.rugEdge[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.rugEdge = v / 100), "rugEdge")} />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label="Nombre de tours">
+            <NumberInput value={wall.towers} min={WALL_LIMITS.towers[0]} max={WALL_LIMITS.towers[1]} step={1} digits={0} onChange={(v) => set((w) => (w.towers = Math.round(v)), "towers")} />
+          </Field>
+          <Field label="Écart entre le centre et les tours">
+            <NumberInput value={wall.spacing * 100} min={WALL_LIMITS.spacing[0] * 100} max={WALL_LIMITS.spacing[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.spacing = v / 100), "spacing")} />
+          </Field>
+          <Field label="Largeur d'une tour">
+            <NumberInput value={wall.width * 100} min={WALL_LIMITS.width[0] * 100} max={WALL_LIMITS.width[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.width = v / 100), "width")} />
+          </Field>
+        </>
+      )}
       <Field label="Phrases au plus" hint="0 : toutes les phrases, sans limite.">
         <NumberInput value={wall.max} min={WALL_LIMITS.max[0]} max={WALL_LIMITS.max[1]} step={10} digits={0} onChange={(v) => set((w) => (w.max = Math.round(v)), "max")} />
       </Field>

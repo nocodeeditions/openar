@@ -90,10 +90,10 @@ export interface Asset {
   target?: string;
 }
 
-/** Dispositions d'un mur de phrases (le globe et l'arbre viendront s'ajouter ici). */
-export type WallLayout = "Towers";
-export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers"];
-export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours" };
+/** Dispositions d'un mur de phrases (la sphère et l'arbre viendront s'ajouter ici). */
+export type WallLayout = "Towers" | "Rug";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis" };
 
 /**
  * Mur de phrases : des bandes de texte qui défilent, placées automatiquement selon une disposition. Les phrases sont
@@ -128,6 +128,14 @@ export interface WallSettings {
   spacing: number;
   /** Tours : largeur d'une tour (côté du prisme), en mètres. */
   width: number;
+  /** Tapis : largeur visée des rangées, en mètres. */
+  rugWidth: number;
+  /** Tapis : hauteur des phrases (profondeur d'une rangée), en mètres, la même pour toutes. */
+  rugRow: number;
+  /** Tapis : brique la plus longue, en hauteurs de phrase (une phrase plus longue défile dans sa brique). */
+  rugMax: number;
+  /** Tapis : bords irréguliers, décalage au hasard du début et de la fin des rangées, en mètres. */
+  rugEdge: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -140,7 +148,18 @@ export interface WallSettings {
 /** Phrases saisies à la main, au plus (les phrases d'une source ne sont pas limitées). */
 export const WALL_TYPED_MAX = 300;
 
-export const WALL_LIMITS = { towers: [1, 8], spacing: [0, 20], width: [0.1, 10], speed: [0, 500], max: [0, 100000], refresh: [0, 3600] } as const;
+export const WALL_LIMITS = {
+  towers: [1, 8],
+  spacing: [0, 20],
+  width: [0.1, 10],
+  rugWidth: [0.5, 30],
+  rugRow: [0.03, 1],
+  rugMax: [2.5, 40],
+  rugEdge: [0, 5],
+  speed: [0, 500],
+  max: [0, 100000],
+  refresh: [0, 3600],
+} as const;
 
 export const defaultWall = (): WallSettings => ({
   layout: "Towers",
@@ -156,6 +175,10 @@ export const defaultWall = (): WallSettings => ({
   towers: 4,
   spacing: 1,
   width: 1,
+  rugWidth: 7.5,
+  rugRow: 0.15,
+  rugMax: 10,
+  rugEdge: 1,
   max: 80,
   provider: "",
 });
@@ -580,6 +603,10 @@ function parseWall(v: Json): WallSettings {
     towers: Math.round(lim(num(v.towers, d.towers), WALL_LIMITS.towers)),
     spacing: lim(num(v.spacing, d.spacing), WALL_LIMITS.spacing),
     width: lim(num(v.width, d.width), WALL_LIMITS.width),
+    rugWidth: lim(num(v.rugWidth, d.rugWidth), WALL_LIMITS.rugWidth),
+    rugRow: lim(num(v.rugRow, d.rugRow), WALL_LIMITS.rugRow),
+    rugMax: lim(num(v.rugMax, d.rugMax), WALL_LIMITS.rugMax),
+    rugEdge: lim(num(v.rugEdge, d.rugEdge), WALL_LIMITS.rugEdge),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };
