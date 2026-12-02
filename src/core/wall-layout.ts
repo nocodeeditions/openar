@@ -195,3 +195,69 @@ export function layRug(ratios: readonly number[], s: RugShape): { bricks: RugBri
   });
   return { bricks, rows: bricks.length ? row + 1 : 0 };
 }
+
+/** Tropiques : la bande va d'un tropique à l'autre (± 23,44° de latitude). */
+export const TROPIC = (23.44 * Math.PI) / 180;
+
+/** Une brique des Tropiques : phrase (rang dans l'ordre de la pose), rangée, rang dans la rangée, place sur la sphère. */
+export interface GlobeBrick {
+  index: number;
+  row: number;
+  col: number;
+  /** Latitude du centre de la rangée, en radians. */
+  lat: number;
+  /** Longitude du début de la brique et son étendue, en radians. */
+  a0: number;
+  da: number;
+  /** Longueur de la brique sur sa rangée, en mètres. */
+  len: number;
+}
+
+/**
+ * Tropiques : briques de phrases bord à bord, en rangées, sur la bande de ± `phi` de latitude d'une sphère de rayon
+ * `radius`. Le nombre de rangées est choisi pour que toutes les phrases remplissent la bande : la hauteur des phrases
+ * (`height`) en découle. Surface de la bande ≈ n rangées × 2πR·sin(phi)/phi de tour moyen × h, avec h = 2R·phi/n, donc
+ * n² = phi²·S / (π·sin phi), S étant la somme des longueurs de briques en hauteurs de phrase. Les phrases sont
+ * réparties selon le tour de chaque rangée (plus court près des tropiques), puis chaque rangée est ajustée pour faire
+ * le tour exactement (la phrase défile dans sa brique : une brique un peu plus longue en montre davantage).
+ * Chaque rangée commence à une longitude tirée par `random` : les joints sont en quinconce.
+ */
+export function layGlobe(
+  ratios: readonly number[],
+  s: { radius: number; max: number; phi?: number },
+  random: () => number = Math.random,
+): { bricks: GlobeBrick[]; rows: number; height: number } {
+  const phi = s.phi ?? TROPIC;
+  const c = ratios.map((r) => Math.min(Math.max(r, RUG_MIN), Math.max(s.max, RUG_MIN)));
+  const total = c.reduce((a, b) => a + b, 0);
+  if (!total || s.radius <= 0) return { bricks: [], rows: 0, height: 0 };
+  const n = Math.max(1, Math.round(phi * Math.sqrt(total / (Math.PI * Math.sin(phi)))));
+  const step = (2 * phi) / n;
+  const lats = Array.from({ length: n }, (_, k) => -phi + (k + 0.5) * step);
+  const tours = lats.map((l) => Math.cos(l));
+  const tourSum = tours.reduce((a, b) => a + b, 0);
+  const rows: number[][] = lats.map(() => []);
+  let acc = 0;
+  let k = 0;
+  let bound = (total * (tours[0] ?? 0)) / tourSum;
+  c.forEach((ci, i) => {
+    while (k < n - 1 && acc + ci / 2 > bound) {
+      k++;
+      bound += (total * (tours[k] ?? 0)) / tourSum;
+    }
+    rows[k]?.push(i);
+    acc += ci;
+  });
+  const bricks: GlobeBrick[] = [];
+  rows.forEach((list, r) => {
+    const sum = list.reduce((a, i) => a + (c[i] ?? 0), 0);
+    const lat = lats[r] ?? 0;
+    let a = random() * 2 * Math.PI;
+    list.forEach((i, col) => {
+      const da = (2 * Math.PI * (c[i] ?? 0)) / sum;
+      bricks.push({ index: i, row: r, col, lat, a0: a, da, len: da * s.radius * Math.cos(lat) });
+      a += da;
+    });
+  });
+  return { bricks, rows: n, height: s.radius * step };
+}

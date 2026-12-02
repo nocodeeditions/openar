@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultWall, parseProject } from "./model.ts";
-import { extractPhrases, hash01, knockoutRuns, layRug, parseLine, stackTowers, towerPositions } from "./wall-layout.ts";
+import { extractPhrases, hash01, knockoutRuns, layGlobe, layRug, parseLine, stackTowers, towerPositions, TROPIC } from "./wall-layout.ts";
 
 const texts = (data: unknown, field: string, max: number) => extractPhrases(data, field, max).map((p) => p.text);
 
@@ -86,5 +86,29 @@ describe("Tapis", () => {
     expect(layRug([5, 5, 5, 5, 5, 5, 5, 5], s)).toEqual(layRug([5, 5, 5, 5, 5, 5, 5, 5], s));
     expect(hash01("x")).toBeGreaterThanOrEqual(0);
     expect(hash01("x")).toBeLessThan(1);
+  });
+
+  it("pose toutes les phrases des Tropiques entre les tropiques, chaque rangée faisant le tour", () => {
+    const ratios = Array.from({ length: 289 }, (_, i) => 3 + ((i * 7) % 11));
+    const radius = 1.25;
+    const { bricks, rows, height } = layGlobe(ratios, { radius, max: 10 }, () => 0.5);
+    expect(bricks).toHaveLength(289);
+    expect(new Set(bricks.map((b) => b.index)).size).toBe(289);
+    // Les rangées remplissent la bande, de tropique à tropique.
+    expect(rows * height).toBeCloseTo(2 * radius * TROPIC, 6);
+    expect(Math.min(...bricks.map((b) => b.lat)) - height / radius / 2).toBeCloseTo(-TROPIC, 6);
+    for (let r = 0; r < rows; r++) {
+      const row = bricks.filter((b) => b.row === r);
+      expect(row.length).toBeGreaterThan(0);
+      expect(row.reduce((a, b) => a + b.da, 0)).toBeCloseTo(2 * Math.PI, 6);
+      // Bord à bord, dans l'ordre des rangs.
+      row.forEach((b, j) => expect(b.col).toBe(j));
+    }
+    // Briques ajustées de peu : la longueur reste proche de la hauteur × rapport.
+    for (const b of bricks) expect(b.len / (height * Math.min(ratios[b.index] ?? 0, 10))).toBeGreaterThan(0.75);
+    // Plus de phrases : des phrases moins hautes, sur la même sphère.
+    expect(layGlobe([...ratios, ...ratios], { radius, max: 10 }).height).toBeLessThan(height);
+    expect(layGlobe([4, 4], { radius, max: 10 }).rows).toBe(1);
+    expect(layGlobe([], { radius, max: 10 }).bricks).toEqual([]);
   });
 });

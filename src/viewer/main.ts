@@ -30,7 +30,7 @@ import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
 import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
 import { sceneRefusal } from "../core/scene-doc.ts";
-import { FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3 } from "../core/model.ts";
+import { FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3, type WallSettings } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
@@ -530,20 +530,27 @@ let ready3d = false;
 let grid3d: THREE.GridHelper | null = null;
 
 /** Murs de phrases de la scène en cours (leur disposition règle la vue 3D). */
-function sceneWalls(): string[] {
+function sceneWalls(): WallSettings[] {
   const sc = project?.scenes[sceneIndex];
-  return (sc?.nodes ?? []).flatMap((n) => ("Wall" in n.kind ? [n.kind.Wall.layout] : []));
+  return (sc?.nodes ?? []).flatMap((n) => ("Wall" in n.kind ? [n.kind.Wall] : []));
 }
 
 /**
- * Vue 3D adaptée à la scène : point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
+ * Vue 3D adaptée à la scène : sphère des Tropiques entière, point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
  * d'un peu plus haut, sans grille dessous) ; les autres scènes gardent la vue de départ.
  */
 function fit3d(): void {
   if (mode !== "3d") return;
-  const walls = sceneWalls();
+  const all = sceneWalls();
+  const walls = all.map((w) => w.layout);
+  const globe = all.find((w) => w.layout === "Globe");
   if (grid3d) grid3d.visible = !walls.includes("Rug");
-  if (walls.includes("Rug")) {
+  if (globe) {
+    // Tropiques : la sphère entière, vue d'un peu plus haut que son centre.
+    orbit.dist = globe.globeDiameter * 1.3 + 1;
+    orbit.pitch = 0.3;
+    orbit.target.set(0, globe.globeLift + globe.globeDiameter / 2, 0);
+  } else if (walls.includes("Rug")) {
     orbit.dist = 9.5;
     orbit.pitch = 0.7;
     orbit.target.set(0, 0, 0);

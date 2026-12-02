@@ -90,10 +90,10 @@ export interface Asset {
   target?: string;
 }
 
-/** Dispositions d'un mur de phrases (la sphère et l'arbre viendront s'ajouter ici). */
-export type WallLayout = "Towers" | "Rug";
-export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug"];
-export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis" };
+/** Dispositions d'un mur de phrases (l'arbre viendra s'ajouter ici). « Globe » : la bande des Tropiques. */
+export type WallLayout = "Towers" | "Rug" | "Globe";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques" };
 
 /**
  * Mur de phrases : des bandes de texte qui défilent, placées automatiquement selon une disposition. Les phrases sont
@@ -132,10 +132,16 @@ export interface WallSettings {
   rugWidth: number;
   /** Tapis : hauteur des phrases (profondeur d'une rangée), en mètres, la même pour toutes. */
   rugRow: number;
-  /** Tapis : brique la plus longue, en hauteurs de phrase (une phrase plus longue défile dans sa brique). */
+  /** Tapis et Tropiques : brique la plus longue, en hauteurs de phrase (une phrase plus longue défile dans sa brique). */
   rugMax: number;
   /** Tapis : bords irréguliers, décalage au hasard du début et de la fin des rangées, en mètres. */
   rugEdge: number;
+  /** Tropiques : diamètre de la sphère invisible, en mètres (les phrases se resserrent pour toutes y tenir). */
+  globeDiameter: number;
+  /** Tropiques : hauteur du bas de la sphère au-dessus du sol, en mètres. */
+  globeLift: number;
+  /** Tropiques : rotation de la sphère, en tours par minute (0 : fixe). */
+  globeSpin: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -156,6 +162,9 @@ export const WALL_LIMITS = {
   rugRow: [0.03, 1],
   rugMax: [2.5, 40],
   rugEdge: [0, 5],
+  globeDiameter: [0.3, 20],
+  globeLift: [0, 20],
+  globeSpin: [0, 30],
   speed: [0, 500],
   max: [0, 100000],
   refresh: [0, 3600],
@@ -179,6 +188,9 @@ export const defaultWall = (): WallSettings => ({
   rugRow: 0.15,
   rugMax: 10,
   rugEdge: 1,
+  globeDiameter: 2.5,
+  globeLift: 0.5,
+  globeSpin: 1.2,
   max: 80,
   provider: "",
 });
@@ -625,6 +637,9 @@ function parseWall(v: Json): WallSettings {
     rugRow: lim(num(v.rugRow, d.rugRow), WALL_LIMITS.rugRow),
     rugMax: lim(num(v.rugMax, d.rugMax), WALL_LIMITS.rugMax),
     rugEdge: lim(num(v.rugEdge, d.rugEdge), WALL_LIMITS.rugEdge),
+    globeDiameter: lim(num(v.globeDiameter, d.globeDiameter), WALL_LIMITS.globeDiameter),
+    globeLift: lim(num(v.globeLift, d.globeLift), WALL_LIMITS.globeLift),
+    globeSpin: lim(num(v.globeSpin, d.globeSpin), WALL_LIMITS.globeSpin),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };

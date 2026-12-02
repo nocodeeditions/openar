@@ -49,7 +49,7 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
   return (
     <>
       <h3 className="section-title">Mur de phrases</h3>
-      <Field label="Disposition" hint="La sphère et l'arbre viendront s'ajouter ici.">
+      <Field label="Disposition" hint="L'arbre viendra s'ajouter ici.">
         <Select value={wall.layout} options={WALL_LAYOUTS.map((l) => ({ value: l, label: WALL_LAYOUT_LABEL[l] }))} onChange={(v) => set((w) => (w.layout = v))} />
       </Field>
       {wall.provider ? (
@@ -110,7 +110,22 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       <Field label="Défilement" hint="Vitesse par rapport à la taille des lettres : 50, une demi-lettre par seconde ; 0, des phrases fixes. Une phrase courte, sur une bande plus haute, défile plus vite.">
         <NumberInput value={wall.speed} min={WALL_LIMITS.speed[0]} max={WALL_LIMITS.speed[1]} step={5} digits={0} onChange={(v) => set((w) => (w.speed = v), "speed")} />
       </Field>
-      {wall.layout === "Rug" ? (
+      {wall.layout === "Globe" ? (
+        <>
+          <Field label="Diamètre de la sphère" hint="Sphère invisible : les phrases font le tour d'un tropique à l'autre. Leur hauteur s'ajuste pour que toutes y tiennent.">
+            <NumberInput value={wall.globeDiameter * 100} min={WALL_LIMITS.globeDiameter[0] * 100} max={WALL_LIMITS.globeDiameter[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.globeDiameter = v / 100), "globeDiameter")} />
+          </Field>
+          <Field label="Hauteur au-dessus du sol" hint="Du sol au bas de la sphère.">
+            <NumberInput value={wall.globeLift * 100} min={WALL_LIMITS.globeLift[0] * 100} max={WALL_LIMITS.globeLift[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.globeLift = v / 100), "globeLift")} />
+          </Field>
+          <Field label="Rotation" hint="Tours par minute : 1,2, un tour en 50 secondes ; 0, une sphère fixe.">
+            <NumberInput value={wall.globeSpin} min={WALL_LIMITS.globeSpin[0]} max={WALL_LIMITS.globeSpin[1]} step={0.1} digits={1} unit="tr/min" onChange={(v) => set((w) => (w.globeSpin = v), "globeSpin")} />
+          </Field>
+          <Field label="Brique la plus longue" hint="En hauteurs de phrase. Une phrase plus longue défile dans sa brique ; la plus courte fait 2,5 hauteurs.">
+            <NumberInput value={wall.rugMax} min={WALL_LIMITS.rugMax[0]} max={WALL_LIMITS.rugMax[1]} step={0.5} digits={1} onChange={(v) => set((w) => (w.rugMax = v), "rugMax")} />
+          </Field>
+        </>
+      ) : wall.layout === "Rug" ? (
         <>
           <Field label="Largeur du tapis" hint="Les rangées s'ajoutent vers le fond jusqu'à poser toutes les phrases.">
             <NumberInput value={wall.rugWidth * 100} min={WALL_LIMITS.rugWidth[0] * 100} max={WALL_LIMITS.rugWidth[1] * 100} step={50} digits={0} unit="cm" onChange={(v) => set((w) => (w.rugWidth = v / 100), "rugWidth")} />

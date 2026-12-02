@@ -48,6 +48,14 @@ export function punchlinesRug(): WallSettings {
   return { ...punchlinesTowers(), layout: "Rug", rugWidth: 7.5, rugRow: 0.15, rugMax: 10, rugEdge: 1 };
 }
 
+/**
+ * Tropiques (choix de Rudy, 2 décembre) : toutes les phrases en briques sur la bande entre les tropiques d'une sphère
+ * invisible de 2,5 m, 50 cm au-dessus du sol, qui tourne lentement (un tour en 50 s).
+ */
+export function punchlinesGlobe(): WallSettings {
+  return { ...punchlinesTowers(), layout: "Globe", globeDiameter: 2.5, globeLift: 0.5, globeSpin: 1.2, rugMax: 10 };
+}
+
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */
 export function punchlinesTowers(): WallSettings {
   return {

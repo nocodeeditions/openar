@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
-import { extractPhrases, hash01, knockoutRuns, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
+import { extractPhrases, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
 /** Copie mélangée au hasard (Fisher-Yates). */
 function shuffle<T>(list: readonly T[]): T[] {
@@ -28,6 +28,8 @@ const RISE = { duration: 1.6, perLevel: 0.12, perTower: 0.08, from: -0.5 };
 const DROP = { from: 0.6, perRow: 0.05, jitter: 0.25 };
 /** Tapis : juste au-dessus du sol (le sol d'ombre est à 0). */
 const RUG_Y = 0.003;
+/** Tropiques : les briques arrivent de l'extérieur (sphère agrandie de ce facteur), rangée après rangée depuis l'équateur. */
+const GROW = { from: 1.8, perRow: 0.09, jitter: 0.25 };
 
 // ---------- police ----------
 
@@ -302,6 +304,60 @@ function towerShadow(width: number): THREE.Mesh {
   return m;
 }
 
+/** Ombre ronde et douce sous la sphère des Tropiques (diamètre `size`). */
+function roundShadow(size: number): THREE.Mesh {
+  const res = 128;
+  const c = document.createElement("canvas");
+  c.width = res;
+  c.height = res;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(res / 2, res / 2, 0, res / 2, res / 2, res / 2);
+    g.addColorStop(0, "rgba(0,0,0,0.28)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, res, res);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.001;
+  return m;
+}
+
+/**
+ * Brique des Tropiques courbée sur la sphère de rayon `r` (dans les deux sens) : `reps` répétitions de la phrase sur sa
+ * longueur. Vue de dehors, la phrase se lit de gauche à droite ; de dedans, à l'envers (comme les tours).
+ */
+function globeBrick(r: number, b: GlobeBrick, height: number, reps: number): THREE.BufferGeometry {
+  const segA = Math.max(2, Math.ceil(b.da / (Math.PI / 90)));
+  const segL = 3;
+  const lat0 = b.lat - height / r / 2;
+  const dLat = height / r;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= segL; j++) {
+    const lat = lat0 + (dLat * j) / segL;
+    for (let i = 0; i <= segA; i++) {
+      const a = b.a0 + (b.da * i) / segA;
+      pos.push(r * Math.cos(lat) * Math.sin(a), r * Math.sin(lat), r * Math.cos(lat) * Math.cos(a));
+      uv.push((reps * i) / segA, j / segL);
+    }
+  }
+  const w = segA + 1;
+  for (let j = 0; j < segL; j++) {
+    for (let i = 0; i < segA; i++) {
+      const q = j * w + i;
+      idx.push(q, q + 1, q + w + 1, q, q + w + 1, q + w);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
 // ---------- le mur ----------
 
 interface Band {
@@ -314,6 +370,8 @@ interface Band {
   delay: number;
   /** Hauteur de départ de la montée (tours : sous le sol ; tapis : au-dessus, la brique tombe). */
   from: number;
+  /** Tropiques : la brique arrive de l'extérieur de la sphère (`from` est alors l'agrandissement de départ). */
+  grow?: boolean;
 }
 
 export class PhraseWall implements Media {
@@ -329,8 +387,10 @@ export class PhraseWall implements Media {
   private timer = 0;
   private pending = 0;
   private disposed = false;
-  /** Tapis : phrases (clés) de la dernière pose, pour faire tomber seulement les nouvelles. */
+  /** Tapis et Tropiques : phrases (clés) de la dernière pose, pour faire arriver seulement les nouvelles. */
   private rugKeys: string[] = [];
+  /** Tropiques : la sphère, qui tourne sur elle-même. */
+  private globe: THREE.Group | null = null;
   /** Tapis : nombre de rangées de la dernière pose (le tapis est centré dessus). */
   private rugRows = 0;
 
@@ -429,10 +489,11 @@ export class PhraseWall implements Media {
     const black: Rgb = [0, 0, 0];
     // Ordre des phrases au hasard, nouveau à chaque ouverture et à chaque changement de la liste (demande de Rudy) ;
     // le tapis mélange lui-même ses briques.
-    const phrases = w.layout === "Rug" ? this.phrases : shuffle(this.phrases);
+    const phrases = w.layout === "Rug" || w.layout === "Globe" ? this.phrases : shuffle(this.phrases);
     const arts = phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
-    if (w.layout === "Rug") {
-      this.buildRug(arts, settled);
+    if (w.layout === "Rug" || w.layout === "Globe") {
+      if (w.layout === "Rug") this.buildRug(arts, settled);
+      else this.buildGlobe(arts, settled);
       if (settled) this.update(0);
       return;
     }
@@ -478,13 +539,10 @@ export class PhraseWall implements Media {
   }
 
   /**
-   * Tapis : une brique par phrase, à plat, bord à bord, en rangées (layRug). Une rangée sur deux défile dans l'autre
-   * sens ; couleurs alternées d'une brique à l'autre. À l'ouverture, les briques tombent en place rangée après rangée ;
-   * ensuite, seule une phrase nouvelle tombe, au bout du tapis.
+   * Nouvel ordre des phrases, au hasard à chaque fois (ouverture, phrase ajoutée ou retirée) : la forme du tapis change
+   * un peu. `order` : rang de chaque phrase de la pose dans `this.phrases` ; `before` : clés de la pose précédente.
    */
-  private buildRug(arts: Art[], settled: boolean): void {
-    const w = this.w;
-    const black: Rgb = [0, 0, 0];
+  private reorder(): { order: number[]; before: Set<string> } {
     // Clé d'une phrase : son texte (et son rang s'il revient plusieurs fois).
     const seen = new Map<string, number>();
     const keys = this.phrases.map((ph) => {
@@ -493,10 +551,65 @@ export class PhraseWall implements Media {
       return n ? `${ph.text}\u0000${n}` : ph.text;
     });
     const before = new Set(this.rugKeys);
-    // Au hasard à chaque fois (ouverture, phrase ajoutée ou retirée) : la forme du tapis change un peu.
     this.rugKeys = shuffle(keys);
     const at = new Map(keys.map((k, i) => [k, i]));
-    const order = this.rugKeys.map((k) => at.get(k) ?? 0);
+    return { order: this.rugKeys.map((k) => at.get(k) ?? 0), before };
+  }
+
+  /**
+   * Tropiques : une brique par phrase, courbée sur une sphère invisible, en rangées entre les tropiques (layGlobe). La
+   * hauteur des phrases s'ajuste pour qu'elles tiennent toutes. Une rangée sur deux défile dans l'autre sens ; couleurs
+   * alternées d'une brique à l'autre. À l'ouverture, les briques arrivent de l'extérieur, rangée après rangée depuis
+   * l'équateur ; ensuite, seule une phrase nouvelle arrive, les autres sont aussitôt à leur nouvelle place.
+   */
+  private buildGlobe(arts: Art[], settled: boolean): void {
+    const w = this.w;
+    const black: Rgb = [0, 0, 0];
+    const r = w.globeDiameter / 2;
+    const { order, before } = this.reorder();
+    const ratios = order.map((i) => {
+      const a = arts[i];
+      return a ? a.pw / a.h : 1;
+    });
+    const { bricks, rows, height } = layGlobe(ratios, { radius: r, max: w.rugMax });
+    const globe = new THREE.Group();
+    globe.position.y = w.globeLift + r;
+    globe.rotation.y = this.globe?.rotation.y ?? 0;
+    this.globe = globe;
+    this.root.add(globe);
+    this.root.add(roundShadow(w.globeDiameter * 1.1));
+    for (const b of bricks) {
+      const i = order[b.index] ?? 0;
+      const art = arts[i];
+      const key = this.rugKeys[b.index] ?? "";
+      if (!art) continue;
+      const inverse = (b.row + b.col) % 2 === 1;
+      const anim = new BandTexture(art, inverse ? black : this.color, inverse ? this.color : black, hash01(key), true);
+      const m = new THREE.Mesh(globeBrick(r + 0.002, b, height, b.len / (height * (art.pw / art.h))), anim.material);
+      const group = new THREE.Group();
+      group.add(m);
+      globe.add(group);
+      const place: PlacedBand = { index: i, tower: 0, level: b.row, x: 0, y: 0, z: 0, height };
+      const rate = w.speed * art.unit * (b.row % 2 ? 1 : -1);
+      const fresh = settled && before.size > 0 && !before.has(key);
+      const delay = !settled
+        ? Math.abs(b.row - (rows - 1) / 2) * GROW.perRow + hash01(`${key} arrivée`) * GROW.jitter
+        : fresh
+          ? this.time
+          : -2 * RISE.duration;
+      this.bands.push({ place, group, anim, rate, delay, from: GROW.from, grow: true });
+    }
+  }
+
+  /**
+   * Tapis : une brique par phrase, à plat, bord à bord, en rangées (layRug). Une rangée sur deux défile dans l'autre
+   * sens ; couleurs alternées d'une brique à l'autre. À l'ouverture, les briques tombent en place rangée après rangée ;
+   * ensuite, seule une phrase nouvelle tombe, au bout du tapis.
+   */
+  private buildRug(arts: Art[], settled: boolean): void {
+    const w = this.w;
+    const black: Rgb = [0, 0, 0];
+    const { order, before } = this.reorder();
     const ratios = order.map((i) => {
       const a = arts[i];
       return a ? a.pw / a.h : 1;
@@ -546,7 +659,8 @@ export class PhraseWall implements Media {
     this.time = 0;
     this.running = autoplay;
     for (const b of this.bands) {
-      b.group.position.y = autoplay && b.delay >= 0 ? b.from : b.place.y;
+      if (b.grow) b.group.scale.setScalar(autoplay && b.delay >= 0 ? b.from : 1);
+      else b.group.position.y = autoplay && b.delay >= 0 ? b.from : b.place.y;
       if (!autoplay) b.delay = 0;
     }
     if (autoplay) for (const b of this.bands) if (b.delay < 0) b.delay = 0;
@@ -555,11 +669,13 @@ export class PhraseWall implements Media {
   update(dt: number): void {
     if (!this.running) return;
     this.time += dt;
+    if (this.globe && this.w.globeSpin) this.globe.rotation.y += ((this.w.globeSpin * 2 * Math.PI) / 60) * dt;
     for (const b of this.bands) {
       if (b.rate && dt) b.anim.move(b.rate * dt);
       const t = Math.min(Math.max((this.time - b.delay) / RISE.duration, 0), 1);
       const e = 1 - Math.pow(1 - t, 4);
-      b.group.position.y = b.from + (b.place.y - b.from) * e;
+      if (b.grow) b.group.scale.setScalar(b.from + (1 - b.from) * e);
+      else b.group.position.y = b.from + (b.place.y - b.from) * e;
     }
   }
 

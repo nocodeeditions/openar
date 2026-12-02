@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../../src/sdk/index.ts";
-import { backToPunchlines, postsToPunchlines, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesGlobe, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -55,5 +55,10 @@ describe("Retour à Punchlines", () => {
     expect(backToPunchlines(p)).toBe(true);
     setPunchlinesViewer(p, false);
     expect(p.viewer).toEqual({ scenes: true });
+  });
+
+  it("règle les Tropiques comme choisi par Rudy", () => {
+    const w = punchlinesGlobe();
+    expect([w.layout, w.provider, w.max, w.globeDiameter, w.globeLift, w.globeSpin, w.rugMax]).toEqual(["Globe", "Punchlines", 0, 2.5, 0.5, 1.2, 10]);
   });
 });

@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.0 — 2026-12-02
+
+- **Tropiques** (nouvelle disposition du mur de phrases, choix de Rudy) : toutes les phrases en briques bord à bord, en quinconce, sur la bande entre les tropiques (± 23,44°) d'une sphère invisible qui flotte au-dessus du sol. Chaque brique épouse la courbure de la sphère. Le nombre de rangées est calculé pour que toutes les phrases tiennent : leur hauteur s'ajuste (environ 5,5 cm pour 289 phrases sur 2,5 m) ; chaque rangée est ajustée pour faire le tour exactement (la phrase défile dans sa brique, qui en montre un peu plus ou un peu moins). Texte visible à l'envers à l'intérieur, comme les tours.
+- Nouvel ordre au hasard à chaque ouverture et à chaque phrase ajoutée ou retirée ; à l'ouverture, les briques arrivent de l'extérieur, rangée après rangée depuis l'équateur ; ensuite, seule la nouvelle phrase arrive.
+- Réglages (Propriétés) : diamètre de la sphère (2,5 m), hauteur au-dessus du sol (50 cm), rotation en tours par minute (1,2 : un tour en 50 s ; 0 : fixe), brique la plus longue ; le défilement des phrases reste celui de tous les murs.
+- **Plugin Punchlines** : tuile « Tropiques » dans la section Punchlines du panneau Contenu.
+- Vue 3D du lecteur : la sphère entière à l'ouverture, avec la grille et une ombre ronde au sol.
+- **Vérifié** : eslint, tsc, 92 tests (disposition des Tropiques, réglages du plugin) ; lecteur en local, vue 3D à 1440 px (arrivée, vue de départ, vue de dessus à travers la bande), phrase ajoutée en direct. **Non vérifié** : la tuile dans l'éditeur Sonar (thème Sonar réservé à son adresse), le téléphone.
+
 ## 0.44.14 — 2026-12-02
 
 - **Éditeur Sonar réservé par mot de passe** : la connexion par code d'okto.it n'est pas utilisable pour le moment (Oktopod : le service d'authentification n'accepte pas encore d'adresse de retour pour une appli). sonar.nocode-editions.com demande maintenant un mot de passe, puis s'en souvient 30 jours (`/deconnexion` pour sortir).
