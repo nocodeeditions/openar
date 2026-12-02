@@ -63,6 +63,7 @@ function SceneInspector({ ed }: { ed: Editor }) {
         <TextInput value={st.project.name} maxLength={60} onChange={(v) => ed.update((p) => void (p.name = v || p.name))} />
       </Field>
       <PhotoFields ed={ed} />
+      <ViewerFields ed={ed} />
       <p className="muted small">
         {nodeCount} objet(s) · {behCount} comportement(s) · {st.project.scenes.length} scène(s) · {st.project.assets.length} fichier(s)
       </p>
@@ -97,6 +98,42 @@ function PhotoFields({ ed }: { ed: Editor }) {
         </>
       ) : null}
     </Field>
+  );
+}
+
+/** Lecteur : menu des scènes (changer sans quitter la réalité augmentée) et bouton de retour vers un site. */
+function ViewerFields({ ed }: { ed: Editor }) {
+  const st = useEditor(ed);
+  const v = st.project.viewer;
+  const set = (fn: (x: NonNullable<typeof v>) => void) =>
+    ed.update((p) => {
+      const x = { ...p.viewer };
+      fn(x);
+      if (x.scenes || x.back) p.viewer = x;
+      else delete p.viewer;
+    });
+  // Gardée seulement complète (https://…) ; effacée, le bouton disparaît. Le champ garde la saisie en cours.
+  const saveUrl = (u: string) => {
+    const ok = /^https:\/\/[^\s/]+(\/\S*)?$/.test(u.trim());
+    set((x) => {
+      if (ok) x.back = { url: u.trim(), label: x.back?.label ?? new URL(u.trim()).hostname };
+      else if (!u.trim()) delete x.back;
+    });
+  };
+  return (
+    <>
+      <Field label="Lecteur" hint={st.project.scenes.length < 2 ? "Le menu apparaît quand le projet a plusieurs scènes." : "Le visiteur passe d'une scène à l'autre sans quitter la réalité augmentée : la scène reste posée. Une adresse du lecteur finie par &scene=2 ouvre directement la 2e scène."}>
+        <Toggle label="Menu des scènes" checked={v?.scenes === true} onChange={(on) => set((x) => (on ? (x.scenes = true) : delete x.scenes))} />
+      </Field>
+      <Field label="Bouton de retour" hint="Adresse complète en https://. Un bouton « ‹ nom » en haut du lecteur y ramène, dans le même onglet.">
+        <TextInput value={v?.back?.url ?? ""} placeholder="https://…" onChange={saveUrl} />
+      </Field>
+      {v?.back ? (
+        <Field label="Texte du bouton">
+          <TextInput value={v.back.label} maxLength={30} onChange={(t) => set((x) => x.back && (x.back = { ...x.back, label: t || x.back.label }))} />
+        </Field>
+      ) : null}
+    </>
   );
 }
 

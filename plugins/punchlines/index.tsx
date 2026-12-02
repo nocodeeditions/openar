@@ -6,7 +6,7 @@
 
 import { BrickWall, Columns3 } from "lucide-react";
 import { Collapsible, type ContentSectionProps, definePlugin, freeSpot, makeNode, Toggle, useEditor } from "../../src/sdk/index.ts";
-import { postsToPunchlines, punchlinesRug, punchlinesTowers, setPunchlinesPhotos } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesRug, punchlinesTowers, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 function PunchlinesSection({ ed }: ContentSectionProps) {
   const st = useEditor(ed);
@@ -41,6 +41,8 @@ function PunchlinesSection({ ed }: ContentSectionProps) {
       </div>
       <Toggle label="Photos sur la carte de Punchlines" checked={postsToPunchlines(st.project)} onChange={(v) => ed.update((p) => setPunchlinesPhotos(p, v))} />
       <p className="muted small">Après une photo, le visiteur peut la publier sur Punchlines avec son pseudo et sa position : elle apparaît sur la carte, dans Sillages et Escales. Les photos sont carrées.</p>
+      <Toggle label="Retour à Punchlines et menu des sculptures" checked={backToPunchlines(st.project)} onChange={(v) => ed.update((p) => setPunchlinesViewer(p, v))} />
+      <p className="muted small">Un bouton « ‹ Punchlines » ramène à la page AR du site ; un menu passe d'une sculpture à l'autre (une scène par sculpture, nommée Tours, Tapis…) sans quitter la réalité augmentée.</p>
     </Collapsible>
   );
 }

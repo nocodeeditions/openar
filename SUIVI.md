@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.43.0.
+Dernière mise à jour : 2 décembre 2026, version 0.44.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,8 @@ Dernière mise à jour : 2 décembre 2026, version 0.43.0.
 
 ## Fait récemment
 
+- 0.44.0 : `&scene=` dans l'adresse du lecteur, menu des scènes, bouton de retour vers un site (plugin Punchlines :
+  « ‹ Punchlines » vers /ar). Pour la page de choix des sculptures sur Punchlines (décidée avec Rudy le 2 décembre).
 - 0.43.0 : **tapis de punchlines** (réglages de Rudy : 15 cm, 7,5 m, brique max 10×, bords ± 1 m, toutes les
   phrases au hasard, bord à bord ; nouvelles phrases en direct au bout du tapis). Vidéo avec les tours : 25 images/s
   depuis la 0.42.0 (7 avant), validé par Rudy. À venir : page de choix des modes sur Punchlines (Tours, Sphère,

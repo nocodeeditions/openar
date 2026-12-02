@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.0 — 2026-12-02
+
+- **Ouvrir le lecteur sur une scène** : `&scene=2` (ou le nom de la scène, `&scene=Tapis`) à la fin de l'adresse d'un projet du lecteur ou d'un lien de test ouvre directement cette scène ; « Recommencer » y ramène. Pour la page de choix des sculptures de Punchlines (un bouton par sculpture).
+- **Menu des scènes dans le lecteur** (Propriétés › Projet › Lecteur, désactivé par défaut) : une rangée de boutons au nom des scènes, sous la barre du haut ; le visiteur passe d'une scène à l'autre **sans quitter la réalité augmentée**, la scène reste posée et la caméra tourne toujours.
+- **Bouton de retour vers un site** (Propriétés › Projet › Bouton de retour) : « ‹ nom » en haut à gauche du lecteur, ouvert dans le même onglet.
+- **Plugin Punchlines** : interrupteur « Retour à Punchlines et menu des sculptures » (bouton « ‹ Punchlines » vers https://punchlines.nocode-editions.com/ar, menu des scènes).
+- **Vérifié** : eslint, tsc, 89 tests ; lecteur en local dans Chrome : ouverture sur la 2e scène, menu Tours / Tapis, bouton de retour. **Non vérifié** : iPhone.
+
 ## 0.43.0 — 2026-12-02
 
 - **Tapis de punchlines** (idée et réglages de Rudy, croquis du 2 décembre) : nouvelle disposition « Tapis » du mur de phrases, et tuile **« Tapis »** dans la section Punchlines du panneau Contenu. Les phrases sont des briques posées à plat, **bord à bord**, en rangées : même hauteur pour toutes (**15 cm**), longueur qui suit la phrase entre 2,5 et **10 fois** la hauteur (une phrase plus longue défile dans sa brique), rangées de **7,5 m** dont le début et la fin sont décalés au hasard (**± 1 m**, bords irréguliers). **Toutes les phrases**, dans un ordre **au hasard** (fixe d'une ouverture à l'autre) : avec les 290 punchlines, environ 7,5 × 7,5 m.

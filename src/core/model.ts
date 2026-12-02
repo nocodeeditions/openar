@@ -419,6 +419,22 @@ export interface PhotoSettings {
   post?: PhotoPost;
 }
 
+/** Lien de retour vers un site, dans la barre du lecteur (« ‹ libellé »). */
+export interface BackLink {
+  /** Adresse https ouverte dans le même onglet. */
+  url: string;
+  /** Texte du bouton (le nom du site). */
+  label: string;
+}
+
+/** Réglages du lecteur pour ce projet ; absent : rien de plus que d'habitude. */
+export interface ViewerSettings {
+  /** Menu des scènes : le visiteur passe d'une scène à l'autre sans quitter la réalité augmentée (la scène reste posée). */
+  scenes?: boolean;
+  /** Bouton de retour vers un site. */
+  back?: BackLink;
+}
+
 export interface Project {
   format: string;
   name: string;
@@ -430,6 +446,8 @@ export interface Project {
   card?: ProjectCard;
   /** Photos du lecteur (format, publication sur un site) ; absent avant la 0.41. */
   photos?: PhotoSettings;
+  /** Lecteur : menu des scènes, lien de retour ; absent avant la 0.44. */
+  viewer?: ViewerSettings;
   scenes: Scene[];
   assets: Asset[];
   next_id: number;
@@ -756,6 +774,18 @@ export function parsePhotos(v: unknown): PhotoSettings | null {
   return out.square || out.post ? out : null;
 }
 
+/** Réglages du lecteur ; null s'il n'y a rien à garder. */
+export function parseViewer(v: unknown): ViewerSettings | null {
+  if (!isObj(v)) return null;
+  const out: ViewerSettings = {};
+  if (v.scenes === true) out.scenes = true;
+  const b = v.back;
+  if (isObj(b) && typeof b.url === "string" && b.url.length <= 300 && /^https:\/\/[^\s/]+(\/\S*)?$/.test(b.url)) {
+    out.back = { url: b.url, label: str(b.label, "").trim().slice(0, 30) || new URL(b.url).hostname };
+  }
+  return out.scenes || out.back ? out : null;
+}
+
 function parsePublish(v: unknown): PublishSettings {
   const p: PublishSettings = { base_url: isObj(v) ? str(v.base_url, "") : "" };
   if (isObj(v) && typeof v.server_id === "string" && /^[a-z0-9]{10}$/.test(v.server_id)) p.server_id = v.server_id;
@@ -792,6 +822,8 @@ export function parseProject(raw: unknown): Project {
   if (card) p.card = card;
   const photos = parsePhotos(raw.photos);
   if (photos) p.photos = photos;
+  const viewer = parseViewer(raw.viewer);
+  if (viewer) p.viewer = viewer;
   // next_id doit rester au-dessus de tous les identifiants utilisés.
   let max = 0;
   for (const s of p.scenes) {

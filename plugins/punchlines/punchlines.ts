@@ -12,6 +12,23 @@ export const PUNCHLINES_EVENTS = `${PUNCHLINES_SITE}/api/ar/events`;
 /** Photos AR (pseudo, position) : elles vont sur la carte, dans Sillages et Escales, comme celles de la page AR. */
 export const PUNCHLINES_PHOTOS: PhotoPost = { url: `${PUNCHLINES_SITE}/api/ar-photos`, name: "Punchlines" };
 
+/** Page AR de Punchlines (choix des sculptures) : le bouton de retour du lecteur y ramène. */
+export const PUNCHLINES_AR_PAGE = `${PUNCHLINES_SITE}/ar`;
+
+/** Le lecteur montre-t-il le bouton « ‹ Punchlines » ? */
+export const backToPunchlines = (p: Project): boolean => p.viewer?.back?.url === PUNCHLINES_AR_PAGE;
+
+/** Bouton « ‹ Punchlines » et menu des scènes (une scène par sculpture), ou plus de retour vers Punchlines. */
+export function setPunchlinesViewer(p: Project, on: boolean): void {
+  const v = { ...p.viewer };
+  if (on) {
+    v.back = { url: PUNCHLINES_AR_PAGE, label: "Punchlines" };
+    v.scenes = true;
+  } else if (backToPunchlines(p)) delete v.back;
+  if (v.scenes || v.back) p.viewer = v;
+  else delete p.viewer;
+}
+
 /** Le projet propose-t-il de publier les photos sur Punchlines ? */
 export const postsToPunchlines = (p: Project): boolean => p.photos?.post?.url === PUNCHLINES_PHOTOS.url;
 

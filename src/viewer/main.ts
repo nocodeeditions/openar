@@ -91,6 +91,8 @@ const ui = {
   cam: el("cam", HTMLVideoElement),
   quicklook: el("quicklook", HTMLButtonElement),
   readerBack: el("reader-back", HTMLAnchorElement),
+  backLink: el("back-link", HTMLAnchorElement),
+  sceneMenu: el("scene-menu", HTMLDivElement),
   scan: el("scan", HTMLDivElement),
   geo: el("geo", HTMLDivElement),
   geoArrow: el("geo-arrow", HTMLDivElement),
@@ -359,6 +361,7 @@ async function loadScene(i: number): Promise<void> {
     root.add(v.group);
   }
   engine.reset(sc);
+  markSceneMenu();
   if (placed) startMedia();
 }
 
@@ -423,8 +426,51 @@ function frame(time?: number): void {
 
 function showBar(): void {
   ui.bar.style.display = "flex";
+  ui.sceneMenu.hidden = ui.sceneMenu.childElementCount === 0;
   showShoot(mode !== "xr");
   startMedia();
+}
+
+// ---------- menu des scènes, lien de retour (réglages « viewer » du projet) ----------
+/** Boutons des scènes : changer de scène garde la scène posée et la caméra (comme l'action « Changer de scène »). */
+function buildSceneMenu(p: Project): void {
+  ui.sceneMenu.replaceChildren();
+  if (p.viewer?.scenes !== true || p.scenes.length < 2) return;
+  p.scenes.forEach((sc, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = sc.name;
+    b.addEventListener("pointerup", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (i === sceneIndex) return;
+      void loadScene(i).then(() => {
+        if (sceneIndex === i) entryIndex = i;
+      });
+    });
+    ui.sceneMenu.append(b);
+  });
+  markSceneMenu();
+}
+function markSceneMenu(): void {
+  [...ui.sceneMenu.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === sceneIndex)));
+}
+function setBackLink(p: Project): void {
+  const b = p.viewer?.back;
+  ui.backLink.hidden = !b;
+  if (!b) return;
+  ui.backLink.href = b.url;
+  ui.backLink.textContent = `‹ ${b.label}`;
+}
+
+/** Scène d'ouverture demandée par l'adresse (?scene=2, ou le nom de la scène) ; 0 sinon. */
+function sceneParam(p: Project): number {
+  const v = new URLSearchParams(location.search).get("scene")?.trim() ?? "";
+  if (!v) return 0;
+  const n = Number(v);
+  if (Number.isInteger(n) && n >= 1 && n <= p.scenes.length) return n - 1;
+  const i = p.scenes.findIndex((s) => s.name.trim().toLowerCase() === v.toLowerCase());
+  return Math.max(0, i);
 }
 
 /** Retire la scène placée (changement de projet dans « World ») : le visiteur la replace. */
@@ -433,6 +479,7 @@ function unplace(): void {
   showGeo(false);
   root.visible = false;
   ui.bar.style.display = "none";
+  ui.sceneMenu.hidden = true;
   showShoot(false);
 }
 
@@ -2206,13 +2253,19 @@ async function mainProject(): Promise<void> {
   }
   setProject(dir, doc);
   const p = doc.project;
-  await loadScene(0);
-  const quicklook = doc.quicklook;
-  const geo = geoOfScene(p.scenes[0], p.name);
+  // Scène d'ouverture : la première, ou celle que demande l'adresse (?scene=) ; « Recommencer » y ramène.
+  const at = sceneParam(p);
+  entryIndex = at;
+  buildSceneMenu(p);
+  setBackLink(p);
+  await loadScene(at);
+  // Quick Look ne connaît que la première scène.
+  const quicklook = at === 0 ? doc.quicklook : null;
+  const geo = geoOfScene(p.scenes[at], p.name);
   // Quick Look pose la scène n'importe où : pas pour une scène qui doit apparaître sur place.
   const canQuickLook = quicklook !== null && !geo && document.createElement("a").relList.supports("ar");
-  const imageFirst = p.scenes[0]?.anchor === "Image" && projectTargets(p).length > 0;
-  const first = p.scenes[0];
+  const imageFirst = p.scenes[at]?.anchor === "Image" && projectTargets(p).length > 0;
+  const first = p.scenes[at];
   const fixed = first !== undefined && isFixedView(first);
   const { xrOk, mobile } = await detect();
   ui.mode.textContent = fr(

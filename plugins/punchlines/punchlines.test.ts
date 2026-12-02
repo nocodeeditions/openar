@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../../src/sdk/index.ts";
-import { postsToPunchlines, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -43,5 +43,17 @@ describe("Tapis de punchlines", () => {
   it("toutes les phrases de Punchlines, 15 cm de haut, 7,5 m de large", () => {
     const w = punchlinesRug();
     expect([w.layout, w.provider, w.max, w.rugRow, w.rugWidth, w.rugMax, w.rugEdge]).toEqual(["Rug", "Punchlines", 0, 0.15, 7.5, 10, 1]);
+  });
+});
+
+describe("Retour à Punchlines", () => {
+  const project = (): Project => ({ format: "ar/1", name: "P", scenes: [], assets: [], next_id: 1, publish: { base_url: "" } });
+  it("bouton vers la page AR et menu des scènes, puis retrait du bouton seulement", () => {
+    const p = project();
+    setPunchlinesViewer(p, true);
+    expect(p.viewer).toEqual({ scenes: true, back: { url: "https://punchlines.nocode-editions.com/ar", label: "Punchlines" } });
+    expect(backToPunchlines(p)).toBe(true);
+    setPunchlinesViewer(p, false);
+    expect(p.viewer).toEqual({ scenes: true });
   });
 });
