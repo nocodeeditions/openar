@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.44.3 — 2026-12-02
+
+- **Tutoiement sur l'écran d'ouverture d'un projet venu d'un site** (Punchlines, demande de Rudy) : « Autorise l'accès à la caméra et aux mouvements du téléphone si on te le demande. », comme la phrase « découvre toutes les expériences » et le site Punchlines. Les autres projets gardent le vouvoiement.
+- **Vérifié** : eslint, tsc, 89 tests.
+
 ## 0.44.2 — 2026-12-02
 
 - **Écran d'ouverture d'un projet venu d'un site** (Punchlines, formulation de Rudy) : sous le bouton Quick Look, « Autorisez l'accès à la caméra… », puis « Sculptures réalisées avec Sonar, découvre **toutes les expériences** » (lien vers le catalogue du lecteur), à la place de « ‹ Toutes les expériences ». Les autres projets gardent ce lien, maintenant sous la phrase sur la caméra.

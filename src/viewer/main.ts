@@ -94,6 +94,7 @@ const ui = {
   backLink: el("back-link", HTMLAnchorElement),
   sceneMenu: el("scene-menu", HTMLDivElement),
   madeWith: el("made-with", HTMLParagraphElement),
+  allow: el("allow", HTMLParagraphElement),
   scan: el("scan", HTMLDivElement),
   geo: el("geo", HTMLDivElement),
   geoArrow: el("geo-arrow", HTMLDivElement),
@@ -2280,6 +2281,8 @@ async function mainProject(): Promise<void> {
       a.textContent = "toutes les expériences";
       ui.madeWith.replaceChildren(`Sculptures réalisées avec ${READER_NAME || "ce lecteur"}, découvre `, a);
       ui.madeWith.hidden = false;
+      // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
+      ui.allow.textContent = fr("Autorise l'accès à la caméra et aux mouvements du téléphone si on te le demande.");
     }
   }
   await loadScene(at);
