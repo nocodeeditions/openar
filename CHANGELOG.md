@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.5 — 2026-12-02
+
+- **Accueil du lecteur : plus de titre en italique sous le logo pendant le chargement** (vu par Rudy sur Sonar : « SONAR » en italique sous le logo). Le titre, qui double le logo du thème, n'était caché qu'une fois le script du lecteur lancé ; il l'est maintenant dès l'affichage de la page.
+- **Vérifié** : eslint, tsc, tests. **Non vérifié** : le lecteur en ligne, un vrai téléphone.
+
 ## 0.45.4 — 2026-12-02
 
 - **« ‹ Punchlines » sur l'écran d'ouverture** (demande de Rudy) : un projet venu d'un site (bouton de retour) montre ce retour en haut à gauche de l'écran d'ouverture, à la place du bouton de la barre pendant l'expérience. Il est discret : texte seul, gris, en capitales espacées dans le thème Sonar, et passe en blanc au survol. Sur téléphone (600 px de large au plus), le logo descend un peu pour lui laisser la place. Les autres projets ne changent pas.

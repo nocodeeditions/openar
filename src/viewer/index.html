@@ -16,6 +16,13 @@
   // yeux du visiteur. Dossier du lecteur : meta ar-root (« ./ » par défaut).
   (function () {
     var html = document.documentElement;
+    // Accueil du lecteur (même règle que READER_HOME dans main.ts) : classe posée tout de suite, pour que le titre qui
+    // double le logo du thème soit caché dès le chargement, pas seulement une fois main.ts lancé.
+    var pageMeta = document.querySelector('meta[name="ar-page"]');
+    var catMeta = document.querySelector('meta[name="ar-catalogue"]');
+    if (pageMeta && pageMeta.getAttribute("content") === "reader" && catMeta && catMeta.getAttribute("content") && !new URLSearchParams(location.search).has("p")) {
+      html.classList.add("is-reader-home");
+    }
     var rootMeta = document.querySelector('meta[name="ar-root"]');
     var root = rootMeta ? rootMeta.getAttribute("content") || "./" : "./";
     var current = "";
