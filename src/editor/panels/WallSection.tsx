@@ -49,7 +49,7 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
   return (
     <>
       <h3 className="section-title">Mur de phrases</h3>
-      <Field label="Disposition" hint="L'arbre viendra s'ajouter ici.">
+      <Field label="Disposition">
         <Select value={wall.layout} options={WALL_LAYOUTS.map((l) => ({ value: l, label: WALL_LAYOUT_LABEL[l] }))} onChange={(v) => set((w) => (w.layout = v))} />
       </Field>
       {wall.provider ? (

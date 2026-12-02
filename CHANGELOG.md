@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.1 — 2026-12-02
+
+- Éditeur, Propriétés d'un mur de phrases : plus d'annonce de l'arbre sous « Disposition » (demande de Rudy : l'arbre et l'orbe n'apparaîtront qu'une fois faits). Sur Punchlines, la page AR ne montre plus que Tours, Tapis et Tropiques, avec de nouvelles miniatures (vues 3D en plongée du lecteur Sonar).
+- **Vérifié** : eslint, tsc, tests.
+
 ## 0.45.0 — 2026-12-02
 
 - **Tropiques** (nouvelle disposition du mur de phrases, choix de Rudy) : toutes les phrases en briques bord à bord, en quinconce, sur la bande entre les tropiques (± 23,44°) d'une sphère invisible qui flotte au-dessus du sol. Chaque brique épouse la courbure de la sphère. Le nombre de rangées est calculé pour que toutes les phrases tiennent : leur hauteur s'ajuste (environ 5,5 cm pour 289 phrases sur 2,5 m) ; chaque rangée est ajustée pour faire le tour exactement (la phrase défile dans sa brique, qui en montre un peu plus ou un peu moins). Texte visible à l'envers à l'intérieur, comme les tours.

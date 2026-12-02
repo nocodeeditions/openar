@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.45.0.
+Dernière mise à jour : 2 décembre 2026, version 0.45.1.
 
 ## Ce qu'est l'appli
 
@@ -26,8 +26,9 @@ Dernière mise à jour : 2 décembre 2026, version 0.45.0.
 
 - 0.45.0 : **Tropiques** (la sphère, validée par Rudy sur une page d'essai) : phrases en briques sur la bande entre
   les tropiques d'une sphère invisible, hauteur des phrases ajustée pour que toutes tiennent ; diamètre 2,5 m, 50 cm
-  du sol, rotation 1,2 tr/min, réglables. Tuile « Tropiques » du plugin Punchlines. À faire par Rudy : scène 3
-  « Tropiques » du projet 418zao1qy1, publiée ; puis la tuile « Tropiques » de punchlines.nocode-editions.com/ar.
+  du sol, rotation 1,2 tr/min, réglables. Tuile « Tropiques » du plugin Punchlines. Scène 3 « Tropiques » du
+  projet 418zao1qy1 publiée par Rudy ; page /ar de Punchlines : Tours, Tapis, Tropiques seulement, miniatures en
+  plongée sur fond blanc (Arbre et Orbe retirés jusqu'à ce qu'ils soient faits, 0.45.1).
 - 0.44.13 : **aperçu du projet dans les messageries** : un lien `/lecteur/?p=<id>` montre le titre et la miniature
   du projet (demandés au catalogue par le serveur), pour tout template qui a un catalogue (demande de Rudy).
 - 0.44.14 : **éditeur Sonar réservé par mot de passe** (décision du 2 décembre ; Oktopod : pas d'authentification

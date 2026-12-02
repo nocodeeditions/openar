@@ -90,7 +90,7 @@ export interface Asset {
   target?: string;
 }
 
-/** Dispositions d'un mur de phrases (l'arbre viendra s'ajouter ici). « Globe » : la bande des Tropiques. */
+/** Dispositions d'un mur de phrases. « Globe » : la bande des Tropiques. */
 export type WallLayout = "Towers" | "Rug" | "Globe";
 export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe"];
 export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques" };
