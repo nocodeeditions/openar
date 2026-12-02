@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.41.2 — 2026-12-02
+
+- **Viseur carré** (demande de Rudy) : dans un projet aux photos carrées, un premier appui sur le déclencheur montre le carré gardé sur la photo (le reste de l'écran assombri, « Cadrez, puis appuyez à nouveau »), un second prend la photo. Pour tous les projets où « Photos carrées » est activé ; la publication sur un site reste réservée aux projets qui la proposent (plugin Punchlines). Passer en Vidéo retire le viseur.
+- **Vérifié** : eslint, tsc, 83 tests ; viseur puis photo 3024 × 3024 en local dans Chrome. **Non vérifié** : iPhone.
+
 ## 0.41.1 — 2026-12-02
 
 - **Photo noire et scène abîmée sur iPhone** (essai de Rudy avec les tours de punchlines, photo carrée) : les objets étaient rendus à 3024 × 3024 pour la photo, deux fois plus de pixels qu'une photo au format de l'écran. Avec les 290 bandes déjà en mémoire, l'iPhone manquait de mémoire graphique : photo entièrement noire (publiée telle quelle sur Punchlines), puis textures de la scène perdues. Les objets sont maintenant rendus en 3 millions de pixels au plus (1732 × 1732 pour une photo carrée), puis agrandis à la taille de la photo. La caméra garde sa pleine taille. La mémoire de la photo est rendue tout de suite après.

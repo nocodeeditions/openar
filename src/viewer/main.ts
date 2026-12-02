@@ -116,6 +116,7 @@ const ui = {
   shootVideo: el("shoot-video", HTMLButtonElement),
   shootBtn: el("shoot-btn", HTMLButtonElement),
   shootTime: el("shoot-time", HTMLSpanElement),
+  viewfinder: el("viewfinder", HTMLDivElement),
   focusRing: el("focus-ring", HTMLDivElement),
   expo: el("expo", HTMLDivElement),
   expoSlider: el("expo-slider", HTMLInputElement),
@@ -1884,6 +1885,7 @@ let shootVideo = false;
 
 function showShoot(on: boolean): void {
   if (!on) stopVideo();
+  showViewfinder(false);
   if (on) {
     startCamControls();
     // Position lue dès que le déclencheur apparaît (si déjà autorisée), pour que la première photo l'ait.
@@ -1913,12 +1915,38 @@ ui.shootPhoto.addEventListener("click", () => {
 });
 ui.shootVideo.addEventListener("click", () => {
   shootVideo = true;
+  showViewfinder(false);
   updateShoot();
+});
+
+// Viseur des photos carrées : un premier appui montre le carré gardé sur la photo (le centre de l'écran, le reste
+// assombri), un second prend la photo.
+function placeViewfinder(): void {
+  const side = Math.min(window.innerWidth, window.innerHeight);
+  Object.assign(ui.viewfinder.style, {
+    width: `${side}px`,
+    height: `${side}px`,
+    left: `${(window.innerWidth - side) / 2}px`,
+    top: `${(window.innerHeight - side) / 2}px`,
+  });
+}
+function showViewfinder(on: boolean): void {
+  if (on) placeViewfinder();
+  ui.viewfinder.hidden = !on;
+  ui.shootBtn.classList.toggle("is-armed", on);
+  ui.shootBtn.setAttribute("aria-label", on ? "Prendre la photo carrée" : shootVideo ? "Filmer" : "Prendre une photo");
+}
+window.addEventListener("resize", () => {
+  if (!ui.viewfinder.hidden) placeViewfinder();
 });
 ui.shootBtn.addEventListener("click", () => {
   if (recording) stopVideo();
   else if (shootVideo) startVideo();
-  else void takePhoto();
+  else if (project?.photos?.square === true && ui.viewfinder.hidden) showViewfinder(true);
+  else {
+    showViewfinder(false);
+    void takePhoto();
+  }
 });
 
 ui.photoClose.addEventListener("click", () => {

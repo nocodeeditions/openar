@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.41.1.
+Dernière mise à jour : 2 décembre 2026, version 0.41.2.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,7 @@ Dernière mise à jour : 2 décembre 2026, version 0.41.1.
 
 ## Fait récemment
 
+- 0.41.2 : viseur carré (premier appui : le carré ; second : la photo) dans tout projet aux photos carrées.
 - 0.41.1 : **photo noire puis scène abîmée sur iPhone** avec les tours (photo carrée) : manque de mémoire graphique.
   Rendu des objets de la photo limité à 3 millions de pixels ; rechargement de la scène si le contexte WebGL est
   perdu. À réessayer sur iPhone.
