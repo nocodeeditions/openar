@@ -324,6 +324,7 @@ function renderCard(p: Project, cover: string): void {
     return;
   }
   ui.infoCover.hidden = !cover;
+  ui.infoCard.style.removeProperty("--cover-ratio");
   if (cover) ui.infoCover.src = cover;
   else ui.infoCover.removeAttribute("src");
   ui.infoTitle.textContent = p.name;
@@ -358,6 +359,11 @@ ui.infoCard.addEventListener("click", (e) => {
 });
 ui.infoCard.addEventListener("pointerup", (e) => e.stopPropagation());
 ui.infoCover.addEventListener("error", () => (ui.infoCover.hidden = true));
+// Proportions de la miniature : le cartel prend sa largeur, pour la même marge autour d'elle (CSS de #info-card).
+ui.infoCover.addEventListener("load", () => {
+  const { naturalWidth: w, naturalHeight: h } = ui.infoCover;
+  if (w > 0 && h > 0) ui.infoCard.style.setProperty("--cover-ratio", String(w / h));
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !ui.infoCard.hidden) showCard(false);
 });

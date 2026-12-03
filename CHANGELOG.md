@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.6 — 2026-12-03
+
+- **Cartel du lecteur à la largeur de sa miniature** (demande de Rudy : sur un écran bas, la miniature réduite laissait de grandes marges de côté). Le cartel prend la largeur de la miniature plus ses marges : même marge (20 px) en haut, à gauche et à droite (280 px de large au moins, 420 px au plus). Le texte passe donc sur plus de lignes.
+- **Description longue dans un bloc qui défile** : au-delà de 10 lignes, la description défile dans le cartel.
+- **Vérifié** : eslint, tsc, tests ; rendu du cartel (thème Sonar, longue description) dans Chrome sans fenêtre à 390 × 844 et 600 × 640. **Non vérifié** : un vrai téléphone.
+
 ## 0.49.4 — 2026-12-03
 
 - **Vue 3D sur ordinateur : même cadrage à l'ouverture de chaque scène** (demande de Rudy : Cube et Arbre s'ouvraient de trop loin, Tropiques et Orbe juste bien). Cube, Arbre et Tapis s'ouvrent maintenant au cadrage des Tropiques et de l'orbe (recul de 1,3 × la taille de la sculpture + 1 m ; le tapis, vu d'un peu plus haut, à 7 m au lieu de 9,5 m). Les Tours gardent leur recul de 7,5 m : elles sont très hautes (choix de Rudy).
