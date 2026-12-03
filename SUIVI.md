@@ -24,17 +24,19 @@ Dernière mise à jour : 3 décembre 2026, version 0.48.2.
 
 ## Fait récemment
 
+- **Orbe terminée et validée par Rudy le 3 décembre** : scène 11 « Orbe » du projet 418zao1qy1 publiée ; miniature
+  `assets/images/ar/ar-orbe.webp` de Punchlines (vue 3D en plongée sur fond noir et grille blanche, seule tuile non
+  blanche, gardée ainsi), scène 11 dans `MINIATURES` : tuile « Orbe » en ligne sur /ar (Cube, Tropiques, Orbe, Tapis,
+  Tours ; 4 par ligne sur ordinateur, gardé ainsi).
 - 0.48.2 : présence de l'orbe **réglable dans l'éditeur** (particules, sphère sombre, halo), réglages de Rudy par défaut.
 - 0.48.1 : **orbe plus présente** (réglages de Rudy sur la page d'essai https://claude.ai/artifact/NtPAWjYLLpb3L7eUFiYdbc) :
   sphère sombre intérieure, halo, particules plus grosses, lumineuses aussi sur la caméra ; vue 3D sur fond noir avec
-  grille blanche pour une scène avec orbe ; pas d'ombre. **À essayer sur téléphone par Rudy.**
+  grille blanche pour une scène avec orbe ; pas d'ombre. Validé par Rudy.
 - 0.48.0 : **Orbe** (décision de Rudy du 3 décembre : l'orbe chromatique de Sillages seul, sans points ni tracés, dans
   une scène du projet Punchlines, plus de projet « Sillages » séparé) : disposition « Orbe » du mur de phrases, tuile
   « Orbe » du plugin Punchlines. Territoires colorés par écriture, en direct. Couleurs pleines sur la caméra et sur le
-  fond blanc de la vue 3D, lumineuses sur fond sombre (souhait de Rudy, **à confirmer sur téléphone**, comme la
-  fluidité : réglage « Densité des particules »). **Avant l'essai** : mettre en ligne Punchlines (`script` dans
-  `/api/ar/punchlines`), sinon l'orbe reste grise. **Ensuite, par Rudy** : ajouter une scène « Orbe » (tuile Orbe) au
-  projet 418zao1qy1, republier, essayer sur téléphone ; miniature et `MINIATURES` de Punchlines après validation.
+  fond blanc de la vue 3D, lumineuses sur fond sombre (remplacé en 0.48.1 : lumineuses aussi sur
+  la caméra). Punchlines envoie l'écriture de chaque phrase (`script` dans `/api/ar/punchlines`, en ligne).
 - 0.47.1 : éditeur, **cadrage d'ouverture sur toute la scène** (et au changement de scène).
 - 0.47.0 : **ordre des scènes par glisser-déposer** des onglets (tous les templates ; appui long au doigt ; Alt + ← / →).
   Lecteur : `&sid=<identifiant de scène>`, stable quand on change l'ordre ou le nom. La page /ar de Punchlines lit
