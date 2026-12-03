@@ -24,6 +24,8 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.7.
 
 ## Fait récemment
 
+- **Arbre terminé et validé par Rudy le 3 décembre** : scène 13 « Arbre » du projet 418zao1qy1 publiée, tuile en
+  ligne sur /ar. Les six sculptures Punchlines sont faites : Cube, Tours, Tapis, Tropiques, Orbe, Arbre.
 - 0.49.7 : **liste « World » du lecteur Sonar comme la page /ar de Punchlines** (vignettes carrées bordées, titres en
   capitales, grille centrée de 180–220 px, 2 par ligne sur téléphone), prête pour beaucoup de projets.
 - 0.49.1 : menu des scènes du lecteur **en colonne à droite** pendant l'expérience (choix de Rudy : à portée du
@@ -38,8 +40,7 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.7.
   entière** (jamais coupée en lignes, longueurs différentes voulues), texte de 5 cm, **animée comme sur Punchlines**
   (texte et rectangles des capitales en sens opposés) ; à l'ouverture, elles se **déroulent** une à une (0,25 s), sans
   rouleau ; une phrase ajoutée se déroule (sans message), une phrase effacée **tombe** tout droit (validé par Rudy).
-  **À faire par Rudy** : ajouter une scène « Arbre » au projet 418zao1qy1 (tuile Arbre), republier, l'essayer sur
-  téléphone (fluidité avec 290 bandes et l'arbre translucide). Miniature faite le 3 décembre (Punchlines
+  Scène « Arbre » (id 13) publiée et validée par Rudy le 3 décembre. Miniature faite le 3 décembre (Punchlines
   f75cf5b : `assets/images/ar/ar-arbre.webp`, arbre n° 20 en plongée sur fond blanc, scène 13 dans `MINIATURES`).
 - **Orbe terminée et validée par Rudy le 3 décembre** : scène 11 « Orbe » du projet 418zao1qy1 publiée ; miniature
   `assets/images/ar/ar-orbe.webp` de Punchlines (vue 3D en plongée sur fond noir et grille blanche, seule tuile non
