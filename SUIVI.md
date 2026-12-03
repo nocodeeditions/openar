@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 2 décembre 2026, version 0.45.5.
+Dernière mise à jour : 3 décembre 2026, version 0.45.6.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,9 @@ Dernière mise à jour : 2 décembre 2026, version 0.45.5.
 
 ## Fait récemment
 
+- 0.45.6 : une carte de la liste « World » du lecteur ouvre la page du projet (`?p=`), comme les liens du site
+  Punchlines (menu des scènes, retour, photos). Projet « Test » (et « test image ») encore au catalogue Sonar : fichiers
+  toujours en ligne ; à masquer par Rudy (bouton Catalogue, compte administrateur WordPress).
 - 0.45.0 : **Tropiques** (la sphère, validée par Rudy sur une page d'essai) : phrases en briques sur la bande entre
   les tropiques d'une sphère invisible, hauteur des phrases ajustée pour que toutes tiennent ; diamètre 2,5 m, 50 cm
   du sol, rotation 1,2 tr/min, réglables. Tuile « Tropiques » du plugin Punchlines. Scène 3 « Tropiques » du

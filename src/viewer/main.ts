@@ -2746,6 +2746,14 @@ function renderList(): void {
 
 /** Ouvre un projet de la liste « World » (sans recharger la page : on peut passer d'un projet à l'autre). */
 function openWorld(e: Entry): void {
+  if (READER_HOME) {
+    // Lecteur d'un catalogue : la page du projet (?p=), la même que celle où mène le site du projet (menu des scènes,
+    // retour vers le site, photos…), et non une ouverture allégée ici (demande de Rudy, 3 décembre).
+    const q = new URLSearchParams(location.search);
+    q.set("p", e.id);
+    location.assign(`${location.pathname}?${q.toString()}`);
+    return;
+  }
   ui.list.style.display = "none";
   geoListeners.delete(updateDistances);
   hint("Chargement…");

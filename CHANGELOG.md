@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.6 — 2026-12-03
+
+- **Lecteur : un projet choisi dans la liste « World » s'ouvre sur sa propre page** (vu par Rudy : Punchlines ouvert depuis le lecteur Sonar n'était pas celui qu'on a en venant du site Punchlines). Toucher sa carte ouvre maintenant `/lecteur/?p=<id>` (l'année demandée est gardée), la même page que les liens du site : écran d'ouverture, menu des scènes, « ‹ Punchlines », photos. Avant, le projet était chargé dans l'accueil du lecteur sans tout cela. Les pages de scan des cibles Open AR ne changent pas.
+- **Vérifié** : eslint, tsc, 90 tests. **Non vérifié** : le lecteur en ligne, un vrai téléphone.
+
 ## 0.45.5 — 2026-12-02
 
 - **Accueil du lecteur : plus de titre en italique sous le logo pendant le chargement** (vu par Rudy sur Sonar : « SONAR » en italique sous le logo). Le titre, qui double le logo du thème, n'était caché qu'une fois le script du lecteur lancé ; il l'est maintenant dès l'affichage de la page.
