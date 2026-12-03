@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.0 — 2026-12-03
+
+- **Arbre : réglage « Phrases trop longues »**, au choix dans l'éditeur (retour de Rudy sur la 0.49.3 : les branches hautes faisaient des antennes nues ; essai comparé https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm, Rudy aime les deux et veut garder le choix). Concerne seulement les phrases qui toucheraient le sol depuis les branches (texte haut : à 10 cm, la phrase de 7,2 m et quelques-unes d'environ 4 m) ; l'arbre, son tronc et son pied bonsaï ne changent pas.
+  - **Branche maîtresse** (par défaut) : une seule branche part de la fourche et prolonge l'arbre en pointe, torsadée et coudée comme le tronc, avec des branches tout du long, de plus en plus courtes vers la cime. Elle porte des phrases ordinaires sur toute sa hauteur et les plus longues à sa cime. Remplace les une ou deux branches hautes nues de la 0.49.3.
+  - **Boucle au sol** : pas de branche de plus. La phrase trop longue pend jusqu'au sol, s'y courbe et s'y couche face vers le ciel, en s'enroulant sur près d'un tour ; elle ne se balance pas.
+- **Vérifié** : eslint, tsc (appli et serveur), 112 tests (dont la lecture du réglage), build ; rendu des deux options avec 289 phrases à 10 cm sur deux arbres dans Chrome sans fenêtre (code de Sonar). **Non vérifié** : le réglage dans l'éditeur dans un navigateur, un vrai téléphone.
+- **Aussi dans cette version** (commit 99527ec, d'une session parallèle, sans numéro) : vue 3D, tapis ouvert un peu plus loin (8 m au lieu des 7 m de la 0.49.4, demande de Rudy).
+- **Numérotation** : plusieurs sessions ont travaillé en parallèle le 3 décembre. Pas de 0.49.5 (numéro sauté) ; deux versions portent le numéro 0.49.3 (le cartel du lecteur et les branches hautes de l'arbre) ; la 0.50.0 a été commitée sans changer `package.json`, corrigé ensuite.
+
 ## 0.49.7 — 2026-12-03
 
 - **Liste « World » du lecteur Sonar refaite comme la page /ar de Punchlines** (demande de Rudy). En-tête comme la page d'un projet : « ‹ Retour » en texte gris en haut à gauche (comme « ‹ Sonar »), titre « World » centré en italique (comme le nom du projet). **Logo du thème en tête de la liste**, comme sur la page d'un projet (pour tout thème qui a un logo : Sonar, AiR, Okto.it ; plus bas sur téléphone, sous le bouton de retour). Vignettes carrées bordées de blanc (miniature carrée, comme la couverture du projet), titre en capitales espacées et ligne « auteurs · année » en dessous, couleurs inversées au survol. Grille centrée prévue pour beaucoup de projets : vignettes de 180 à 220 px (5 par ligne à 1440 px), 2 par ligne sur téléphone ; un projet seul est centré. Le bouton Quick Look et la distance (projets géolocalisés) restent dans la vignette. Seulement le thème Sonar (et AiR qui le reprend).
@@ -18,13 +27,6 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 - **Vue 3D sur ordinateur : même cadrage à l'ouverture de chaque scène** (demande de Rudy : Cube et Arbre s'ouvraient de trop loin, Tropiques et Orbe juste bien). Cube, Arbre et Tapis s'ouvrent maintenant au cadrage des Tropiques et de l'orbe (recul de 1,3 × la taille de la sculpture + 1 m ; le tapis, vu d'un peu plus haut, à 7 m au lieu de 9,5 m). Les Tours gardent leur recul de 7,5 m : elles sont très hautes (choix de Rudy).
 - **Tapis toujours lisible à l'ouverture** : le point de vue revient à chaque changement de scène du même côté de la sculpture, celui d'où les phrases du tapis se lisent à l'endroit (rotation de l'objet dans la scène comprise). Avant, la caméra gardait l'angle de la scène précédente (ou de la rotation lente du plein écran) et le tapis pouvait s'ouvrir à l'envers.
 - **Vérifié** : eslint, tsc, tests. **Non vérifié** : rendu à l'écran.
-
-## 0.50.0 — 2026-12-03
-
-- **Arbre : réglage « Phrases trop longues »**, au choix dans l'éditeur (retour de Rudy sur la 0.49.3 : les branches hautes faisaient des antennes nues ; essai comparé https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm, Rudy aime les deux et veut garder le choix). Concerne seulement les phrases qui toucheraient le sol depuis les branches (texte haut : à 10 cm, la phrase de 7,2 m et quelques-unes d'environ 4 m) ; l'arbre, son tronc et son pied bonsaï ne changent pas.
-  - **Branche maîtresse** (par défaut) : une seule branche part de la fourche et prolonge l'arbre en pointe, torsadée et coudée comme le tronc, avec des branches tout du long, de plus en plus courtes vers la cime. Elle porte des phrases ordinaires sur toute sa hauteur et les plus longues à sa cime. Remplace les une ou deux branches hautes nues de la 0.49.3.
-  - **Boucle au sol** : pas de branche de plus. La phrase trop longue pend jusqu'au sol, s'y courbe et s'y couche face vers le ciel, en s'enroulant sur près d'un tour ; elle ne se balance pas.
-- **Vérifié** : eslint, tsc (appli et serveur), 112 tests (dont la lecture du réglage), build ; rendu des deux options avec 289 phrases à 10 cm sur deux arbres dans Chrome sans fenêtre (code de Sonar). **Non vérifié** : le réglage dans l'éditeur dans un navigateur, un vrai téléphone.
 
 ## 0.49.3 — 2026-12-03
 

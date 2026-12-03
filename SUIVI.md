@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.49.7.
+Dernière mise à jour : 3 décembre 2026, version 0.50.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,15 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.7.
 
 ## Fait récemment
 
+- **Mise en ligne bloquée le 3 décembre au soir** : sur okto, les constructions de la 0.49.7 et des quatre envois
+  suivants (tapis à 8 m, deux mises à jour du suivi, 0.50.0) ont échoué sans journal d'erreur, alors que le build
+  passe sur un clone propre (eslint, tsc, 112 tests). Le site est resté en 0.49.6. Relancé avec le commit de
+  correction de version (0.50.0 dans `package.json`, CHANGELOG remis dans l'ordre).
+- 0.50.0 : arbre, réglage **« Phrases trop longues »** (Branche maîtresse par défaut, ou Boucle au sol), au choix
+  dans l'éditeur. Vue 3D : tapis ouvert à 8 m (au lieu de 7 m).
+- 0.49.6 et 0.49.3 (cartel) : **cartel du lecteur** à la largeur de sa miniature, mêmes marges tout autour, longue
+  description qui défile. 0.49.4 : vue 3D, **même cadrage à l'ouverture** pour toutes les scènes (Tours un peu plus
+  loin), tapis toujours ouvert du côté où il se lit.
 - **Arbre terminé et validé par Rudy le 3 décembre** : scène 13 « Arbre » du projet 418zao1qy1 publiée, tuile en
   ligne sur /ar. Les six sculptures Punchlines sont faites : Cube, Tours, Tapis, Tropiques, Orbe, Arbre.
 - 0.49.7 : **liste « World » du lecteur Sonar comme la page /ar de Punchlines** (vignettes carrées bordées, titres en
