@@ -570,7 +570,7 @@ export class PhraseWall implements Media {
     const w = this.w;
     if (!this.orb) {
       this.clear();
-      const orb = new OrbParticles(w.orbDensity);
+      const orb = new OrbParticles({ density: w.orbDensity, size: w.orbSize, alpha: w.orbAlpha, rim: w.orbRim, core: w.orbCore, coreRadius: w.orbCoreRadius, coreSoft: w.orbCoreSoft, halo: w.orbHalo });
       const r = w.globeDiameter / 2;
       orb.object.position.y = w.globeLift + r;
       orb.object.scale.setScalar(r);

@@ -121,6 +121,28 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
           <Field label="Densité des particules" hint="2,5 : environ 94 000 particules. Moins dense, plus fluide sur un téléphone modeste : les particules grossissent.">
             <NumberInput value={wall.orbDensity} min={WALL_LIMITS.orbDensity[0]} max={WALL_LIMITS.orbDensity[1]} step={0.25} digits={2} onChange={(v) => set((w) => (w.orbDensity = v), "orbDensity")} />
           </Field>
+          <h3 className="section-title">Présence de l'orbe</h3>
+          <Field label="Taille des particules" hint="Par rapport à la page Sillages (1 ×). 1,5 × : réglage choisi sur téléphone.">
+            <NumberInput value={wall.orbSize} min={WALL_LIMITS.orbSize[0]} max={WALL_LIMITS.orbSize[1]} step={0.1} digits={1} unit="×" onChange={(v) => set((w) => (w.orbSize = v), "orbSize")} />
+          </Field>
+          <Field label="Opacité des particules">
+            <NumberInput value={wall.orbAlpha} min={WALL_LIMITS.orbAlpha[0]} max={WALL_LIMITS.orbAlpha[1]} step={0.1} digits={1} unit="×" onChange={(v) => set((w) => (w.orbAlpha = v), "orbAlpha")} />
+          </Field>
+          <Field label="Bord renforcé" hint="Les particules vues de biais grossissent : le contour de l'orbe se dessine mieux.">
+            <NumberInput value={wall.orbRim} min={WALL_LIMITS.orbRim[0]} max={WALL_LIMITS.orbRim[1]} step={0.1} digits={1} unit="×" onChange={(v) => set((w) => (w.orbRim = v), "orbRim")} />
+          </Field>
+          <Field label="Sphère sombre intérieure" hint="Un fond sombre au cœur de l'orbe, où les particules brillent ; 0 : aucune.">
+            <NumberInput value={wall.orbCore * 100} min={WALL_LIMITS.orbCore[0] * 100} max={WALL_LIMITS.orbCore[1] * 100} step={5} digits={0} unit="%" onChange={(v) => set((w) => (w.orbCore = v / 100), "orbCore")} />
+          </Field>
+          <Field label="Rayon de la sphère sombre" hint="Part du rayon de l'orbe : en dessous de 100 %, elle ne touche pas le bord.">
+            <NumberInput value={wall.orbCoreRadius * 100} min={WALL_LIMITS.orbCoreRadius[0] * 100} max={WALL_LIMITS.orbCoreRadius[1] * 100} step={5} digits={0} unit="%" onChange={(v) => set((w) => (w.orbCoreRadius = v / 100), "orbCoreRadius")} />
+          </Field>
+          <Field label="Bord adouci de la sphère sombre" hint="Plus haut, elle s'efface plus tôt vers son bord (pas de disque net).">
+            <NumberInput value={wall.orbCoreSoft * 100} min={WALL_LIMITS.orbCoreSoft[0] * 100} max={WALL_LIMITS.orbCoreSoft[1] * 100} step={5} digits={0} unit="%" onChange={(v) => set((w) => (w.orbCoreSoft = v / 100), "orbCoreSoft")} />
+          </Field>
+          <Field label="Halo" hint="Lueur douce de la couleur dominante autour de l'orbe ; 0 : aucun.">
+            <NumberInput value={wall.orbHalo * 100} min={WALL_LIMITS.orbHalo[0] * 100} max={WALL_LIMITS.orbHalo[1] * 100} step={5} digits={0} unit="%" onChange={(v) => set((w) => (w.orbHalo = v / 100), "orbHalo")} />
+          </Field>
         </>
       ) : (
         <WallLook ed={ed} wall={wall} set={set} />

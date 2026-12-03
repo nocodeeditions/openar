@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.48.2 — 2026-12-03
+
+- **Présence de l'orbe réglable dans l'éditeur** (oubli de la 0.48.1, remarque de Rudy) : nouvelle partie « Présence de l'orbe » des propriétés de l'orbe : taille et opacité des particules, bord renforcé (en multiples de la page Sillages), sphère sombre intérieure (opacité, rayon, bord adouci ; 0 : aucune), halo (0 : aucun). Par défaut, les réglages choisis par Rudy (1,5 ×, 1,5 ×, 1,5 ×, 25 %, 75 %, 75 %, 25 %) : une orbe déjà posée garde le même aspect.
+- **Vérifié** : eslint, tsc, tests. **Non vérifié** : l'éditeur dans un navigateur, un vrai téléphone.
+
 ## 0.48.1 — 2026-12-03
 
 - **Orbe plus présente** (essai de Rudy sur téléphone : « pas super visible » ; réglages choisis par Rudy sur une page d'essai avec sa photo, https://claude.ai/artifact/NtPAWjYLLpb3L7eUFiYdbc) : **sphère sombre** à l'intérieur (25 % au centre, 75 % du rayon, effacée avant le bord) ; **halo** doux de la couleur dominante (25 %, toujours face à la caméra) ; particules 1,5 × plus grosses et plus opaques, bord renforcé 1,5 ×. **Particules lumineuses sur la caméra** (choix de Rudy), comme sur fond sombre ; couleurs pleines seulement sur un fond clair.

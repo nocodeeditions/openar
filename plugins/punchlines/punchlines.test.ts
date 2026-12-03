@@ -74,6 +74,8 @@ describe("Orbe des écritures", () => {
     expect([w.layout, w.group, w.source, w.provider, w.max]).toEqual(["Orb", "script", PUNCHLINES_LIST, "Punchlines", 0]);
     expect(w.events).toEqual(["new-punchline", "update-punchline", "delete-punchline"]);
     expect([w.globeDiameter, w.globeLift, w.globeSpin, w.orbDensity]).toEqual([1.5, 0.5, 0.7, 2.5]);
+    // Présence choisie par Rudy sur la page d'essai (3 décembre).
+    expect([w.orbSize, w.orbAlpha, w.orbRim, w.orbCore, w.orbCoreRadius, w.orbCoreSoft, w.orbHalo]).toEqual([1.5, 1.5, 1.5, 0.25, 0.75, 0.75, 0.25]);
   });
 
   it("garde l'ordre et les couleurs de Sillages (latin et coréen échangés)", () => {

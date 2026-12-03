@@ -26,10 +26,10 @@ export const ORB_LOOK = {
   displace: 1.5 / REFERENCE_RADIUS,
   contain: 0.05 / REFERENCE_RADIUS,
   feather: 0.025,
-  /** Bord renforcé : 1,5 × la référence (0,5). */
-  rimBoost: 0.75,
-  /** Opacité des particules : 1,5 × la référence (0,5). */
-  opacity: 0.75,
+  /** Bord renforcé de la référence (multiplié par le réglage « bord » de l'orbe). */
+  rimBoost: 0.5,
+  /** Opacité des particules de la référence (multipliée par le réglage « opacité » de l'orbe). */
+  opacity: 0.5,
   sigmaBase: 1,
   flow: 0.025,
   tilt: 23.4,
@@ -38,18 +38,29 @@ export const ORB_LOOK = {
    * Taille d'une particule à la densité 2,5, en rayons de la sphère : celle de la référence sur un écran de 1 800 pixels de
    * haut (pointSize × tightness, rapportés au rayon affiché).
    */
-  size: 0.0023 * 1.5,
+  size: 0.0023,
   /** Fond clair : opacité des particules multipliée, et teinte de leurs creux (1 : couleur pleine). */
   lightAlpha: 2.5,
   lightShade: 0.5,
-  /** Sphère sombre intérieure : opacité au centre, rayon (part de l'orbe), part du rayon où elle s'efface vers le bord. */
-  coreOpacity: 0.25,
-  coreRadius: 0.75,
-  coreSoft: 0.75,
-  /** Halo de la couleur dominante : opacité, diamètre (en rayons de l'orbe). */
-  halo: 0.25,
+  /** Halo de la couleur dominante : diamètre (en rayons de l'orbe). */
   haloSize: 3.3,
 } as const;
+
+/** Réglages de présence de l'orbe (ceux du mur, voir WallSettings). */
+export interface OrbStyle {
+  /** Densité des particules (2,5 : celle de la référence). */
+  density: number;
+  /** Taille et opacité des particules, bord renforcé : multiples de la référence. */
+  size: number;
+  alpha: number;
+  rim: number;
+  /** Sphère sombre intérieure : opacité au centre, rayon (part de l'orbe), part du rayon où elle s'efface. */
+  core: number;
+  coreRadius: number;
+  coreSoft: number;
+  /** Opacité du halo (0 : pas de halo). */
+  halo: number;
+}
 
 /** Densité de la référence (particlesX × density = 125 particules par côté de face). */
 const BASE_DENSITY = 2.5;
@@ -329,9 +340,10 @@ export class OrbParticles {
   private readonly noise = new THREE.Vector3();
   private territories: readonly OrbTerritory[] = [];
 
-  constructor(density: number) {
+  constructor(st: OrbStyle) {
+    const density = st.density;
     const side = Math.max(4, Math.round(ORB_LOOK.grid * density));
-    this.size = (ORB_LOOK.size * BASE_DENSITY) / Math.max(density, 0.1);
+    this.size = (ORB_LOOK.size * st.size * BASE_DENSITY) / Math.max(density, 0.1);
     const positions = cubeSphereGrid(side);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -348,9 +360,9 @@ export class OrbParticles {
         uDisplace: { value: L.displace },
         uContain: { value: L.contain },
         uFeather: { value: L.feather },
-        uRimBoost: { value: L.rimBoost },
+        uRimBoost: { value: L.rimBoost * st.rim },
         uSize: { value: 1 },
-        uOpacity: { value: L.opacity },
+        uOpacity: { value: L.opacity * st.alpha },
         uLight: { value: 0 },
         uLightAlpha: { value: L.lightAlpha },
         uLightShade: { value: L.lightShade },
@@ -372,7 +384,7 @@ export class OrbParticles {
       const scale = points.getWorldScale(scratch.scale);
       const k = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
       if (u.uSize) u.uSize.value = (this.size * k * renderer.getDrawingBufferSize(scratch.size).y) / 2;
-      if (u.uOpacity) u.uOpacity.value = L.opacity * this.material.opacity;
+      if (u.uOpacity) u.uOpacity.value = L.opacity * st.alpha * this.material.opacity;
       const light = lightBackground(renderer, scene);
       this.material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
       if (u.uLight) u.uLight.value = light ? 1 : 0;
@@ -390,24 +402,25 @@ export class OrbParticles {
 
     // Sphère sombre intérieure (dessinée avant les particules) : l'opacité du matériau suit les effets d'apparition.
     this.coreMaterial = new THREE.ShaderMaterial({
-      uniforms: { uOpacity: { value: L.coreOpacity }, uSoft: { value: L.coreSoft } },
+      uniforms: { uOpacity: { value: st.core }, uSoft: { value: st.coreSoft } },
       vertexShader: CORE_VERTEX,
       fragmentShader: CORE_FRAGMENT,
       transparent: true,
       depthWrite: false,
     });
-    const core = new THREE.Mesh(new THREE.SphereGeometry(L.coreRadius, 48, 32), this.coreMaterial);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(Math.max(st.coreRadius, 0.01), 48, 32), this.coreMaterial);
     core.raycast = noRaycast;
+    core.visible = st.core > 0;
     core.onBeforeRender = () => {
       const u = this.coreMaterial.uniforms.uOpacity;
-      if (u) u.value = L.coreOpacity * this.coreMaterial.opacity;
+      if (u) u.value = st.core * this.coreMaterial.opacity;
     };
 
     // Halo : toujours face à la caméra, de la couleur du territoire qui a le plus de phrases (caché sans phrase).
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 256;
     this.haloCtx = canvas.getContext("2d");
-    this.haloMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, opacity: L.halo });
+    this.haloMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, opacity: st.halo });
     const halo = new THREE.Sprite(this.haloMaterial);
     halo.scale.set(L.haloSize, L.haloSize, 1);
     halo.renderOrder = -1;
@@ -423,7 +436,7 @@ export class OrbParticles {
     this.territories = territories;
     const top = territories.reduce<OrbTerritory | null>((a, t) => (t.count > (a?.count ?? 0) ? t : a), null);
     const halo = this.object.children.find((o) => o instanceof THREE.Sprite);
-    if (halo) halo.visible = top !== null;
+    if (halo) halo.visible = top !== null && this.haloMaterial.opacity > 0;
     if (top && this.haloCtx) {
       paintHalo(this.haloCtx, top.color);
       if (this.haloMaterial.map) this.haloMaterial.map.needsUpdate = true;

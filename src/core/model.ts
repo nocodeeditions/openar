@@ -167,6 +167,16 @@ export interface WallSettings {
   palette: OrbColor[];
   /** Orbe : densité des particules (2,5 : environ 94 000 particules ; elles grossissent quand la densité baisse). */
   orbDensity: number;
+  /** Orbe : taille, opacité des particules et bord renforcé, en multiples de la sphère de référence. */
+  orbSize: number;
+  orbAlpha: number;
+  orbRim: number;
+  /** Orbe : sphère sombre intérieure, opacité au centre (0 : aucune), rayon (part de l'orbe), bord adouci (part du rayon). */
+  orbCore: number;
+  orbCoreRadius: number;
+  orbCoreSoft: number;
+  /** Orbe : opacité du halo de la couleur dominante (0 : aucun). */
+  orbHalo: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -202,6 +212,13 @@ export const WALL_LIMITS = {
   cubeHeight: [0.5, 20],
   cubeHold: [5, 600],
   orbDensity: [0.5, 4],
+  orbSize: [0.3, 5],
+  orbAlpha: [0.3, 4],
+  orbRim: [0, 3],
+  orbCore: [0, 0.8],
+  orbCoreRadius: [0.3, 1],
+  orbCoreSoft: [0, 1],
+  orbHalo: [0, 0.8],
   speed: [0, 500],
   max: [0, 100000],
   refresh: [0, 3600],
@@ -233,6 +250,13 @@ export const defaultWall = (): WallSettings => ({
   group: "",
   palette: [],
   orbDensity: 2.5,
+  orbSize: 1.5,
+  orbAlpha: 1.5,
+  orbRim: 1.5,
+  orbCore: 0.25,
+  orbCoreRadius: 0.75,
+  orbCoreSoft: 0.75,
+  orbHalo: 0.25,
   max: 80,
   provider: "",
 });
@@ -708,6 +732,13 @@ function parseWall(v: Json): WallSettings {
       .flatMap((c) => (isObj(c) && typeof c.key === "string" ? [{ key: c.key.slice(0, 40), color: rgbOf(c.color) }] : []))
       .slice(0, ORB_PALETTE_MAX),
     orbDensity: lim(num(v.orbDensity, d.orbDensity), WALL_LIMITS.orbDensity),
+    orbSize: lim(num(v.orbSize, d.orbSize), WALL_LIMITS.orbSize),
+    orbAlpha: lim(num(v.orbAlpha, d.orbAlpha), WALL_LIMITS.orbAlpha),
+    orbRim: lim(num(v.orbRim, d.orbRim), WALL_LIMITS.orbRim),
+    orbCore: lim(num(v.orbCore, d.orbCore), WALL_LIMITS.orbCore),
+    orbCoreRadius: lim(num(v.orbCoreRadius, d.orbCoreRadius), WALL_LIMITS.orbCoreRadius),
+    orbCoreSoft: lim(num(v.orbCoreSoft, d.orbCoreSoft), WALL_LIMITS.orbCoreSoft),
+    orbHalo: lim(num(v.orbHalo, d.orbHalo), WALL_LIMITS.orbHalo),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };
