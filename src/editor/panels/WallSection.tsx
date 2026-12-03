@@ -108,7 +108,7 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       {wall.layout === "Orb" ? (
         <>
           <h3 className="section-title">Orbe</h3>
-          <p className="muted small">Les phrases ne s'écrivent pas : chaque catégorie de phrases colore un territoire de la sphère, plus grand quand elle a plus de phrases. Couleurs pleines sur la caméra et sur fond clair, lumineuses sur fond sombre.</p>
+          <p className="muted small">Les phrases ne s'écrivent pas : chaque catégorie de phrases colore un territoire de la sphère, plus grand quand elle a plus de phrases. Une sphère sombre à l'intérieur et un halo de la couleur dominante l'éclairent ; particules lumineuses (couleurs pleines sur fond clair). Dans la vue 3D du lecteur : fond noir.</p>
           <Field label="Diamètre">
             <NumberInput value={wall.globeDiameter * 100} min={WALL_LIMITS.globeDiameter[0] * 100} max={WALL_LIMITS.globeDiameter[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.globeDiameter = v / 100), "globeDiameter")} />
           </Field>

@@ -3,9 +3,10 @@
 // catégorie de phrases (wall-layout.ts, orbTerritories), placé sur la sphère selon son rang ; il grandit avec son
 // nombre de phrases, sans jamais de limite nette. Formule et réglages d'une sphère de référence de rayon 4,75 (bruit
 // façon « Trapcode Form »), ramenés à un rayon de 1 : l'objet est mis à l'échelle par le mur.
-// Particules lumineuses (mélange additif) sur un fond sombre opaque, comme la référence sur fond noir ; ailleurs (image
-// de la caméra, fond clair de la vue 3D du lecteur), couleurs pleines en mélange normal : des particules additives y
-// délavent leurs couleurs vers le blanc, ou disparaissent dans un fond blanc. À confirmer sur téléphone.
+// Présence (réglages choisis par Rudy sur une page d'essai, 3 décembre) : une sphère sombre à l'intérieur, effacée avant
+// le bord, donne aux particules un fond où briller ; un halo doux de la couleur dominante les entoure ; particules plus
+// grosses et plus opaques que la référence, bord renforcé. Particules lumineuses (mélange additif) sur la caméra et sur
+// un fond sombre ; couleurs pleines (mélange normal) sur un fond clair, où des particules additives disparaîtraient.
 
 import * as THREE from "three";
 import { CAMERA_FEED } from "./model.ts";
@@ -25,8 +26,10 @@ export const ORB_LOOK = {
   displace: 1.5 / REFERENCE_RADIUS,
   contain: 0.05 / REFERENCE_RADIUS,
   feather: 0.025,
-  rimBoost: 0.5,
-  opacity: 0.5,
+  /** Bord renforcé : 1,5 × la référence (0,5). */
+  rimBoost: 0.75,
+  /** Opacité des particules : 1,5 × la référence (0,5). */
+  opacity: 0.75,
   sigmaBase: 1,
   flow: 0.025,
   tilt: 23.4,
@@ -35,10 +38,17 @@ export const ORB_LOOK = {
    * Taille d'une particule à la densité 2,5, en rayons de la sphère : celle de la référence sur un écran de 1 800 pixels de
    * haut (pointSize × tightness, rapportés au rayon affiché).
    */
-  size: 0.0023,
-  /** Caméra ou fond clair : opacité des particules multipliée, et teinte de leurs creux (1 : couleur pleine). */
+  size: 0.0023 * 1.5,
+  /** Fond clair : opacité des particules multipliée, et teinte de leurs creux (1 : couleur pleine). */
   lightAlpha: 2.5,
-  lightShade: 0.55,
+  lightShade: 0.5,
+  /** Sphère sombre intérieure : opacité au centre, rayon (part de l'orbe), part du rayon où elle s'efface vers le bord. */
+  coreOpacity: 0.25,
+  coreRadius: 0.75,
+  coreSoft: 0.75,
+  /** Halo de la couleur dominante : opacité, diamètre (en rayons de l'orbe). */
+  halo: 0.25,
+  haloSize: 3.3,
 } as const;
 
 /** Densité de la référence (particlesX × density = 125 particules par côté de face). */
@@ -259,20 +269,60 @@ const scratch = { size: new THREE.Vector2(), color: new THREE.Color(), scale: ne
 /** Luminance (couleurs linéaires). */
 const luminance = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
-/** Fond sombre et opaque derrière la scène (couleur de fond, ou couleur d'effacement) ; caméra (transparent) ou clair : non. */
-function darkBackground(renderer: THREE.WebGLRenderer, scene: THREE.Scene): boolean {
+/** Fond clair et opaque derrière la scène (couleur de fond, ou couleur d'effacement) ; caméra, image ou fond sombre : non. */
+function lightBackground(renderer: THREE.WebGLRenderer, scene: THREE.Scene): boolean {
   if (scene.userData[CAMERA_FEED] === true) return false;
   const bg = scene.background;
-  if (bg instanceof THREE.Color) return luminance(bg) <= 0.5;
-  if (bg) return false; // image ou vidéo (caméra, décor) : couleurs pleines
+  if (bg instanceof THREE.Color) return luminance(bg) > 0.5;
+  if (bg) return false;
   if (renderer.getClearAlpha() < 0.5) return false;
-  return luminance(renderer.getClearColor(scratch.color)) <= 0.5;
+  return luminance(renderer.getClearColor(scratch.color)) > 0.5;
 }
 
-/** Les particules de l'orbe, sur une sphère de rayon 1 ; `object` se place et se met à l'échelle comme un objet. */
+const CORE_VERTEX = /* glsl */ `
+  varying float vFacing;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vFacing = abs(dot(normalize((modelMatrix * vec4(normal, 0.0)).xyz), normalize(cameraPosition - wp.xyz)));
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const CORE_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
+  uniform float uSoft;
+  varying float vFacing;
+  // Plus dense au centre (face à la caméra), effacée vers le bord : pas de disque net.
+  void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity * smoothstep(0.0, max(uSoft, 0.001), vFacing)); }
+`;
+
+/** Dessine le dégradé du halo : un anneau doux de la couleur `c`, presque transparent au centre. */
+function paintHalo(ctx: CanvasRenderingContext2D, c: readonly [number, number, number]): void {
+  const n = ctx.canvas.width;
+  ctx.clearRect(0, 0, n, n);
+  const g = ctx.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  const rgb = `${c[0]},${c[1]},${c[2]}`;
+  g.addColorStop(0, `rgba(${rgb},0.08)`);
+  g.addColorStop(0.62, `rgba(${rgb},0.6)`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, n, n);
+}
+
+/** Pas de sélection par cette partie : c'est la sphère des particules qui répond. */
+const noRaycast = (): void => undefined;
+
+/**
+ * L'orbe, sur une sphère de rayon 1 : halo, sphère sombre et particules ; `object` se place et se met à l'échelle comme
+ * un objet.
+ */
 export class OrbParticles {
-  readonly object: THREE.Points;
+  readonly object = new THREE.Group();
+  private readonly points: THREE.Points;
   private readonly material: THREE.ShaderMaterial;
+  private readonly coreMaterial: THREE.ShaderMaterial;
+  private readonly haloMaterial: THREE.SpriteMaterial;
+  private readonly haloCtx: CanvasRenderingContext2D | null;
   private readonly size: number;
   private time = 0;
   /** Décalage du bruit, qui avance avec le temps. */
@@ -313,6 +363,7 @@ export class OrbParticles {
     });
     const points = new THREE.Points(geo, this.material);
     points.frustumCulled = false;
+    points.renderOrder = 1;
     points.rotation.x = THREE.MathUtils.degToRad(L.tilt);
     // Juste avant chaque dessin : taille des particules selon l'écran et l'échelle, mélange selon le fond, fondu des
     // effets d'apparition (opacité du matériau, réglée par la vue de l'objet).
@@ -322,7 +373,7 @@ export class OrbParticles {
       const k = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
       if (u.uSize) u.uSize.value = (this.size * k * renderer.getDrawingBufferSize(scratch.size).y) / 2;
       if (u.uOpacity) u.uOpacity.value = L.opacity * this.material.opacity;
-      const light = !darkBackground(renderer, scene);
+      const light = lightBackground(renderer, scene);
       this.material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
       if (u.uLight) u.uLight.value = light ? 1 : 0;
     };
@@ -335,14 +386,49 @@ export class OrbParticles {
       if (distance < raycaster.near || distance > raycaster.far) return;
       hits.push({ distance, point: at.clone(), object: points });
     };
-    this.object = points;
+    this.points = points;
+
+    // Sphère sombre intérieure (dessinée avant les particules) : l'opacité du matériau suit les effets d'apparition.
+    this.coreMaterial = new THREE.ShaderMaterial({
+      uniforms: { uOpacity: { value: L.coreOpacity }, uSoft: { value: L.coreSoft } },
+      vertexShader: CORE_VERTEX,
+      fragmentShader: CORE_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+    });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(L.coreRadius, 48, 32), this.coreMaterial);
+    core.raycast = noRaycast;
+    core.onBeforeRender = () => {
+      const u = this.coreMaterial.uniforms.uOpacity;
+      if (u) u.value = L.coreOpacity * this.coreMaterial.opacity;
+    };
+
+    // Halo : toujours face à la caméra, de la couleur du territoire qui a le plus de phrases (caché sans phrase).
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    this.haloCtx = canvas.getContext("2d");
+    this.haloMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false, opacity: L.halo });
+    const halo = new THREE.Sprite(this.haloMaterial);
+    halo.scale.set(L.haloSize, L.haloSize, 1);
+    halo.renderOrder = -1;
+    halo.raycast = noRaycast;
+    halo.visible = false;
+
+    this.object.add(halo, core, points);
   }
 
   /** Nouveaux territoires (couleurs recalculées une fois, jamais à chaque image). */
   setTerritories(territories: readonly OrbTerritory[]): void {
     if (JSON.stringify(territories) === JSON.stringify(this.territories)) return;
     this.territories = territories;
-    const geo = this.object.geometry;
+    const top = territories.reduce<OrbTerritory | null>((a, t) => (t.count > (a?.count ?? 0) ? t : a), null);
+    const halo = this.object.children.find((o) => o instanceof THREE.Sprite);
+    if (halo) halo.visible = top !== null;
+    if (top && this.haloCtx) {
+      paintHalo(this.haloCtx, top.color);
+      if (this.haloMaterial.map) this.haloMaterial.map.needsUpdate = true;
+    }
+    const geo = this.points.geometry;
     const pos = geo.getAttribute("position");
     const col = geo.getAttribute("aColor");
     if (!(pos instanceof THREE.BufferAttribute) || !(col instanceof THREE.BufferAttribute) || !(pos.array instanceof Float32Array)) return;
@@ -353,12 +439,16 @@ export class OrbParticles {
   /** Avance le bruit (la déformation circule sur la sphère) et fait tourner l'orbe de `spin` tours par minute. */
   update(dt: number, spin: number): void {
     this.time += dt;
-    this.object.rotation.y += ((spin * 2 * Math.PI) / 60) * dt;
+    this.points.rotation.y += ((spin * 2 * Math.PI) / 60) * dt;
     this.noise.set(0, 0, this.time * ORB_LOOK.flow * 3);
   }
 
   dispose(): void {
-    this.object.geometry.dispose();
+    this.points.geometry.dispose();
     this.material.dispose();
+    for (const o of this.object.children) if (o instanceof THREE.Mesh && o.geometry instanceof THREE.BufferGeometry) o.geometry.dispose();
+    this.coreMaterial.dispose();
+    this.haloMaterial.map?.dispose();
+    this.haloMaterial.dispose();
   }
 }

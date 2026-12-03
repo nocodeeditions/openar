@@ -550,6 +550,31 @@ function placeOrbitCamera(): void {
 let ready3d = false;
 /** Grille au sol de la vue 3D (absente sous un tapis de phrases, qui est déjà un sol). */
 let grid3d: THREE.GridHelper | null = null;
+/** Fond de la vue 3D en place : « night » (noir), « site » (blanc), « work » (gris foncé). */
+let look3dNow = "";
+
+/**
+ * Fond et grille de la vue 3D. Projet venu d'un site : fond blanc et grille de carreaux de 50 cm en noir, comme la
+ * prévisualisation de l'ancienne page AR de ce site ; sinon fond gris foncé, carreaux de 10 cm. Scène avec une orbe :
+ * fond noir et grille blanche, comme la page d'où vient l'orbe (demande de Rudy : sur fond blanc, elle ne se voit pas).
+ */
+function look3d(night: boolean): void {
+  const want = night ? "night" : tu ? "site" : "work";
+  if (want === look3dNow) return;
+  look3dNow = want;
+  if (grid3d) {
+    world.remove(grid3d);
+    grid3d.dispose();
+  }
+  renderer.setClearColor(want === "night" ? 0x000000 : want === "site" ? 0xffffff : 0x2b2d31, 1);
+  grid3d =
+    want === "night"
+      ? new THREE.GridHelper(8, 16, 0xffffff, 0xffffff)
+      : want === "site"
+        ? new THREE.GridHelper(8, 16, 0x000000, 0x000000)
+        : new THREE.GridHelper(4, 40, 0x777780, 0x444448);
+  world.add(grid3d);
+}
 
 /** Murs de phrases de la scène en cours, avec la hauteur et l'échelle de leur objet (ils règlent la vue 3D). */
 function sceneWalls(): { wall: WallSettings; y: number; scale: number }[] {
@@ -558,7 +583,7 @@ function sceneWalls(): { wall: WallSettings; y: number; scale: number }[] {
 }
 
 /**
- * Vue 3D adaptée à la scène : sphère des Tropiques entière, point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
+ * Vue 3D adaptée à la scène : fond noir pour une orbe (look3d), sphère des Tropiques ou orbe entière, point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
  * d'un peu plus haut, sans grille dessous) ; les autres scènes gardent la vue de départ.
  */
 function fit3d(): void {
@@ -567,6 +592,7 @@ function fit3d(): void {
   const walls = all.map((w) => w.wall.layout);
   // Tropiques et orbe : une sphère du même diamètre, à la même hauteur.
   const found = all.find((w) => w.wall.layout === "Globe" || w.wall.layout === "Orb");
+  look3d(walls.includes("Orb"));
   if (grid3d) grid3d.visible = !walls.includes("Rug");
   if (found) {
     // Tropiques : la sphère entière, vue d'un peu plus haut que son centre (objet monté par sa position compris).
@@ -595,11 +621,6 @@ function start3d(): void {
   showBar();
   if (ready3d) return;
   ready3d = true;
-  // Projet venu d'un site : fond blanc et grille de carreaux de 50 cm en noir, comme la prévisualisation de l'ancienne
-  // page AR de ce site ; sinon fond gris foncé, carreaux de 10 cm.
-  renderer.setClearColor(tu ? 0xffffff : 0x2b2d31, 1);
-  grid3d = tu ? new THREE.GridHelper(8, 16, 0x000000, 0x000000) : new THREE.GridHelper(4, 40, 0x777780, 0x444448);
-  world.add(grid3d);
   fit3d();
   placeOrbitCamera();
   const pointers = new Map<number, { x: number; y: number }>();

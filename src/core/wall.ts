@@ -311,7 +311,7 @@ function towerShadow(width: number): THREE.Mesh {
   return m;
 }
 
-/** Ombre ronde et douce sous la sphère des Tropiques et sous l'orbe (diamètre `size`). */
+/** Ombre ronde et douce sous la sphère des Tropiques (diamètre `size`). */
 function roundShadow(size: number): THREE.Mesh {
   const res = 128;
   const c = document.createElement("canvas");
@@ -563,7 +563,7 @@ export class PhraseWall implements Media {
   }
 
   /**
-   * Orbe : une sphère de particules du diamètre des Tropiques, à la même hauteur, avec la même ombre au sol ; ses territoires (un par catégorie
+   * Orbe : une sphère de particules du diamètre des Tropiques, à la même hauteur, sans ombre (choix de Rudy) ; ses territoires (un par catégorie
    * de phrases) grandissent avec leur nombre de phrases. Une mise à jour ne change que leurs couleurs.
    */
   private buildOrb(): void {
@@ -576,10 +576,6 @@ export class PhraseWall implements Media {
       orb.object.scale.setScalar(r);
       this.root.add(orb.object);
       this.orb = orb;
-      // Ombre ronde des Tropiques, gardée au sol de la scène même si l'objet est monté par sa position.
-      const shadow = roundShadow(w.globeDiameter * 1.1);
-      this.root.add(shadow);
-      this.ground(shadow);
     }
     this.orb.setTerritories(orbTerritories(this.phrases, w.palette));
   }
@@ -865,7 +861,7 @@ export class PhraseWall implements Media {
   }
 
   /**
-   * Ombre (tours, Tropiques, orbe) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
+   * Ombre (tours, Tropiques) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
    * dans la scène) : juste avant chaque dessin, on retranche cette hauteur, à l'échelle de l'objet. Les rotations de
    * l'objet ne sont pas compensées. Avant le dessin : vaut aussi dans l'éditeur, qui n'anime pas les objets en mode Modifier.
    */

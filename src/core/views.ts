@@ -400,7 +400,7 @@ export class NodeView {
     this.materials = [];
     this.group.traverse((o) => {
       if (o.userData.billboard === true) this.billboards.push(o);
-      if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Sprite)) return;
       const ms: THREE.Material[] = Array.isArray(o.material) ? (o.material as THREE.Material[]) : [o.material as THREE.Material];
       for (const m of ms) this.materials.push({ m, base: m.opacity });
     });

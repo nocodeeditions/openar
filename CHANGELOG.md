@@ -2,6 +2,13 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.48.1 — 2026-12-03
+
+- **Orbe plus présente** (essai de Rudy sur téléphone : « pas super visible » ; réglages choisis par Rudy sur une page d'essai avec sa photo, https://claude.ai/artifact/NtPAWjYLLpb3L7eUFiYdbc) : **sphère sombre** à l'intérieur (25 % au centre, 75 % du rayon, effacée avant le bord) ; **halo** doux de la couleur dominante (25 %, toujours face à la caméra) ; particules 1,5 × plus grosses et plus opaques, bord renforcé 1,5 ×. **Particules lumineuses sur la caméra** (choix de Rudy), comme sur fond sombre ; couleurs pleines seulement sur un fond clair.
+- **Vue 3D du lecteur : fond noir et grille blanche** pour une scène qui contient une orbe (demande de Rudy : sur fond blanc, elle ne se voyait pas). Les autres scènes gardent leur fond (blanc pour un projet venu d'un site, gris sinon), au changement de scène aussi.
+- **Plus d'ombre sous l'orbe** (choix de Rudy).
+- **Vérifié** : eslint, tsc, 105 tests ; rendu (code de Sonar) dans Chrome sans fenêtre sur la photo de la pièce de Rudy et sur fond noir avec la grille blanche : centre assombri d'environ 13 %, halo orangé autour. **Non vérifié** : un vrai téléphone, le lecteur en ligne (vue 3D).
+
 ## 0.48.0 — 2026-12-03
 
 - **Orbe des écritures** (décision de Rudy du 3 décembre : l'orbe chromatique de la page Sillages, seul, sans les points ni les tracés ni leurs interactions, dans une scène du projet Punchlines) : nouvelle disposition « Orbe » du mur de phrases et tuile « Orbe » du plugin Punchlines (1.1.0). Une sphère d'environ 94 000 particules, déformée par des tourbillons qui circulent (même shader et mêmes réglages que la sphère des écritures de Sillages, ramenés à un rayon de 1 : `src/core/orb.ts`). Chaque écriture a son territoire coloré (couleurs et places de Sillages, latin et coréen échangés), qui grandit avec son nombre de punchlines ; **mis à jour en direct** (nouvelle, modifiée ou effacée : seules les couleurs changent, l'orbe continue de tourner). Réglages du plugin : 1,5 m de diamètre, 50 cm au-dessus du sol, 0,7 tr/min autour d'un axe incliné de 23,4° ; réglables dans l'éditeur, avec la densité des particules (plus fluide sur un téléphone modeste). La taille des particules suit l'orbe, quel que soit l'écran.

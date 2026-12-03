@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.48.0.
+Dernière mise à jour : 3 décembre 2026, version 0.48.1.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,9 @@ Dernière mise à jour : 3 décembre 2026, version 0.48.0.
 
 ## Fait récemment
 
+- 0.48.1 : **orbe plus présente** (réglages de Rudy sur la page d'essai https://claude.ai/artifact/NtPAWjYLLpb3L7eUFiYdbc) :
+  sphère sombre intérieure, halo, particules plus grosses, lumineuses aussi sur la caméra ; vue 3D sur fond noir avec
+  grille blanche pour une scène avec orbe ; pas d'ombre. **À essayer sur téléphone par Rudy.**
 - 0.48.0 : **Orbe** (décision de Rudy du 3 décembre : l'orbe chromatique de Sillages seul, sans points ni tracés, dans
   une scène du projet Punchlines, plus de projet « Sillages » séparé) : disposition « Orbe » du mur de phrases, tuile
   « Orbe » du plugin Punchlines. Territoires colorés par écriture, en direct. Couleurs pleines sur la caméra et sur le
