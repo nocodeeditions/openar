@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultWall, parseProject } from "./model.ts";
-import { extractPhrases, hash01, knockoutRuns, layGlobe, layRug, parseLine, stackTowers, towerPositions, TROPIC } from "./wall-layout.ts";
+import { extractPhrases, fillTowers, hash01, knockoutRuns, layGlobe, layRug, parseLine, stackTowers, towerPositions, TROPIC } from "./wall-layout.ts";
 
 const texts = (data: unknown, field: string, max: number) => extractPhrases(data, field, max).map((p) => p.text);
 
@@ -51,6 +51,24 @@ describe("mur de phrases", () => {
       [1, 1, 0.15],
       [0, 2, 0.7],
     ]);
+  });
+
+  it("remplit les tours du cube jusqu'à leur hauteur, les petites phrases comblant le haut", () => {
+    // 2 tours de 1 m, chaque phrase sur la moins haute : 0,6 + 0,4 sur l'une ; 0,5 + 0,3 + 0,1 + 0,1 sur l'autre (0,7 n'y tient pas).
+    const bands = fillTowers([0.6, 0.5, 0.7, 0.3, 0.4, 0.1, 0.1, 0.2], 2, 1, 1);
+    expect(bands.map((b) => b.index)).toEqual([0, 4, 1, 3, 5, 6]);
+    for (const t of [0, 1]) {
+      const sum = bands.filter((b) => b.tower === t).reduce((a, b) => a + b.height, 0);
+      expect(sum).toBeCloseTo(1, 6);
+    }
+    // Bandes empilées depuis le sol, sans trou.
+    const first = bands.filter((b) => b.tower === 0);
+    expect(first[0]?.y).toBeCloseTo((first[0]?.height ?? 0) / 2, 5);
+    // Trop peu de phrases : la liste est reprise pour remplir les tours.
+    const few = fillTowers([0.25, 0.25], 4, 1, 1);
+    expect(few).toHaveLength(16);
+    expect(fillTowers([], 4, 1, 3)).toEqual([]);
+    expect(fillTowers([5], 4, 1, 3)).toEqual([]);
   });
 
   it("relit un mur depuis le fichier de projet, valeurs bornées", () => {

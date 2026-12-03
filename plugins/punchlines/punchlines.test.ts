@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../../src/sdk/index.ts";
-import { backToPunchlines, postsToPunchlines, punchlinesGlobe, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -60,5 +60,10 @@ describe("Retour à Punchlines", () => {
   it("règle les Tropiques comme choisi par Rudy", () => {
     const w = punchlinesGlobe();
     expect([w.layout, w.provider, w.max, w.globeDiameter, w.globeLift, w.globeSpin, w.rugMax]).toEqual(["Globe", "Punchlines", 0, 2.5, 0.5, 1.2, 10]);
+  });
+
+  it("règle le cube comme demandé par Rudy : 4 tours de 3 m, nouvelle sélection toutes les 20 s", () => {
+    const w = punchlinesCube();
+    expect([w.layout, w.provider, w.max, w.towers, w.spacing, w.width, w.cubeHeight, w.cubeHold]).toEqual(["Cube", "Punchlines", 0, 4, 1, 1, 3, 20]);
   });
 });

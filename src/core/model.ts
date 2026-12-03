@@ -90,10 +90,13 @@ export interface Asset {
   target?: string;
 }
 
-/** Dispositions d'un mur de phrases. « Globe » : la bande des Tropiques. */
-export type WallLayout = "Towers" | "Rug" | "Globe";
-export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe"];
-export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques" };
+/**
+ * Dispositions d'un mur de phrases. « Globe » : la bande des Tropiques. « Cube » : les tours arrêtées à une hauteur,
+ * remplies d'une sélection de phrases qui change à intervalle régulier.
+ */
+export type WallLayout = "Towers" | "Rug" | "Globe" | "Cube";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe", "Cube"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques", Cube: "Cube" };
 
 /**
  * Mur de phrases : des bandes de texte qui défilent, placées automatiquement selon une disposition. Les phrases sont
@@ -142,6 +145,10 @@ export interface WallSettings {
   globeLift: number;
   /** Tropiques : rotation de la sphère, en tours par minute (0 : fixe). */
   globeSpin: number;
+  /** Cube : hauteur des tours, en mètres (les phrases qui y tiennent, ajustées pour l'atteindre pile). */
+  cubeHeight: number;
+  /** Cube : durée d'une sélection de phrases, en secondes, avant la suivante. */
+  cubeHold: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -165,6 +172,8 @@ export const WALL_LIMITS = {
   globeDiameter: [0.3, 20],
   globeLift: [0, 20],
   globeSpin: [0, 30],
+  cubeHeight: [0.5, 20],
+  cubeHold: [5, 600],
   speed: [0, 500],
   max: [0, 100000],
   refresh: [0, 3600],
@@ -191,6 +200,8 @@ export const defaultWall = (): WallSettings => ({
   globeDiameter: 2.5,
   globeLift: 0.5,
   globeSpin: 1.2,
+  cubeHeight: 3,
+  cubeHold: 20,
   max: 80,
   provider: "",
 });
@@ -640,6 +651,8 @@ function parseWall(v: Json): WallSettings {
     globeDiameter: lim(num(v.globeDiameter, d.globeDiameter), WALL_LIMITS.globeDiameter),
     globeLift: lim(num(v.globeLift, d.globeLift), WALL_LIMITS.globeLift),
     globeSpin: lim(num(v.globeSpin, d.globeSpin), WALL_LIMITS.globeSpin),
+    cubeHeight: lim(num(v.cubeHeight, d.cubeHeight), WALL_LIMITS.cubeHeight),
+    cubeHold: lim(num(v.cubeHold, d.cubeHold), WALL_LIMITS.cubeHold),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };

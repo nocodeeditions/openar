@@ -56,6 +56,14 @@ export function punchlinesGlobe(): WallSettings {
   return { ...punchlinesTowers(), layout: "Globe", globeDiameter: 2.5, globeLift: 0.5, globeSpin: 1.2, rugMax: 10 };
 }
 
+/**
+ * Cube (demande de Rudy, 3 décembre) : les 4 tours (carré de 3 m au sol) arrêtées à 3 m de haut ; une sélection de
+ * phrases qui change toutes les 20 s.
+ */
+export function punchlinesCube(): WallSettings {
+  return { ...punchlinesTowers(), layout: "Cube", cubeHeight: 3, cubeHold: 20 };
+}
+
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */
 export function punchlinesTowers(): WallSettings {
   return {

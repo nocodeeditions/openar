@@ -140,6 +140,45 @@ export function stackTowers(heights: readonly number[], count: number, spacing: 
   });
 }
 
+/**
+ * Cube : tours arrêtées à `height`. Les phrases sont prises dans l'ordre de `heights` (hauteur de chaque bande) : chacune
+ * va sur la tour la moins haute si elle y tient, sinon on passe à la suivante (les petites comblent le haut). Si toutes
+ * ne suffisent pas à remplir les tours, la liste est reprise (une phrase revient alors). Chaque tour est ensuite
+ * ajustée pour atteindre `height` pile (les bandes s'étirent un peu). `index` : rang de la phrase dans `heights`.
+ */
+export function fillTowers(heights: readonly number[], count: number, spacing: number, height: number): PlacedBand[] {
+  const feet = towerPositions(count, spacing);
+  const towers = feet.map(() => ({ items: [] as number[], top: 0 }));
+  const usable = heights.map((h, i) => [h, i] as const).filter(([h]) => h > 0 && h <= height);
+  if (usable.length === 0) return [];
+  const minH = Math.min(...usable.map(([h]) => h));
+  const full = () => towers.every((t) => height - t.top < minH - 1e-9);
+  for (let pass = 0; pass < 50 && !full(); pass++) {
+    let placed = false;
+    for (const [h, i] of usable) {
+      const t = towers.reduce((a, b) => (b.top < a.top ? b : a));
+      if (t.top + h > height + 1e-9) continue;
+      t.items.push(i);
+      t.top += h;
+      placed = true;
+      if (full()) break;
+    }
+    if (!placed) break;
+  }
+  const bands: PlacedBand[] = [];
+  towers.forEach((t, k) => {
+    const [x, z] = feet[k] ?? [0, 0];
+    const f = t.top > 0 ? height / t.top : 1;
+    let y = 0;
+    t.items.forEach((i, level) => {
+      const h = (heights[i] ?? 0) * f;
+      bands.push({ index: i, tower: k, level, x, y: round(y + h / 2), z, height: h });
+      y += h;
+    });
+  });
+  return bands;
+}
+
 /** Réglages du tapis, en mètres (voir WallSettings). */
 export interface RugShape {
   /** Largeur visée de chaque rangée. */

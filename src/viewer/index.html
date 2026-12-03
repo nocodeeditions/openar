@@ -144,8 +144,10 @@
   .bar__back{pointer-events:auto;margin-right:auto;display:inline-flex;align-items:center;background:rgba(0,0,0,.6);color:#fff;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px;text-decoration:none}
   .bar__back[hidden]{display:none}
   .bar__back + #home{margin-right:0}
-  #scene-menu{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top));z-index:6;display:flex;justify-content:center;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+  #scene-menu{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top));z-index:6;display:flex;justify-content:safe center;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
   #scene-menu[hidden]{display:none}
+  /* Vue 3D sur téléphone : le menu laisse la place au bouton plein écran (en bas à droite), même avec 4 scènes. */
+  @media (max-width:480px){html.view3d #scene-menu{padding:0 64px}html.view3d #scene-menu button{padding:0 12px;font-size:13px}}
   /* Menu des scènes : en haut pendant l'expérience (téléphone) ; en bas dans la vue 3D sur ordinateur (l'aide est en
      haut). Vue claire (fond blanc) : la scène choisie en noir. */
   html.view3d #scene-menu{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}

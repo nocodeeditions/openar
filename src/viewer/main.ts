@@ -567,8 +567,9 @@ function fit3d(): void {
     orbit.dist = 9.5;
     orbit.pitch = 0.7;
     orbit.target.set(0, 0, 0);
-  } else if (walls.includes("Towers")) {
-    orbit.dist = 7.5;
+  } else if (walls.includes("Towers") || walls.includes("Cube")) {
+    // Cube : ses 3 m de large entiers, même sur un écran étroit (téléphone en hauteur).
+    orbit.dist = walls.includes("Cube") ? Math.min(13, 7.5 * Math.max(1, 0.85 / (innerWidth / Math.max(1, innerHeight)))) : 7.5;
     orbit.pitch = 0.28;
     orbit.target.set(0, 1.6, 0);
   } else return;

@@ -142,6 +142,16 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
         </>
       ) : (
         <>
+          {wall.layout === "Cube" ? (
+            <>
+              <Field label="Hauteur des tours" hint="Les phrases qui y tiennent, ajustées pour l'atteindre pile. Avec 4 tours d'1 m à 1 m du centre, 3 m font un cube.">
+                <NumberInput value={wall.cubeHeight * 100} min={WALL_LIMITS.cubeHeight[0] * 100} max={WALL_LIMITS.cubeHeight[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.cubeHeight = v / 100), "cubeHeight")} />
+              </Field>
+              <Field label="Durée d'une sélection" hint="Puis une autre sélection de phrases, celles pas encore montrées d'abord. Une phrase ajoutée entre aussitôt.">
+                <NumberInput value={wall.cubeHold} min={WALL_LIMITS.cubeHold[0]} max={WALL_LIMITS.cubeHold[1]} step={5} digits={0} unit="s" onChange={(v) => set((w) => (w.cubeHold = Math.round(v)), "cubeHold")} />
+              </Field>
+            </>
+          ) : null}
           <Field label="Nombre de tours">
             <NumberInput value={wall.towers} min={WALL_LIMITS.towers[0]} max={WALL_LIMITS.towers[1]} step={1} digits={0} onChange={(v) => set((w) => (w.towers = Math.round(v)), "towers")} />
           </Field>

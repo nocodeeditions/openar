@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.46.0 — 2026-12-03
+
+- **Cube de punchlines** (demande de Rudy, essai validé sur la page https://claude.ai/artifact/9nJ96CZF9Zd8o1AEaVHGDS) : nouvelle disposition « Cube » du mur de phrases et tuile « Cube » du plugin Punchlines. Les 4 tours d'1 m, coins à ± 1 m (un carré de 3 m au sol), arrêtées à 3 m de haut : un cube. Environ 115 phrases y tiennent (`fillTowers` dans `wall-layout.ts`) : chacune va sur la tour la moins haute si elle y tient, les petites comblent le haut, et chaque tour est ajustée à 3 m pile. **Nouvelle sélection toutes les 20 s**, les phrases pas encore montrées d'abord (les 289 phrases passent en 3 sélections environ). Une phrase ajoutée sur Punchlines entre aussitôt dans le cube ; une phrase effacée fait refaire la sélection. Réglables dans l'éditeur : hauteur des tours et durée d'une sélection (choix de Rudy), plus les réglages des tours.
+- **Passage en vague** (choix de Rudy entre « Vague » et « Chute ») : les bandes se replient du bas vers le haut, puis les nouvelles se déplient. Les tracés des phrases sont gardés d'une sélection à l'autre.
+- **Tours : ouverture en vague** (demande de Rudy) au lieu de la montée depuis le sol : chaque bande se déplie sur place, du bas vers le haut (2,4 s au plus pour tout le mur).
+- Lecteur : vue 3D du cube reculée sur un écran étroit pour le voir entier ; sur téléphone, le menu des scènes laisse la place au bouton plein écran (il le chevauchait avec 4 scènes). Le menu des pages déjà publiées change à leur prochaine publication.
+- **Vérifié** : eslint, tsc, 92 tests ; lecteur reconstruit en local avec une copie du projet Punchlines publié et une scène « Cube » (Chrome, 1440 et 390 px) : ouverture en vague des tours et du cube, changement de sélection. **Non vérifié** : un vrai téléphone, l'éditeur en ligne.
+
 ## 0.45.7 — 2026-12-03
 
 - **Le bouton de retour mène là d'où l'on vient** (projet à double entrée, remarque de Rudy : venu du lecteur Sonar, on ne pouvait plus y revenir). Un projet ouvert depuis la liste « World » du lecteur (sa carte ajoute `&via=lecteur` à l'adresse) montre « ‹ Sonar » en haut à gauche, sur l'écran d'ouverture comme pendant l'expérience, au lieu du retour vers le site du projet ; la phrase « Sculptures réalisées avec SONAR, découvre toutes les expériences » n'y est plus (le visiteur vient du catalogue). Venu du site (liens de punchlines.nocode-editions.com/ar, QR codes), rien ne change : « ‹ Punchlines ». Un seul retour dans les deux cas. Le tutoiement de l'écran d'ouverture est gardé dans les deux cas.

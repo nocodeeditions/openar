@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
-import { extractPhrases, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
+import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
 /** Copie mélangée au hasard (Fisher-Yates). */
 function shuffle<T>(list: readonly T[]): T[] {
@@ -22,8 +22,14 @@ function shuffle<T>(list: readonly T[]): T[] {
 const DEFAULT_FAMILY = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const FONT_PX = 120;
 const FETCH_TIMEOUT = 5000;
-/** Montée des bandes à l'ouverture : durée et décalages (comme les tours de l'ancienne page AR). */
-const RISE = { duration: 1.6, perLevel: 0.12, perTower: 0.08, from: -0.5 };
+/** Durée d'arrivée d'une brique (tapis, Tropiques). */
+const RISE = { duration: 1.6 };
+/**
+ * Vague (tours et cube, choix de Rudy du 3 décembre) : chaque bande se déplie sur place, du bas vers le haut (délai en
+ * secondes par mètre de hauteur, au plus `max`) ; au changement de sélection du cube, les anciennes se replient de même
+ * et les nouvelles se déplient `gap` secondes après.
+ */
+const WAVE = { perMeter: 0.3, max: 2.4, jitter: 0.15, unfold: 0.6, fold: 0.45, gap: 0.35 };
 /** Tapis : les briques tombent en place depuis cette hauteur (m), rangée après rangée. */
 const DROP = { from: 0.6, perRow: 0.05, jitter: 0.25 };
 /** Tapis : juste au-dessus du sol (le sol d'ombre est à 0). */
@@ -360,18 +366,27 @@ function globeBrick(r: number, b: GlobeBrick, height: number, reps: number): THR
 
 // ---------- le mur ----------
 
+/**
+ * Arrivée d'une bande : « drop », elle tombe en place depuis `from` (tapis) ; « grow », elle arrive de l'extérieur, `from`
+ * étant l'agrandissement de départ (Tropiques) ; « unfold », elle se déplie sur place (tours, cube) ; « fold », elle se
+ * replie et s'en va (cube, sélection qui se termine).
+ */
+type Motion = "drop" | "grow" | "unfold" | "fold";
+
 interface Band {
   place: PlacedBand;
   group: THREE.Group;
   anim: BandTexture;
   /** Unités de la phrase parcourues par seconde, signe = sens du défilement. */
   rate: number;
-  /** Délai de montée (s) ; négatif : déjà en place (bande arrivée après l'ouverture). */
+  /** Début du mouvement, en secondes depuis le départ de l'objet ; négatif : déjà en place. */
   delay: number;
-  /** Hauteur de départ de la montée (tours : sous le sol ; tapis : au-dessus, la brique tombe). */
+  /** Début du mouvement compté depuis le départ, si l'objet repart du début (Lire). */
+  wait: number;
+  motion: Motion;
+  /** Durée du mouvement (s). */
+  dur: number;
   from: number;
-  /** Tropiques : la brique arrive de l'extérieur de la sphère (`from` est alors l'agrandissement de départ). */
-  grow?: boolean;
 }
 
 export class PhraseWall implements Media {
@@ -393,6 +408,15 @@ export class PhraseWall implements Media {
   private globe: THREE.Group | null = null;
   /** Tapis : nombre de rangées de la dernière pose (le tapis est centré dessus). */
   private rugRows = 0;
+  /** Cube : bandes de la sélection précédente, qui se replient. */
+  private leaving: Band[] = [];
+  /** Cube : secondes avant la sélection suivante. */
+  private cubeLeft = 0;
+  /** Cube : phrases (clés) déjà montrées depuis le dernier tour complet, et phrases de la liste précédente. */
+  private cubeShown = new Set<string>();
+  private cubeKeys = new Set<string>();
+  /** Tracés des phrases du dernier dessin. */
+  private arts: { phrases: Phrase[]; arts: Art[] } | null = null;
 
   private constructor(
     private readonly w: WallSettings,
@@ -477,24 +501,42 @@ export class PhraseWall implements Media {
         }
       });
     }
-    for (const b of this.bands) b.anim.dispose();
+    for (const b of [...this.bands, ...this.leaving]) b.anim.dispose();
     this.bands = [];
+    this.leaving = [];
   }
 
-  /** Dessine toutes les bandes. `settled` : elles sont déjà en place (pas de montée), cas d'une mise à jour. */
+  /** Retire une bande qui a fini de se replier. */
+  private drop(b: Band): void {
+    this.root.remove(b.group);
+    b.group.traverse((x) => {
+      if (x instanceof THREE.Mesh && x.geometry instanceof THREE.BufferGeometry) x.geometry.dispose();
+    });
+    b.anim.dispose();
+  }
+
+  /**
+   * Dessine toutes les bandes. `settled` : elles sont déjà en place (pas de montée), cas d'une mise à jour ; pour le
+   * cube, une nouvelle sélection qui remplace la précédente en vague.
+   */
   private rebuild(settled: boolean): void {
-    this.clear();
     const w = this.w;
-    // Couleurs alternées dans chaque tour : fond de la couleur de l'objet et texte noir, puis l'inverse.
-    const black: Rgb = [0, 0, 0];
+    // Cube : la sélection en place se replie pendant que la suivante se déplie (buildCube).
+    if (w.layout !== "Cube" || !settled) this.clear();
     // Ordre des phrases au hasard, nouveau à chaque ouverture et à chaque changement de la liste (demande de Rudy) ;
-    // le tapis mélange lui-même ses briques.
-    const phrases = w.layout === "Rug" || w.layout === "Globe" ? this.phrases : shuffle(this.phrases);
-    const arts = phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
+    // le tapis, les Tropiques et le cube mélangent eux-mêmes leurs phrases.
+    const phrases = w.layout === "Towers" ? shuffle(this.phrases) : this.phrases;
+    // Mêmes phrases qu'au dessin précédent (cube, toutes les 20 s) : leurs tracés sont repris.
+    const arts = this.arts?.phrases === phrases ? this.arts.arts : phrases.map((ph) => (ph.line ? lineArt(ph.line, w.knockout) : textArt(ph.text, this.family, w.knockout)));
+    this.arts = { phrases, arts };
     if (w.layout === "Rug" || w.layout === "Globe") {
       if (w.layout === "Rug") this.buildRug(arts, settled);
       else this.buildGlobe(arts, settled);
       if (settled) this.update(0);
+      return;
+    }
+    if (w.layout === "Cube") {
+      this.buildCube(arts, settled);
       return;
     }
     const places = stackTowers(
@@ -502,9 +544,27 @@ export class PhraseWall implements Media {
       w.towers,
       w.spacing,
     );
-    const shadows = new Set<number>();
+    const top = Math.max(0, ...places.map((pl) => pl.y + pl.height / 2));
+    this.buildTowers(places, arts, (place, i) => (settled ? -2 * WAVE.unfold : this.waveDelay(place.y, top) + hash01(`${i} vague`) * WAVE.jitter), true);
+    if (settled) this.update(0);
+  }
+
+  /** Vague : délai de la bande centrée à la hauteur `y`, sur des tours hautes de `top` (2,4 s au plus pour tout le mur). */
+  private waveDelay(y: number, top: number): number {
+    return top * WAVE.perMeter > WAVE.max ? (y / top) * WAVE.max : y * WAVE.perMeter;
+  }
+
+  /**
+   * Bandes des tours (et du cube) : quatre faces autour de chaque bande, couleurs alternées d'un étage à l'autre, sens
+   * du défilement aussi. `delay` : début du dépliement de chaque bande ; `shadows` : ombres au pied des tours à poser.
+   */
+  private buildTowers(places: PlacedBand[], arts: Art[], delay: (place: PlacedBand, i: number) => number, shadows: boolean): void {
+    const w = this.w;
+    // Couleurs alternées dans chaque tour : fond de la couleur de l'objet et texte noir, puis l'inverse.
+    const black: Rgb = [0, 0, 0];
+    const feet = new Set<number>();
     places.forEach((place, i) => {
-      const art = arts[i];
+      const art = arts[place.index];
       if (!art) return;
       const inverse = place.level % 2 === 1;
       const anim = new BandTexture(art, inverse ? black : this.color, inverse ? this.color : black, (i * 0.37) % 1);
@@ -526,9 +586,10 @@ export class PhraseWall implements Media {
       // Vitesse en centièmes de la taille de la police par seconde, comme sur la page AR d'origine : la phrase défile
       // à la même allure par rapport à ses lettres, donc plus vite sur une bande haute (phrase courte).
       const rate = w.speed * art.unit * (inverse ? 1 : -1);
-      this.bands.push({ place, group, anim, rate, delay: settled ? -2 * RISE.duration : place.level * RISE.perLevel + place.tower * RISE.perTower, from: RISE.from });
-      if (!shadows.has(place.tower)) {
-        shadows.add(place.tower);
+      const d = delay(place, i);
+      this.bands.push({ place, group, anim, rate, delay: d, wait: Math.max(0, d - this.time), motion: "unfold", dur: WAVE.unfold, from: 0 });
+      if (shadows && !feet.has(place.tower)) {
+        feet.add(place.tower);
         const sh = towerShadow(s);
         sh.position.x = place.x;
         sh.position.z = place.z;
@@ -536,7 +597,65 @@ export class PhraseWall implements Media {
         this.ground(sh);
       }
     });
-    if (settled) this.update(0);
+  }
+
+  /**
+   * Cube (demande de Rudy, 3 décembre) : les tours arrêtées à `cubeHeight`, remplies d'une sélection de phrases
+   * (fillTowers) qui change toutes les `cubeHold` secondes. Les phrases pas encore montrées passent d'abord, dans un
+   * ordre au hasard ; une phrase nouvelle entre aussitôt. Au changement, les bandes se replient en vague et les
+   * nouvelles se déplient. `settled` faux : ouverture (ombres posées, vague de départ).
+   */
+  private buildCube(arts: Art[], settled: boolean): void {
+    const w = this.w;
+    const keys = this.phraseKeys();
+    const fresh = settled && this.cubeKeys.size > 0 ? keys.flatMap((k, i) => (this.cubeKeys.has(k) ? [] : [i])) : [];
+    this.cubeKeys = new Set(keys);
+    for (const k of [...this.cubeShown]) if (!this.cubeKeys.has(k)) this.cubeShown.delete(k);
+    let unseen = keys.flatMap((k, i) => (this.cubeShown.has(k) ? [] : [i]));
+    if (unseen.length === 0) {
+      this.cubeShown.clear();
+      unseen = keys.map((_, i) => i);
+    }
+    const first = new Set(fresh);
+    const order = [...fresh, ...shuffle(unseen.filter((i) => !first.has(i)))];
+    const taken = new Set(order);
+    order.push(...shuffle(keys.map((_, i) => i).filter((i) => !taken.has(i))));
+    const places = fillTowers(
+      order.map((i) => {
+        const a = arts[i];
+        return a ? (w.width * a.h) / a.pw : 0;
+      }),
+      w.towers,
+      w.spacing,
+      w.cubeHeight,
+    ).map((pl) => ({ ...pl, index: order[pl.index] ?? 0 }));
+    for (const pl of places) this.cubeShown.add(keys[pl.index] ?? "");
+    // Les bandes de la sélection précédente se replient, du bas vers le haut.
+    for (const b of this.bands) {
+      b.motion = "fold";
+      b.dur = WAVE.fold;
+      b.delay = this.time + this.waveDelay(b.place.y, w.cubeHeight);
+      this.leaving.push(b);
+    }
+    this.bands = [];
+    const start = settled ? this.time + WAVE.gap : 0;
+    this.buildTowers(places, arts, (place, i) => start + this.waveDelay(place.y, w.cubeHeight) + (settled ? 0 : hash01(`${i} vague`) * WAVE.jitter), !settled);
+    this.cubeLeft = w.cubeHold;
+    if (!this.running) {
+      // Objet arrêté (mode Modifier de l'éditeur) : la nouvelle sélection est aussitôt en place.
+      for (const b of this.leaving) this.drop(b);
+      this.leaving = [];
+    } else if (settled) this.update(0);
+  }
+
+  /** Clé de chaque phrase de la liste : son texte (et son rang s'il revient plusieurs fois). */
+  private phraseKeys(): string[] {
+    const seen = new Map<string, number>();
+    return this.phrases.map((ph) => {
+      const n = seen.get(ph.text) ?? 0;
+      seen.set(ph.text, n + 1);
+      return n ? `${ph.text}\u0000${n}` : ph.text;
+    });
   }
 
   /**
@@ -544,13 +663,7 @@ export class PhraseWall implements Media {
    * un peu. `order` : rang de chaque phrase de la pose dans `this.phrases` ; `before` : clés de la pose précédente.
    */
   private reorder(): { order: number[]; before: Set<string> } {
-    // Clé d'une phrase : son texte (et son rang s'il revient plusieurs fois).
-    const seen = new Map<string, number>();
-    const keys = this.phrases.map((ph) => {
-      const n = seen.get(ph.text) ?? 0;
-      seen.set(ph.text, n + 1);
-      return n ? `${ph.text}\u0000${n}` : ph.text;
-    });
+    const keys = this.phraseKeys();
     const before = new Set(this.rugKeys);
     this.rugKeys = shuffle(keys);
     const at = new Map(keys.map((k, i) => [k, i]));
@@ -600,7 +713,7 @@ export class PhraseWall implements Media {
         : fresh
           ? this.time
           : -2 * RISE.duration;
-      this.bands.push({ place, group, anim, rate, delay, from: GROW.from, grow: true });
+      this.bands.push({ place, group, anim, rate, delay, wait: fresh ? 0 : Math.max(0, delay), motion: "grow", dur: RISE.duration, from: GROW.from });
     }
   }
 
@@ -645,7 +758,7 @@ export class PhraseWall implements Media {
       const rate = w.speed * art.unit * (b.row % 2 ? 1 : -1);
       const fresh = settled && before.size > 0 && !before.has(key);
       const delay = !settled ? b.row * DROP.perRow + hash01(`${key} chute`) * DROP.jitter : fresh ? this.time : -2 * RISE.duration;
-      this.bands.push({ place, group, anim, rate, delay, from: RUG_Y + DROP.from });
+      this.bands.push({ place, group, anim, rate, delay, wait: fresh ? 0 : Math.max(0, delay), motion: "drop", dur: RISE.duration, from: RUG_Y + DROP.from });
     }
   }
 
@@ -661,24 +774,57 @@ export class PhraseWall implements Media {
   reset(autoplay: boolean): void {
     this.time = 0;
     this.running = autoplay;
+    for (const b of this.leaving) this.drop(b);
+    this.leaving = [];
+    this.cubeLeft = this.w.cubeHold;
     for (const b of this.bands) {
-      if (b.grow) b.group.scale.setScalar(autoplay && b.delay >= 0 ? b.from : 1);
-      else b.group.position.y = autoplay && b.delay >= 0 ? b.from : b.place.y;
-      if (!autoplay) b.delay = 0;
+      // Lire : tout repart du début, chaque bande à son tour ; Modifier : tout en place.
+      b.delay = autoplay ? b.wait : 0;
+      this.pose(b, autoplay ? 0 : 1);
     }
-    if (autoplay) for (const b of this.bands) if (b.delay < 0) b.delay = 0;
+  }
+
+  /** Place une bande à l'avancée `t` (0 à 1) de son mouvement. */
+  private pose(b: Band, t: number): void {
+    const g = b.group;
+    switch (b.motion) {
+      case "grow":
+        g.scale.setScalar(b.from + (1 - b.from) * (1 - Math.pow(1 - t, 4)));
+        break;
+      case "drop":
+        g.position.y = b.from + (b.place.y - b.from) * (1 - Math.pow(1 - t, 4));
+        break;
+      case "unfold":
+        g.scale.y = Math.max(1e-4, 1 - Math.pow(1 - t, 4));
+        break;
+      case "fold":
+        g.scale.y = Math.max(1e-4, 1 - t * t);
+        break;
+    }
   }
 
   update(dt: number): void {
     if (!this.running) return;
     this.time += dt;
     if (this.globe && this.w.globeSpin) this.globe.rotation.y += ((this.w.globeSpin * 2 * Math.PI) / 60) * dt;
-    for (const b of this.bands) {
+    for (const b of [...this.bands, ...this.leaving]) {
       if (b.rate && dt) b.anim.move(b.rate * dt);
-      const t = Math.min(Math.max((this.time - b.delay) / RISE.duration, 0), 1);
-      const e = 1 - Math.pow(1 - t, 4);
-      if (b.grow) b.group.scale.setScalar(b.from + (1 - b.from) * e);
-      else b.group.position.y = b.from + (b.place.y - b.from) * e;
+      this.pose(b, Math.min(Math.max((this.time - b.delay) / b.dur, 0), 1));
+    }
+    if (this.leaving.length) {
+      this.leaving = this.leaving.filter((b) => {
+        if (this.time < b.delay + b.dur) return true;
+        this.drop(b);
+        return false;
+      });
+    }
+    // Cube : sélection suivante, toutes les `cubeHold` secondes.
+    if (this.w.layout === "Cube" && dt > 0) {
+      this.cubeLeft -= dt;
+      if (this.cubeLeft <= 0 && this.phrases.length) {
+        this.rebuild(true);
+        this.onRebuild?.();
+      }
     }
   }
 
