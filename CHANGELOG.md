@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.4 — 2026-12-03
+
+- **Vue 3D sur ordinateur : même cadrage à l'ouverture de chaque scène** (demande de Rudy : Cube et Arbre s'ouvraient de trop loin, Tropiques et Orbe juste bien). Cube, Arbre et Tapis s'ouvrent maintenant au cadrage des Tropiques et de l'orbe (recul de 1,3 × la taille de la sculpture + 1 m ; le tapis, vu d'un peu plus haut, à 7 m au lieu de 9,5 m). Les Tours gardent leur recul de 7,5 m : elles sont très hautes (choix de Rudy).
+- **Tapis toujours lisible à l'ouverture** : le point de vue revient à chaque changement de scène du même côté de la sculpture, celui d'où les phrases du tapis se lisent à l'endroit (rotation de l'objet dans la scène comprise). Avant, la caméra gardait l'angle de la scène précédente (ou de la rotation lente du plein écran) et le tapis pouvait s'ouvrir à l'envers.
+- **Vérifié** : eslint, tsc, tests. **Non vérifié** : rendu à l'écran.
+
 ## 0.49.3 — 2026-12-03
 
 - **Cartel du lecteur : marges autour de la miniature et du bouton Fermer** (demande de Rudy : la miniature touchait le cadre en haut, Fermer le touchait en bas). Même marge (20 px) en haut, à gauche, à droite et en bas ; la miniature ne dépasse plus 45 % de la hauteur de l'écran (sur un écran bas, elle rapetisse et se centre). Quand le cartel est plus haut que l'écran, c'est le fond qui défile, et non plus le cartel : ses marges du haut et du bas restent en place.

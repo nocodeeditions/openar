@@ -647,11 +647,10 @@ function sceneWalls(): { wall: WallSettings; y: number; scale: number }[] {
 
 /**
  * Vue 3D adaptée à la scène : fond noir pour une orbe (look3d), grille absente sous un tapis (déjà un sol). Les
- * sculptures s'ouvrent au même cadrage, celui des Tropiques et de l'orbe (demande de Rudy du 03/12), sauf les tours,
- * très hautes, vues de plus loin : recul de
- * 1,3 × leur taille + 1 m, un peu plus sur un écran étroit pour garder la largeur. Le visiteur arrive toujours du même
- * côté de l'objet, celui d'où le tapis se lit à l'endroit (rotation de l'objet comprise) ; les autres scènes gardent
- * la vue en cours.
+ * sculptures s'ouvrent au même cadrage, celui des Tropiques et de l'orbe (demande de Rudy du 03/12) : recul de
+ * 1,3 × leur taille + 1 m, un peu plus sur un écran étroit pour garder la largeur ; les tours, très hautes, restent
+ * vues de plus loin. Le visiteur arrive toujours du même côté de l'objet, celui d'où le tapis se lit à l'endroit
+ * (rotation de l'objet comprise) ; les autres scènes gardent la vue en cours.
  */
 function fit3d(): void {
   if (mode !== "3d") return;
