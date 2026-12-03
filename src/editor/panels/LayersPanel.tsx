@@ -1,7 +1,7 @@
 // Panneau « Calques » : objets de la scène (glisser pour changer l'ordre, double-clic pour renommer).
 // Les fichiers (sons compris) sont dans la bibliothèque du panneau Contenu.
 
-import { Box, Columns3, Eye, EyeOff, Film, Image, Images, Lock, LockOpen, Orbit, TriangleAlert, Type } from "lucide-react";
+import { Box, Columns3, Eye, EyeOff, Film, Image, Images, Lock, LockOpen, Orbit, TreeDeciduous, TriangleAlert, Type } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { assetDetail } from "../../core/asset-label.ts";
 import { findAsset, nodeAssetId, type NodeKind, type Project, type SceneNode } from "../../core/model.ts";
@@ -16,7 +16,7 @@ function kindIcon(k: NodeKind): ReactNode {
   if ("Image" in k) return <Image size={16} />;
   if ("Video" in k) return <Film size={16} />;
   if ("Sequence" in k) return <Images size={16} />;
-  if ("Wall" in k) return k.Wall.layout === "Orb" ? <Orbit size={16} /> : <Columns3 size={16} />;
+  if ("Wall" in k) return k.Wall.layout === "Orb" ? <Orbit size={16} /> : k.Wall.layout === "Tree" ? <TreeDeciduous size={16} /> : <Columns3 size={16} />;
   return <Box size={16} />;
 }
 
@@ -24,7 +24,7 @@ function kindIcon(k: NodeKind): ReactNode {
 function kindDetail(k: NodeKind, p: Project): string {
   if ("Shape" in k) return "forme";
   if ("Text" in k) return "texte";
-  if ("Wall" in k) return `${k.Wall.layout === "Orb" ? "orbe" : "mur de phrases"}${k.Wall.source ? " · source en direct" : ""}`;
+  if ("Wall" in k) return `${k.Wall.layout === "Orb" ? "orbe" : k.Wall.layout === "Tree" ? "arbre de phrases" : "mur de phrases"}${k.Wall.source ? " · source en direct" : ""}`;
   const id = nodeAssetId(k);
   const a = id === null ? undefined : findAsset(p, id);
   return a ? assetDetail(a) : "fichier introuvable";

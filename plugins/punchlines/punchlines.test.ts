@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goldenColor, type Project } from "../../src/sdk/index.ts";
-import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesOrb, punchlinesPalette, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, PUNCHLINES_SCRIPTS, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesOrb, punchlinesPalette, punchlinesRug, punchlinesTowers, punchlinesTree, PUNCHLINES_LIST, PUNCHLINES_SCRIPTS, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -86,5 +86,12 @@ describe("Orbe des écritures", () => {
     expect(pal[8]?.color).toEqual([240, 66, 66]);
     expect(pal[1]?.color).toEqual(goldenColor(1));
     expect(new Set(pal.map((c) => c.color.join())).size).toBe(11);
+  });
+});
+
+describe("Arbre de punchlines", () => {
+  it("toutes les phrases de Punchlines, une forme au hasard, texte de 5 cm, une phrase toutes les 0,25 s", () => {
+    const w = punchlinesTree();
+    expect([w.layout, w.provider, w.max, w.knockout, w.speed, w.treeSeed, w.treeLine, w.treePace]).toEqual(["Tree", "Punchlines", 0, true, 50, 0, 0.05, 0.25]);
   });
 });

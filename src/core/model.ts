@@ -92,11 +92,12 @@ export interface Asset {
 
 /**
  * Dispositions d'un mur de phrases. « Globe » : la bande des Tropiques. « Cube » : les tours arrêtées à une hauteur,
- * remplies d'une sélection de phrases qui change à intervalle régulier.
+ * remplies d'une sélection de phrases qui change à intervalle régulier. « Tree » : un arbre où chaque phrase pend en
+ * bande verticale.
  */
-export type WallLayout = "Towers" | "Rug" | "Globe" | "Cube" | "Orb";
-export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe", "Cube", "Orb"];
-export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques", Cube: "Cube", Orb: "Orbe" };
+export type WallLayout = "Towers" | "Rug" | "Globe" | "Cube" | "Orb" | "Tree";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe", "Cube", "Orb", "Tree"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques", Cube: "Cube", Orb: "Orbe", Tree: "Arbre" };
 
 /** Orbe : une catégorie de phrases (valeur du champ `group`) et la couleur de son territoire. */
 export interface OrbColor {
@@ -177,6 +178,12 @@ export interface WallSettings {
   orbCoreSoft: number;
   /** Orbe : opacité du halo de la couleur dominante (0 : aucun). */
   orbHalo: number;
+  /** Arbre : forme (un numéro, un arbre) ; 0 : une forme au hasard à chaque ouverture. */
+  treeSeed: number;
+  /** Arbre : hauteur du texte des bandes, en mètres (une bande est longue comme sa phrase). */
+  treeLine: number;
+  /** Arbre : secondes entre deux phrases qui se déroulent, à l'ouverture. */
+  treePace: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -219,6 +226,9 @@ export const WALL_LIMITS = {
   orbCoreRadius: [0.3, 1],
   orbCoreSoft: [0, 1],
   orbHalo: [0, 0.8],
+  treeSeed: [0, 999],
+  treeLine: [0.02, 0.3],
+  treePace: [0, 5],
   speed: [0, 500],
   max: [0, 100000],
   refresh: [0, 3600],
@@ -257,6 +267,9 @@ export const defaultWall = (): WallSettings => ({
   orbCoreRadius: 0.75,
   orbCoreSoft: 0.75,
   orbHalo: 0.25,
+  treeSeed: 0,
+  treeLine: 0.05,
+  treePace: 0.25,
   max: 80,
   provider: "",
 });
@@ -739,6 +752,9 @@ function parseWall(v: Json): WallSettings {
     orbCoreRadius: lim(num(v.orbCoreRadius, d.orbCoreRadius), WALL_LIMITS.orbCoreRadius),
     orbCoreSoft: lim(num(v.orbCoreSoft, d.orbCoreSoft), WALL_LIMITS.orbCoreSoft),
     orbHalo: lim(num(v.orbHalo, d.orbHalo), WALL_LIMITS.orbHalo),
+    treeSeed: Math.round(lim(num(v.treeSeed, d.treeSeed), WALL_LIMITS.treeSeed)),
+    treeLine: lim(num(v.treeLine, d.treeLine), WALL_LIMITS.treeLine),
+    treePace: lim(num(v.treePace, d.treePace), WALL_LIMITS.treePace),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };

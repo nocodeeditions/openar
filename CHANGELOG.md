@@ -2,6 +2,14 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.0 — 2026-12-03
+
+- **Arbre de punchlines** (demande de Rudy du 3 décembre, d'après un arbre bleuté vu dans une vidéo ; essai validé : https://claude.ai/artifact/NCa21WK1msie3dXmd3smhm) : nouvelle disposition « Arbre » du mur de phrases et tuile « Arbre » du plugin Punchlines (1.2.0). Un arbre fantôme, translucide et bleuté, au tronc de brins torsadés et noueux, pied large façon bonsaï, racines étalées, posé à plat au sol avec une ombre bleutée (`src/core/tree.ts`). **Une forme au hasard à chaque ouverture** (Rudy les aime toutes) ; un numéro de forme peut la fixer dans l'éditeur.
+- Chaque phrase **pend en bande verticale**, entière et aussi longue qu'elle (texte de 5 cm ; jamais coupée : les longueurs varient), accrochée à un rameau au hasard, face vers l'extérieur ; les longues s'accrochent assez haut pour ne pas toucher le sol. **Animée comme sur Punchlines** : le texte défile dans un sens, les rectangles des capitales dans l'autre. Une bande sur deux à l'inverse (fond bleu nuit, texte de la couleur de l'objet). Les bandes se balancent un peu au vent.
+- **Arrivée** : à l'ouverture, les phrases se déroulent une à une vers le bas depuis leur branche, dans un ordre au hasard, une toutes les 0,25 s (réglable). **En direct** : une phrase ajoutée se déroule aussitôt, sans message ; une phrase effacée **tombe tout droit** en tournant sur elle-même, reste au sol puis s'efface ; les autres ne bougent pas.
+- Vue 3D du lecteur cadrée sur l'arbre entier. Éditeur : calque « arbre de phrases » avec son icône ; réglages forme, hauteur du texte, rythme.
+- **Vérifié** : eslint, tsc, 110 tests (`tree.test.ts` : même numéro, même arbre ; rien sous le sol ; bandes verticales, face vers l'extérieur, au-dessus du sol) ; rendu du mur de Sonar dans Chrome sans fenêtre avec les 289 punchlines du jour : arbre n° 20 entier, déroulé en cours, vue rapprochée (rectangles des capitales), 5 phrases effacées qui tombent puis disparaissent, une phrase ajoutée, forme au hasard sans numéro. **Non vérifié** : l'éditeur dans un navigateur, le lecteur en ligne, un vrai téléphone (fluidité).
+
 ## 0.48.2 — 2026-12-03
 
 - **Présence de l'orbe réglable dans l'éditeur** (oubli de la 0.48.1, remarque de Rudy) : nouvelle partie « Présence de l'orbe » des propriétés de l'orbe : taille et opacité des particules, bord renforcé (en multiples de la page Sillages), sphère sombre intérieure (opacité, rayon, bord adouci ; 0 : aucune), halo (0 : aucun). Par défaut, les réglages choisis par Rudy (1,5 ×, 1,5 ×, 1,5 ×, 25 %, 75 %, 75 %, 25 %) : une orbe déjà posée garde le même aspect.

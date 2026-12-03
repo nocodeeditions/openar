@@ -31,6 +31,7 @@ import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
 import { sceneRefusal } from "../core/scene-doc.ts";
 import { CAMERA_FEED, FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3, type WallSettings } from "../core/model.ts";
+import { TREE_HEIGHT } from "../core/tree.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
@@ -601,6 +602,13 @@ function fit3d(): void {
     orbit.dist = g.globeDiameter * k * 1.3 + 1;
     orbit.pitch = 0.3;
     orbit.target.set(0, found.y + (g.globeLift + g.globeDiameter / 2) * k, 0);
+  } else if (walls.includes("Tree")) {
+    // Arbre : tout l'arbre et ses bandes qui pendent, vu d'un peu plus bas que son milieu.
+    const t = all.find((w) => w.wall.layout === "Tree");
+    const k = Math.abs(t?.scale ?? 1) || 1;
+    orbit.dist = Math.min(16, (TREE_HEIGHT * 2.1 + 1) * k * Math.max(1, 0.8 / (innerWidth / Math.max(1, innerHeight))));
+    orbit.pitch = 0.18;
+    orbit.target.set(0, (t?.y ?? 0) + TREE_HEIGHT * 0.45 * k, 0);
   } else if (walls.includes("Rug")) {
     orbit.dist = 9.5;
     orbit.pitch = 0.7;

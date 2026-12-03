@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.48.2.
+Dernière mise à jour : 3 décembre 2026, version 0.49.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,17 @@ Dernière mise à jour : 3 décembre 2026, version 0.48.2.
 
 ## Fait récemment
 
+- 0.49.0 : **Arbre** (demande de Rudy du 3 décembre, d'après un arbre bleuté d'une vidéo YouTube ; essai validé :
+  https://claude.ai/artifact/NCa21WK1msie3dXmd3smhm) : disposition « Arbre » du mur de phrases, tuile « Arbre » du
+  plugin Punchlines (1.2.0), `src/core/tree.ts`. Choix de Rudy : arbre fantôme translucide bleuté, tronc torsadé et
+  biscornu, pied large façon bonsaï, racines simples (les racines « tentacules » ont été refusées), **une forme au
+  hasard à chaque ouverture**, pas de décor ni de rubans, posé à plat au sol. Chaque phrase pend en **bande verticale
+  entière** (jamais coupée en lignes, longueurs différentes voulues), texte de 5 cm, **animée comme sur Punchlines**
+  (texte et rectangles des capitales en sens opposés) ; à l'ouverture, elles se **déroulent** une à une (0,25 s), sans
+  rouleau ; une phrase ajoutée se déroule (sans message), une phrase effacée **tombe** tout droit (validé par Rudy).
+  **À faire par Rudy** : ajouter une scène « Arbre » au projet 418zao1qy1 (tuile Arbre), republier, l'essayer sur
+  téléphone (fluidité avec 290 bandes et l'arbre translucide). **Ensuite** : miniature (vue 3D en plongée sur fond
+  blanc) dans `assets/images/ar/` de Punchlines et id de la scène dans `MINIATURES` (arChoixMain.js).
 - **Orbe terminée et validée par Rudy le 3 décembre** : scène 11 « Orbe » du projet 418zao1qy1 publiée ; miniature
   `assets/images/ar/ar-orbe.webp` de Punchlines (vue 3D en plongée sur fond noir et grille blanche, seule tuile non
   blanche, gardée ainsi), scène 11 dans `MINIATURES` : tuile « Orbe » en ligne sur /ar (Cube, Tropiques, Orbe, Tapis,
@@ -216,7 +227,7 @@ Dernière mise à jour : 3 décembre 2026, version 0.48.2.
 ## Sculptures Punchlines (décidé avec Rudy le 1er décembre)
 
 - Plugin « Punchlines » (Sonar seulement) : deux contenus. **Phrases** : un seul objet (mur de phrases) en trois
-  dispositions, tours, sphère, arbre (sphère et arbre à dessiner, formes à choisir avec Rudy). **Orbe chromatique** de
+  dispositions, tours, sphère, arbre (Tropiques en 0.45.0, Arbre en 0.49.0). **Orbe chromatique** de
   la page Sillages : **changé le 3 décembre** (Rudy) : l'orbe seul, sans points, tracés ni leurs interactions, couleurs
   en direct, dans une scène du projet Punchlines (disposition « Orbe » du mur de phrases, 0.48.0).
 - ~~Deux projets publiés dans le lecteur Sonar : « Punchlines » et « Sillages » (l'orbe)~~ : un seul projet Punchlines

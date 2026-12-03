@@ -183,6 +183,18 @@ function WallLook({ ed, wall, set }: { ed: Editor; wall: WallSettings; set: (fn:
             <NumberInput value={wall.rugMax} min={WALL_LIMITS.rugMax[0]} max={WALL_LIMITS.rugMax[1]} step={0.5} digits={1} onChange={(v) => set((w) => (w.rugMax = v), "rugMax")} />
           </Field>
         </>
+      ) : wall.layout === "Tree" ? (
+        <>
+          <Field label="Forme de l'arbre" hint="Un numéro, une forme (1 à 999). 0 : une forme au hasard à chaque ouverture.">
+            <NumberInput value={wall.treeSeed} min={WALL_LIMITS.treeSeed[0]} max={WALL_LIMITS.treeSeed[1]} step={1} digits={0} onChange={(v) => set((w) => (w.treeSeed = Math.round(v)), "treeSeed")} />
+          </Field>
+          <Field label="Hauteur du texte" hint="Chaque phrase pend en bande verticale, aussi longue qu'elle : les longues s'accrochent plus haut.">
+            <NumberInput value={wall.treeLine * 100} min={WALL_LIMITS.treeLine[0] * 100} max={WALL_LIMITS.treeLine[1] * 100} step={0.5} digits={1} unit="cm" onChange={(v) => set((w) => (w.treeLine = v / 100), "treeLine")} />
+          </Field>
+          <Field label="Rythme" hint="À l'ouverture, les phrases se déroulent une à une, à cet intervalle. Une phrase ajoutée se déroule aussitôt ; une phrase effacée tombe.">
+            <NumberInput value={wall.treePace} min={WALL_LIMITS.treePace[0]} max={WALL_LIMITS.treePace[1]} step={0.05} digits={2} unit="s" onChange={(v) => set((w) => (w.treePace = v), "treePace")} />
+          </Field>
+        </>
       ) : wall.layout === "Rug" ? (
         <>
           <Field label="Largeur du tapis" hint="Les rangées s'ajoutent vers le fond jusqu'à poser toutes les phrases.">

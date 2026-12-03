@@ -93,6 +93,15 @@ export function punchlinesOrb(): WallSettings {
   return { ...punchlinesTowers(), layout: "Orb", group: "script", palette: punchlinesPalette(), globeDiameter: 1.5, globeLift: 0.5, globeSpin: 0.7, orbDensity: 2.5 };
 }
 
+/**
+ * Arbre (demande de Rudy, 3 décembre, essai validé) : un arbre fantôme bleuté, une forme au hasard à chaque ouverture ;
+ * chaque phrase y pend en bande verticale (texte de 5 cm), animée comme sur Punchlines, et se déroule à l'ouverture,
+ * une toutes les 0,25 s.
+ */
+export function punchlinesTree(): WallSettings {
+  return { ...punchlinesTowers(), layout: "Tree", treeSeed: 0, treeLine: 0.05, treePace: 0.25 };
+}
+
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */
 export function punchlinesTowers(): WallSettings {
   return {

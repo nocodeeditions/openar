@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
 import { OrbParticles } from "./orb.ts";
+import { growTree, hangPoint, type Tree, treeMaterial } from "./tree.ts";
 import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, orbTerritories, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
 /** Copie mélangée au hasard (Fisher-Yates). */
@@ -37,6 +38,15 @@ const DROP = { from: 0.6, perRow: 0.05, jitter: 0.25 };
 const RUG_Y = 0.003;
 /** Tropiques : les briques arrivent de l'extérieur (sphère agrandie de ce facteur), rangée après rangée depuis l'équateur. */
 const GROW = { from: 1.8, perRow: 0.09, jitter: 0.25 };
+/**
+ * Arbre (essai validé par Rudy le 3 décembre) : chaque bande se déroule vers le bas depuis sa branche, à `speed` m/s
+ * (au moins `min` s), la première après `lead` s ; une bande effacée tombe tout droit (accélération `gravity`, m/s²),
+ * reste au sol `rest` s puis s'efface en `fade` s. Les bandes en place se balancent au vent.
+ */
+const TREE = { lead: 0.25, speed: 0.7, min: 0.8, gravity: 1.2, rest: 1.5, fade: 1 };
+/** Arbre : encre des bandes (bleu nuit de l'essai), avec la couleur de l'objet pour fond, une bande sur deux à l'inverse. */
+const TREE_INK: Rgb = [15, 44, 53];
+const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------- police ----------
 
@@ -198,11 +208,12 @@ function bandShader(this: THREE.Material, shader: THREE.WebGLProgramParametersWi
   shader.fragmentShader = shader.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\nvarying vec2 vBandUv;\nuniform sampler2D bandMask;\nuniform float bandShift;\nuniform vec2 bandRectV;\nuniform vec3 bandBg;\nuniform vec3 bandFg;",
+      "#include <common>\nvarying vec2 vBandUv;\nuniform sampler2D bandMask;\nuniform float bandShift;\nuniform vec2 bandRectV;\nuniform vec3 bandBg;\nuniform vec3 bandFg;\nuniform float bandReveal;",
     )
     .replace(
       "#include <map_fragment>",
       `#ifdef USE_MAP
+  if (vBandUv.x > bandReveal) discard;
   float bandInk = texture2D(map, vMapUv).a;
   float bandIn = texture2D(bandMask, vec2(fract(vBandUv.x - bandShift), 0.5)).r;
   bandIn *= step(bandRectV.x, vBandUv.y) * step(vBandUv.y, bandRectV.y);
@@ -223,6 +234,8 @@ class BandTexture {
   private readonly text: THREE.CanvasTexture;
   private readonly mask: THREE.CanvasTexture | null;
   private readonly shift = { value: 0 };
+  /** Part de la bande montrée depuis son début (arbre : bande qui se déroule) ; au-delà de 1 : toute la bande. */
+  private readonly reveal = { value: 1e6 };
   private tX: number;
   private rX = 0;
 
@@ -257,6 +270,7 @@ class BandTexture {
       bandRectV: { value: this.mask ? new THREE.Vector2(bottom, top) : new THREE.Vector2(2, 2) },
       bandBg: { value: linear(bg) },
       bandFg: { value: linear(fg) },
+      bandReveal: this.reveal,
     };
     this.material.onBeforeCompile = bandShader;
     this.material.customProgramCacheKey = () => "phrase-band";
@@ -270,6 +284,20 @@ class BandTexture {
     this.tX = (((this.tX + units) % pw) + pw) % pw;
     this.rX = (((this.rX - units) % pw) + pw) % pw;
     this.place();
+  }
+
+  /** Montre la bande depuis son début jusqu'à la part `v` de sa longueur (0 : rien, 1 : toute). */
+  setReveal(v: number): void {
+    this.reveal.value = v;
+  }
+
+  /** Opacité de la bande (arbre : bande tombée qui s'efface). */
+  fade(opacity: number): void {
+    if (!this.material.transparent) {
+      this.material.transparent = true;
+      this.material.needsUpdate = true;
+    }
+    this.material.opacity = Math.max(0, Math.min(1, opacity));
   }
 
   private place(): void {
@@ -331,6 +359,27 @@ function roundShadow(size: number): THREE.Mesh {
   return m;
 }
 
+/** Ombre bleutée, ronde et douce, au pied de l'arbre. */
+function treeShadow(size: number): THREE.Mesh {
+  const res = 256;
+  const c = document.createElement("canvas");
+  c.width = res;
+  c.height = res;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(res / 2, res / 2, 0, res / 2, res / 2, res / 2);
+    g.addColorStop(0, "rgba(70,140,160,0.32)");
+    g.addColorStop(0.5, "rgba(70,140,160,0.12)");
+    g.addColorStop(1, "rgba(70,140,160,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, res, res);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.001;
+  return m;
+}
+
 /**
  * Brique des Tropiques courbée sur la sphère de rayon `r` (dans les deux sens) : `reps` répétitions de la phrase sur sa
  * longueur. Vue de dehors, la phrase se lit de gauche à droite ; de dedans, à l'envers (comme les tours).
@@ -370,9 +419,17 @@ function globeBrick(r: number, b: GlobeBrick, height: number, reps: number): THR
 /**
  * Arrivée d'une bande : « drop », elle tombe en place depuis `from` (tapis) ; « grow », elle arrive de l'extérieur, `from`
  * étant l'agrandissement de départ (Tropiques) ; « unfold », elle se déplie sur place (tours, cube) ; « fold », elle se
- * replie et s'en va (cube, sélection qui se termine).
+ * replie et s'en va (cube, sélection qui se termine) ; « reveal », elle se déroule vers le bas depuis sa branche
+ * (arbre) ; « fall », elle tombe tout droit depuis `from` et s'efface au sol (arbre, phrase effacée).
  */
-type Motion = "drop" | "grow" | "unfold" | "fold";
+type Motion = "drop" | "grow" | "unfold" | "fold" | "reveal" | "fall";
+
+/** Arbre : pose de la bande à sa branche, décalage de son balancement, durée de sa chute (s). */
+interface Leaf {
+  quat: THREE.Quaternion;
+  phase: number;
+  fall: number;
+}
 
 interface Band {
   place: PlacedBand;
@@ -388,6 +445,8 @@ interface Band {
   /** Durée du mouvement (s). */
   dur: number;
   from: number;
+  /** Arbre : bande qui pend à une branche (`place.height` : sa longueur). */
+  leaf?: Leaf;
 }
 
 export class PhraseWall implements Media {
@@ -420,6 +479,10 @@ export class PhraseWall implements Media {
   private orb: OrbParticles | null = null;
   /** Tracés des phrases du dernier dessin. */
   private arts: { phrases: Phrase[]; arts: Art[] } | null = null;
+  /** Arbre : sa forme (rameaux), son numéro, et la bande de chaque phrase (clé), gardée quand la liste change. */
+  private tree: Tree | null = null;
+  private treeSeed = 0;
+  private leaves = new Map<string, Band>();
 
   private constructor(
     private readonly w: WallSettings,
@@ -504,15 +567,15 @@ export class PhraseWall implements Media {
         const g: unknown = x.geometry;
         if (g instanceof THREE.BufferGeometry) g.dispose();
         const m: unknown = x.material;
-        if (m instanceof THREE.MeshBasicMaterial) {
-          m.map?.dispose();
-          m.dispose();
-        }
+        if (m instanceof THREE.MeshBasicMaterial) m.map?.dispose();
+        if (m instanceof THREE.Material) m.dispose();
       });
     }
     for (const b of [...this.bands, ...this.leaving]) b.anim.dispose();
     this.bands = [];
     this.leaving = [];
+    this.tree = null;
+    this.leaves = new Map();
   }
 
   /** Retire une bande qui a fini de se replier. */
@@ -534,8 +597,9 @@ export class PhraseWall implements Media {
       this.buildOrb();
       return;
     }
-    // Cube : la sélection en place se replie pendant que la suivante se déplie (buildCube).
-    if (w.layout !== "Cube" || !settled) this.clear();
+    // Cube : la sélection en place se replie pendant que la suivante se déplie (buildCube). Arbre : seules les phrases
+    // ajoutées ou effacées changent (buildTree).
+    if ((w.layout !== "Cube" && w.layout !== "Tree") || !settled) this.clear();
     // Ordre des phrases au hasard, nouveau à chaque ouverture et à chaque changement de la liste (demande de Rudy) ;
     // le tapis, les Tropiques et le cube mélangent eux-mêmes leurs phrases.
     const phrases = w.layout === "Towers" ? shuffle(this.phrases) : this.phrases;
@@ -550,6 +614,10 @@ export class PhraseWall implements Media {
     }
     if (w.layout === "Cube") {
       this.buildCube(arts, settled);
+      return;
+    }
+    if (w.layout === "Tree") {
+      this.buildTree(arts, settled);
       return;
     }
     const places = stackTowers(
@@ -677,6 +745,76 @@ export class PhraseWall implements Media {
       for (const b of this.leaving) this.drop(b);
       this.leaving = [];
     } else if (settled) this.update(0);
+  }
+
+  /**
+   * Arbre (demande de Rudy, 3 décembre) : un arbre fantôme (tree.ts), une forme au hasard à chaque ouverture sauf si
+   * `treeSeed` en fixe une. Chaque phrase y pend en bande verticale, longue comme elle (texte haut de `treeLine`), à un
+   * rameau pris au hasard ; à l'ouverture, les bandes se déroulent une à une dans un ordre au hasard, toutes les
+   * `treePace` secondes. Ensuite, une phrase ajoutée se déroule aussitôt, une phrase effacée tombe ; les autres restent.
+   */
+  private buildTree(arts: Art[], settled: boolean): void {
+    const w = this.w;
+    let tree = this.tree;
+    if (!tree) {
+      this.treeSeed = w.treeSeed || this.treeSeed || 1 + Math.floor(Math.random() * 999);
+      tree = growTree(this.treeSeed);
+      const mesh = new THREE.Mesh(tree.geometry, treeMaterial());
+      // Après les bandes : l'arbre translucide ne cache pas les phrases derrière ses brins.
+      mesh.renderOrder = 1;
+      this.root.add(mesh);
+      const shadow = treeShadow(6);
+      this.root.add(shadow);
+      this.ground(shadow);
+      this.tree = tree;
+    }
+    const keys = this.phraseKeys();
+    const at = new Map(keys.map((k, i) => [k, i]));
+    for (const [k, b] of [...this.leaves]) {
+      if (at.has(k)) continue;
+      this.leaves.delete(k);
+      this.fall(b);
+    }
+    const fresh = keys.filter((k) => !this.leaves.has(k));
+    (settled ? fresh : shuffle(fresh)).forEach((k, n) => {
+      const i = at.get(k) ?? 0;
+      const art = arts[i];
+      if (!art || !tree) return;
+      const len = (art.pw / art.h) * w.treeLine;
+      const hang = hangPoint(tree.twigs, len);
+      const dark = Math.random() < 0.5;
+      const anim = new BandTexture(art, dark ? TREE_INK : this.color, dark ? this.color : TREE_INK, Math.random(), true);
+      // Attachée par son bout du haut : l'axe x de la bande descend de la branche.
+      const geo = new THREE.PlaneGeometry(len, w.treeLine);
+      geo.translate(len / 2, 0, 0);
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(geo, anim.material));
+      group.position.copy(hang.pos);
+      group.quaternion.copy(hang.quat);
+      this.root.add(group);
+      const place: PlacedBand = { index: i, tower: 0, level: 0, x: hang.pos.x, y: hang.pos.y, z: hang.pos.z, height: len };
+      const delay = settled ? this.time : TREE.lead + n * w.treePace;
+      const band: Band = { place, group, anim, rate: w.speed * art.unit, delay, wait: settled ? 0 : delay, motion: "reveal", dur: Math.max(TREE.min, len / TREE.speed), from: 0, leaf: { quat: hang.quat.clone(), phase: Math.random() * 6.3, fall: 0 } };
+      this.bands.push(band);
+      this.leaves.set(k, band);
+      this.pose(band, this.running ? 0 : 1);
+    });
+  }
+
+  /** Arbre : la bande d'une phrase effacée tombe tout droit jusqu'au sol, puis s'efface (tout de suite si rien ne bouge). */
+  private fall(b: Band): void {
+    this.bands = this.bands.filter((x) => x !== b);
+    if (!this.running || !b.leaf) {
+      this.drop(b);
+      return;
+    }
+    const floor = b.place.height + 0.02;
+    b.from = Math.max(floor, b.group.position.y);
+    b.leaf.fall = Math.max(0.4, Math.sqrt((2 * (b.from - floor)) / TREE.gravity));
+    b.motion = "fall";
+    b.delay = this.time;
+    b.dur = b.leaf.fall + TREE.rest + TREE.fade;
+    this.leaving.push(b);
   }
 
   /** Clé de chaque phrase de la liste : son texte (et son rang s'il revient plusieurs fois). */
@@ -831,6 +969,22 @@ export class PhraseWall implements Media {
       case "fold":
         g.scale.y = Math.max(1e-4, 1 - t * t);
         break;
+      case "reveal":
+        g.visible = t > 0;
+        b.anim.setReveal(1 - Math.pow(1 - t, 3));
+        break;
+      case "fall": {
+        const leaf = b.leaf;
+        if (!leaf) break;
+        const s = t * b.dur;
+        const k = Math.min(1, s / leaf.fall);
+        g.position.y = b.from - (b.from - (b.place.height + 0.02)) * k * k;
+        // Elle tourne doucement sur elle-même en tombant.
+        g.quaternion.setFromAxisAngle(UP, s * 1.4).multiply(leaf.quat);
+        const out = s - leaf.fall - TREE.rest;
+        if (out > 0) b.anim.fade(1 - out / TREE.fade);
+        break;
+      }
     }
   }
 
@@ -842,6 +996,13 @@ export class PhraseWall implements Media {
     for (const b of [...this.bands, ...this.leaving]) {
       if (b.rate && dt) b.anim.move(b.rate * dt);
       this.pose(b, Math.min(Math.max((this.time - b.delay) / b.dur, 0), 1));
+      // Arbre : les bandes accrochées se balancent un peu au vent (torsion autour de leur axe).
+      const leaf = b.motion === "reveal" ? b.leaf : undefined;
+      const m = leaf ? b.group.children[0] : undefined;
+      if (leaf && m) {
+        m.rotation.x = Math.sin(this.time * 1.3 + leaf.phase) * 0.18;
+        m.rotation.y = Math.sin(this.time * 0.9 + leaf.phase * 1.7) * 0.03;
+      }
     }
     if (this.leaving.length) {
       this.leaving = this.leaving.filter((b) => {
@@ -861,7 +1022,7 @@ export class PhraseWall implements Media {
   }
 
   /**
-   * Ombre (tours, Tropiques) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
+   * Ombre (tours, Tropiques, arbre) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
    * dans la scène) : juste avant chaque dessin, on retranche cette hauteur, à l'échelle de l'objet. Les rotations de
    * l'objet ne sont pas compensées. Avant le dessin : vaut aussi dans l'éditeur, qui n'anime pas les objets en mode Modifier.
    */
