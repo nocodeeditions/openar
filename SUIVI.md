@@ -29,7 +29,7 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.7.
 - 0.49.1 : menu des scènes du lecteur **en colonne à droite** pendant l'expérience (choix de Rudy : à portée du
   pouce ; défile au-delà de l'écran, fondu, curseur d'exposition à gauche) ; la vue 3D garde la rangée en bas.
   Lecture de scene.json réessayée deux fois, puis « Connexion impossible » + Réessayer (au lieu de « n'est plus en
-  ligne » sur une coupure passagère). À essayer sur téléphone par Rudy.
+  ligne » sur une coupure passagère). Validé sur téléphone par Rudy (3 décembre).
 - 0.49.0 : **Arbre** (demande de Rudy du 3 décembre, d'après un arbre bleuté d'une vidéo YouTube ; essai validé :
   https://claude.ai/artifact/NCa21WK1msie3dXmd3smhm) : disposition « Arbre » du mur de phrases, tuile « Arbre » du
   plugin Punchlines (1.2.0), `src/core/tree.ts`. Choix de Rudy : arbre fantôme translucide bleuté, tronc torsadé et
