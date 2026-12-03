@@ -55,9 +55,13 @@ const READER_BACK = ((): string => {
   if (!READER || READER_HOME || meta("ar-catalogue") === "") return "";
   const q = new URLSearchParams(location.search);
   q.delete("p");
+  q.delete("via");
   const s = q.toString();
   return location.pathname + (s ? `?${s}` : "");
 })();
+/** Projet ouvert depuis la liste du lecteur (&via=lecteur, ajouté par sa carte) et non depuis le site du projet : le
+ * retour mène au lecteur, d'où vient le visiteur, au lieu du site (projet à double entrée, demande de Rudy). */
+const FROM_READER = READER_BACK !== "" && new URLSearchParams(location.search).get("via") === "lecteur";
 
 /** Typographie française : espace insécable avant « : ; ! ? » et à l'intérieur des guillemets, pour qu'une ligne ne
  * commence pas par un signe isolé. */
@@ -473,7 +477,8 @@ function markSceneMenu(): void {
   [...ui.sceneMenu.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === sceneIndex)));
 }
 function setBackLink(p: Project): void {
-  const b = p.viewer?.back;
+  // Un seul retour, vers là d'où l'on vient : le lecteur pour un visiteur venu de sa liste, sinon le site du projet.
+  const b = p.viewer?.back && FROM_READER ? { label: READER_NAME || "Accueil", url: READER_BACK } : p.viewer?.back;
   ui.backLink.hidden = !b;
   // Le même retour sur l'écran d'ouverture, en haut à gauche (demande de Rudy, 2 décembre).
   ui.overlayBack.hidden = !b;
@@ -2430,8 +2435,9 @@ async function mainProject(): Promise<void> {
     ui.home.hidden = true;
     // Visiteur venu d'un site : l'écran d'ouverture dit avec quoi la sculpture est faite et mène au catalogue
     // (formulation de Rudy, 2 décembre).
-    if (READER_BACK) {
-      ui.readerBack.hidden = true;
+    if (READER_BACK) ui.readerBack.hidden = true;
+    // Venu du lecteur, le visiteur connaît déjà le catalogue : le retour en haut à gauche y mène, pas de phrase en plus.
+    if (READER_BACK && !FROM_READER) {
       const a = document.createElement("a");
       a.href = READER_BACK;
       a.textContent = "toutes les expériences";
@@ -2441,9 +2447,9 @@ async function mainProject(): Promise<void> {
       ui.overlay.append(ui.madeWith);
       ui.madeWith.classList.add("is-floating");
       window.addEventListener("resize", placeMadeWith);
-      // Même voix que la phrase ci-dessous et que le site d'où vient le visiteur : le tutoiement.
-      ui.allow.textContent = fr("Autorise l'accès à la caméra\net aux mouvements du téléphone\nsi on te le demande.");
     }
+    // Même voix que le reste de l'écran d'ouverture et que le site du projet : le tutoiement.
+    if (READER_BACK) ui.allow.textContent = fr("Autorise l'accès à la caméra\net aux mouvements du téléphone\nsi on te le demande.");
   }
   await loadScene(at);
   // Quick Look ne connaît que la première scène.
@@ -2751,6 +2757,8 @@ function openWorld(e: Entry): void {
     // retour vers le site, photos…), et non une ouverture allégée ici (demande de Rudy, 3 décembre).
     const q = new URLSearchParams(location.search);
     q.set("p", e.id);
+    // Le projet saura que le visiteur vient du lecteur : son bouton de retour y ramène (et non vers le site du projet).
+    q.set("via", "lecteur");
     location.assign(`${location.pathname}?${q.toString()}`);
     return;
   }

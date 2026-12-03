@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.45.7 — 2026-12-03
+
+- **Le bouton de retour mène là d'où l'on vient** (projet à double entrée, remarque de Rudy : venu du lecteur Sonar, on ne pouvait plus y revenir). Un projet ouvert depuis la liste « World » du lecteur (sa carte ajoute `&via=lecteur` à l'adresse) montre « ‹ Sonar » en haut à gauche, sur l'écran d'ouverture comme pendant l'expérience, au lieu du retour vers le site du projet ; la phrase « Sculptures réalisées avec SONAR, découvre toutes les expériences » n'y est plus (le visiteur vient du catalogue). Venu du site (liens de punchlines.nocode-editions.com/ar, QR codes), rien ne change : « ‹ Punchlines ». Un seul retour dans les deux cas. Le tutoiement de l'écran d'ouverture est gardé dans les deux cas.
+- **Vérifié** : eslint, tsc, 90 tests. **Non vérifié** : le lecteur en ligne, un vrai téléphone.
+
 ## 0.45.6 — 2026-12-03
 
 - **Lecteur : un projet choisi dans la liste « World » s'ouvre sur sa propre page** (vu par Rudy : Punchlines ouvert depuis le lecteur Sonar n'était pas celui qu'on a en venant du site Punchlines). Toucher sa carte ouvre maintenant `/lecteur/?p=<id>` (l'année demandée est gardée), la même page que les liens du site : écran d'ouverture, menu des scènes, « ‹ Punchlines », photos. Avant, le projet était chargé dans l'accueil du lecteur sans tout cela. Les pages de scan des cibles Open AR ne changent pas.
