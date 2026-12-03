@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.1 — 2026-12-03
+
+- **Menu des scènes en colonne à droite** pendant l'expérience (essai de Rudy sur téléphone : le bouton « Tours » était hors de l'écran, la rangée ne défilait pas car elle ne prenait pas les gestes, et « Tapis » touchait le bord). Choix de Rudy : les boutons les uns sous les autres contre le bord droit, à portée du pouce de la main qui tient le téléphone, entre la barre du haut et Photo / Vidéo, partant du bas, tous de la même largeur (44 px de haut). S'ils ne tiennent pas, la colonne défile, avec un fondu du côté où il reste des scènes ; la scène en cours reste visible. Le menu ne prend les gestes que s'il défile (sinon l'espace libre reste à la scène). Le curseur d'exposition (caméras qui le permettent) passe à gauche. Vue 3D (ordinateur) : rangée en bas comme avant, qui défile maintenant elle aussi quand elle déborde.
+- **Lecture du projet plus tolérante au réseau** (message « Impossible de lire cette expérience : elle n'est plus en ligne… » vu par Rudy alors que le projet était en ligne : coupure passagère du réseau du téléphone) : deux nouveaux essais (après 0,8 puis 2 s) si le réseau ne répond pas, si le serveur flanche ou si scene.json arrive tronqué. Si ça échoue encore : « Connexion impossible : vérifiez votre réseau, puis réessayez. » avec un bouton **Réessayer** (recharge la page). « N'est plus en ligne » reste pour un projet vraiment absent (404…).
+- **Vérifié** : eslint, tsc, 110 tests ; rendu de la colonne à 390 px dans Chrome sans fenêtre (styles du lecteur et du thème Sonar) avec 6 scènes, puis 14 (défilement, fondus). **Non vérifié** : un vrai téléphone (défilement au doigt), le bouton Réessayer en situation.
+
 ## 0.49.0 — 2026-12-03
 
 - **Arbre de punchlines** (demande de Rudy du 3 décembre, d'après un arbre bleuté vu dans une vidéo ; essai validé : https://claude.ai/artifact/NCa21WK1msie3dXmd3smhm) : nouvelle disposition « Arbre » du mur de phrases et tuile « Arbre » du plugin Punchlines (1.2.0). Un arbre fantôme, translucide et bleuté, au tronc de brins torsadés et noueux, pied large façon bonsaï, racines étalées, posé à plat au sol avec une ombre bleutée (`src/core/tree.ts`). **Une forme au hasard à chaque ouverture** (Rudy les aime toutes) ; un numéro de forme peut la fixer dans l'éditeur.

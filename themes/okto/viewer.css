@@ -3,7 +3,7 @@ html[data-theme~=okto],html[data-theme~=okto] body{background:#062630;color:#eaf
 html[data-theme~=okto] #overlay{background:radial-gradient(ellipse 90% 55% at 50% 0%,rgba(23,112,127,.55),#062630 72%)}
 html[data-theme~=okto] #overlay h1{font-family:"Comfortaa","Varela Round","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:700}
 html[data-theme~=okto] #overlay p{color:#a9c6cb}
-html[data-theme~=okto] #start,html[data-theme~=okto] #choose button{background:#ffd25e;color:#062630;font-family:inherit;font-weight:700}
+html[data-theme~=okto] #start,html[data-theme~=okto] #retry,html[data-theme~=okto] #choose button{background:#ffd25e;color:#062630;font-family:inherit;font-weight:700}
 html[data-theme~=okto] #quicklook{color:#eaf2f3;border-color:rgba(234,242,243,.35)}
 html[data-theme~=okto] .logo{height:40px}
 html[data-theme~=okto] #list{background:#062630}

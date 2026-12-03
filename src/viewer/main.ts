@@ -222,14 +222,50 @@ const assetUrl = async (file: string): Promise<string> => fileUrl(file);
 /** scene.json lisible, mais que ce lecteur n'ouvre pas (autre template, format plus récent) : le message dit pourquoi. */
 class Refused extends Error {}
 
+/** scene.json injoignable après plusieurs essais (réseau coupé, serveur en panne) : le projet n'a pas forcément disparu. */
+class Offline extends Error {}
+
+/**
+ * scene.json lu, avec deux nouveaux essais (après 0,8 puis 2 s) si le réseau coupe, si le serveur flanche (5xx) ou si
+ * le fichier arrive tronqué : sur un téléphone qui passe du wifi à la 4G, un seul échec ne doit pas faire croire que
+ * l'expérience a disparu (test de Rudy, 3 décembre). Un 404 ou un 403 répond tout de suite.
+ */
+async function fetchSceneJson(dir: string): Promise<unknown> {
+  const waits = [800, 2000];
+  for (let attempt = 0; ; attempt++) {
+    let retry: string;
+    try {
+      const res = await fetch(`${dir}scene.json`, { cache: "no-store" });
+      if (res.ok) {
+        try {
+          const raw: unknown = await res.json();
+          return raw;
+        } catch {
+          retry = "scene.json illisible";
+        }
+      } else if (res.status >= 500 || res.status === 408 || res.status === 429) {
+        retry = `scene.json (${res.status})`;
+      } else {
+        throw new Error(`scene.json (${res.status})`);
+      }
+    } catch (e) {
+      // fetch rejette (TypeError) quand le réseau ne répond pas ; les autres erreurs viennent d'au-dessus.
+      if (!(e instanceof TypeError)) throw e;
+      retry = `réseau (${e.message})`;
+    }
+    const wait = waits[attempt];
+    if (wait === undefined) throw new Offline(retry);
+    console.warn("nouvel essai", retry);
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
 const docs = new Map<string, Promise<Doc>>();
 function loadDoc(dir: string): Promise<Doc> {
   let d = docs.get(dir);
   if (!d) {
     d = (async () => {
-      const res = await fetch(`${dir}scene.json`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`scene.json (${res.status})`);
-      const raw: unknown = await res.json();
+      const raw = await fetchSceneJson(dir);
       if (READER) {
         const why = sceneRefusal(raw, meta("ar-template"), meta("ar-default-template"));
         if (why) throw new Refused(why);
@@ -450,7 +486,7 @@ function frame(time?: number): void {
 
 function showBar(): void {
   ui.bar.style.display = "flex";
-  ui.sceneMenu.hidden = ui.sceneMenu.childElementCount === 0;
+  showSceneMenu(ui.sceneMenu.childElementCount > 0);
   // Pas de photo ni de vidéo en réalité augmentée WebXR (pas d'image de la caméra), ni dans la vue 3D d'un ordinateur
   // (une photo n'y serait qu'une capture d'écran sur fond gris ; à revoir avec un décor virtuel derrière la scène).
   showShoot(mode !== "xr" && (mode !== "3d" || MOBILE));
@@ -479,8 +515,33 @@ function buildSceneMenu(p: Project): void {
   markSceneMenu();
 }
 function markSceneMenu(): void {
-  [...ui.sceneMenu.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === sceneIndex)));
+  [...ui.sceneMenu.children].forEach((b, i) => {
+    b.setAttribute("aria-pressed", String(i === sceneIndex));
+    // La scène en cours reste visible quand le menu défile.
+    if (i === sceneIndex && !ui.sceneMenu.hidden) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+  fitSceneMenu();
 }
+function showSceneMenu(on: boolean): void {
+  ui.sceneMenu.hidden = !on;
+  // Colonne des scènes à droite (pendant l'expérience) : le curseur d'exposition passe à gauche.
+  document.documentElement.classList.toggle("has-scene-menu", on);
+  if (on) markSceneMenu();
+}
+/**
+ * Le menu ne prend les gestes que s'il a de quoi défiler (sinon l'espace autour des boutons reste à la scène) ; fondu
+ * en haut ou en bas s'il reste des scènes cachées de ce côté.
+ */
+function fitSceneMenu(): void {
+  const m = ui.sceneMenu;
+  if (m.hidden) return;
+  const scroll = m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1;
+  m.classList.toggle("is-scroll", scroll);
+  m.classList.toggle("more-up", scroll && m.scrollTop > 2);
+  m.classList.toggle("more-down", scroll && m.scrollTop + m.clientHeight < m.scrollHeight - 2);
+}
+ui.sceneMenu.addEventListener("scroll", fitSceneMenu, { passive: true });
+window.addEventListener("resize", fitSceneMenu);
 function setBackLink(p: Project): void {
   // Un seul retour, vers là d'où l'on vient : le lecteur pour un visiteur venu de sa liste, sinon le site du projet.
   const b = p.viewer?.back && FROM_READER ? { label: READER_NAME || "Accueil", url: READER_BACK } : p.viewer?.back;
@@ -533,7 +594,7 @@ function unplace(): void {
   showGeo(false);
   root.visible = false;
   ui.bar.style.display = "none";
-  ui.sceneMenu.hidden = true;
+  showSceneMenu(false);
   showShoot(false);
 }
 
@@ -683,6 +744,7 @@ function start3d(): void {
   // Ordinateur : l'aide reste en bandeau en haut jusqu'à ce qu'on la ferme ; plein écran en bas à droite ; menu des
   // scènes en bas.
   document.documentElement.classList.add("view3d");
+  fitSceneMenu();
   document.documentElement.classList.toggle("view-light", tu);
   ui.help3dText.textContent = say("Faites glisser pour tourner, molette pour approcher, cliquez sur les objets", "Cliquer-glisser : orbiter — Molette : zoom");
   ui.help3d.hidden = false;
@@ -2354,9 +2416,18 @@ function run(go: Promise<void>): void {
 
 // ---------- page d'un projet ----------
 /** Page qui ne s'ouvre pas (projet désactivé, test expiré) : un message, sans bouton. */
-function closed(text: string): void {
+function closed(text: string, retry = false): void {
   ui.mode.textContent = fr(text);
   ui.start.hidden = true;
+  if (retry && !document.getElementById("retry")) {
+    // Réseau coupé : on recharge la page plutôt que de reprendre à mi-chemin (même lien, mêmes paramètres).
+    const b = document.createElement("button");
+    b.id = "retry";
+    b.type = "button";
+    b.textContent = "Réessayer";
+    b.addEventListener("click", () => location.reload());
+    ui.start.after(b);
+  }
   // Ouvert depuis le catalogue : le chemin du retour reste proposé.
   if (READER_BACK) ui.readerBack.hidden = false;
 }
@@ -2451,6 +2522,7 @@ async function mainProject(): Promise<void> {
     doc = await loadDoc(dir);
   } catch (e) {
     if (e instanceof Refused) return closed(e.message);
+    if (e instanceof Offline) return closed("Connexion impossible : vérifiez votre réseau, puis réessayez.", true);
     if (READER) return closed("Impossible de lire cette expérience : elle n'est plus en ligne, ou son hébergeur n'autorise pas sa lecture depuis ce lecteur.");
     ui.mode.textContent = "Impossible de lire la scène (scene.json). Ouvrez cette page depuis un serveur web.";
     return;

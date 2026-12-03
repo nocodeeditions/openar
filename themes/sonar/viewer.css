@@ -5,7 +5,7 @@ html[data-theme~=sonar] button,html[data-theme~=sonar] .bar__back,html[data-them
 html[data-theme~=sonar] #overlay{background:#000;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 html[data-theme~=sonar] #overlay h1{max-width:100%;padding:0;background:none;color:#fff;font-style:italic;font-weight:500;font-size:26px;line-height:1.2;letter-spacing:.02em;overflow-wrap:anywhere}
 html[data-theme~=sonar] #overlay p{color:#bdbdbd}
-html[data-theme~=sonar] #start,html[data-theme~=sonar] #choose button{background:#fff;color:#000;min-height:52px;font-size:14px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+html[data-theme~=sonar] #start,html[data-theme~=sonar] #retry,html[data-theme~=sonar] #choose button{background:#fff;color:#000;min-height:52px;font-size:14px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
 html[data-theme~=sonar] #quicklook,html[data-theme~=sonar] .card__alt,html[data-theme~=sonar] #geo-here,html[data-theme~=sonar] #list-back,html[data-theme~=sonar] #bar button,html[data-theme~=sonar] .bar__back{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 html[data-theme~=sonar] #list{background:#000}
 html[data-theme~=sonar] #list h2{font-weight:500;font-size:20px}
