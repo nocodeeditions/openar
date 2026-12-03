@@ -33,8 +33,8 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.0.
   (texte et rectangles des capitales en sens opposés) ; à l'ouverture, elles se **déroulent** une à une (0,25 s), sans
   rouleau ; une phrase ajoutée se déroule (sans message), une phrase effacée **tombe** tout droit (validé par Rudy).
   **À faire par Rudy** : ajouter une scène « Arbre » au projet 418zao1qy1 (tuile Arbre), republier, l'essayer sur
-  téléphone (fluidité avec 290 bandes et l'arbre translucide). **Ensuite** : miniature (vue 3D en plongée sur fond
-  blanc) dans `assets/images/ar/` de Punchlines et id de la scène dans `MINIATURES` (arChoixMain.js).
+  téléphone (fluidité avec 290 bandes et l'arbre translucide). Miniature faite le 3 décembre (Punchlines
+  f75cf5b : `assets/images/ar/ar-arbre.webp`, arbre n° 20 en plongée sur fond blanc, scène 13 dans `MINIATURES`).
 - **Orbe terminée et validée par Rudy le 3 décembre** : scène 11 « Orbe » du projet 418zao1qy1 publiée ; miniature
   `assets/images/ar/ar-orbe.webp` de Punchlines (vue 3D en plongée sur fond noir et grille blanche, seule tuile non
   blanche, gardée ainsi), scène 11 dans `MINIATURES` : tuile « Orbe » en ligne sur /ar (Cube, Tropiques, Orbe, Tapis,
