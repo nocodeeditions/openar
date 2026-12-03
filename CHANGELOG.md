@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.47.1 — 2026-12-03
+
+- **Éditeur : cadrage d'ouverture sur toute la scène** (demande de Rudy : le projet Punchlines s'ouvrait très près des tours). À l'ouverture d'un projet et au changement de scène, la vue 3D attend que chaque objet soit construit puis cadre l'ensemble (comme ⇧F), au lieu de la position fixe à 1,5 m environ. Une scène vide garde la vue par défaut. Si l'on bouge la vue avant la fin du chargement, rien ne change.
+- **Vérifié** : eslint, tsc, 95 tests. **Non vérifié** : l'éditeur dans un navigateur (en local ou en ligne).
+
 ## 0.47.0 — 2026-12-03
 
 - **Ordre des scènes par glisser-déposer** (demande de Rudy, tous les templates) : on glisse l'onglet d'une scène à sa nouvelle place, au-dessus de la vue 3D. À la souris, dès qu'on bouge ; sur tablette et téléphone, appui long puis glisser (un glisser rapide fait toujours défiler la barre). La barre défile seule près de ses bords. Au clavier : Alt + ← / → sur l'onglet. Le changement s'annule comme les autres. Les actions « Changer la scène » suivent leur scène (elles la visent par son identifiant). La première scène reste celle où commence la visite. Un projet publié prend le nouvel ordre à sa prochaine publication. Aide (Scènes, Raccourcis) mise à jour.

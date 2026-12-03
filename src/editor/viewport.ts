@@ -40,6 +40,8 @@ export class Viewport {
   private readonly unsubscribe: () => void;
   private dirty = true;
   private prev: EditorState | null = null;
+  /** Cadrer toute la scène dès que ses objets sont construits (ouverture, changement de scène), sauf si l'on a déjà bougé la vue. */
+  private autoFrame = true;
   private anchorSig = "";
   private tokenSeq = 0;
   private down: { x: number; y: number; id: number } | null = null;
@@ -83,6 +85,9 @@ export class Viewport {
     this.orbit.minDistance = 0.1;
     this.orbit.maxDistance = 30;
     this.orbit.addEventListener("change", this.invalidate);
+    this.orbit.addEventListener("start", () => {
+      this.autoFrame = false;
+    });
     this.orbit.update();
 
     this.gizmo = new TransformControls(this.camera, this.renderer.domElement);
@@ -188,6 +193,10 @@ export class Viewport {
       this.syncNodes(st.project, scene, st.assetsVersion);
       this.syncAnchor(st.project, scene);
     }
+    if (sceneChanged) {
+      this.autoFrame = true;
+      this.tryAutoFrame();
+    }
     if (st.mode === "preview" && (modeChanged || sceneChanged)) {
       this.stopAudio();
       this.engine.reset(scene);
@@ -249,6 +258,7 @@ export class Viewport {
         if (v.error && v.error !== before) this.onNotice(`« ${cur?.name ?? n.name} » ne s'affiche pas : ${v.error}`);
         this.ed.setNodeInfo(n.id, { clips: v.clipCount, error: v.error });
         this.syncGizmo(this.ed.get(), this.ed.scene);
+        this.tryAutoFrame();
         this.invalidate();
       });
     }
@@ -433,13 +443,24 @@ export class Viewport {
   }
 
   // ---------- caméra ----------
+  /** Cadrage d'ouverture : toute la scène, une fois chacun de ses objets construit (scène vide : vue par défaut). */
+  private tryAutoFrame(): void {
+    if (!this.autoFrame) return;
+    const nodes = this.ed.scene.nodes;
+    if (nodes.some((n) => !this.slots.get(n.id)?.view)) return;
+    this.autoFrame = false;
+    if (nodes.length > 0) this.frameAll();
+  }
+
   frameSelection(): void {
+    this.autoFrame = false;
     const n = this.ed.selected;
     const v = n ? this.slots.get(n.id)?.view : null;
     this.frameBox(v ? new THREE.Box3().setFromObject(v.group) : null);
   }
 
   frameAll(): void {
+    this.autoFrame = false;
     const box = new THREE.Box3();
     for (const s of this.slots.values()) if (s.view?.group.visible) box.expandByObject(s.view.group);
     this.frameBox(box.isEmpty() ? null : box);

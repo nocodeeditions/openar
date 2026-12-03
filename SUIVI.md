@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.47.0.
+Dernière mise à jour : 3 décembre 2026, version 0.47.1.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,7 @@ Dernière mise à jour : 3 décembre 2026, version 0.47.0.
 
 ## Fait récemment
 
+- 0.47.1 : éditeur, **cadrage d'ouverture sur toute la scène** (et au changement de scène).
 - 0.47.0 : **ordre des scènes par glisser-déposer** des onglets (tous les templates ; appui long au doigt ; Alt + ← / →).
   Lecteur : `&sid=<identifiant de scène>`, stable quand on change l'ordre ou le nom. La page /ar de Punchlines lit
   l'ordre et les titres des scènes du projet 418zao1qy1 au catalogue (choix (a) de Rudy : une scène sans miniature
