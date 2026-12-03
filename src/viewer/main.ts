@@ -688,8 +688,8 @@ function fit3d(): void {
     orbit.pitch = 0.18;
     orbit.target.set(0, main.y + H * 0.45 * k, 0);
   } else if (g.layout === "Rug") {
-    // Vu d'assez haut pour lire les rangées ; le tapis (7,5 m de large par défaut, vu à 7 m) remplit l'écran.
-    orbit.dist = Math.min(20, (g.rugWidth * 0.93) * k * narrow(1.2));
+    // Vu d'assez haut pour lire les rangées ; le tapis (7,5 m de large par défaut, vu à 8 m) remplit l'écran.
+    orbit.dist = Math.min(20, (g.rugWidth * 1.07) * k * narrow(1.2));
     orbit.pitch = 0.75;
     orbit.target.set(0, main.y, 0);
   } else if (g.layout === "Cube") {
