@@ -505,9 +505,16 @@ function placeMadeWith(): void {
   m.style.top = `${Math.max(above + 8, (above + below - m.offsetHeight) / 2) - top}px`;
 }
 
-/** Scène d'ouverture demandée par l'adresse (?scene=2, ou le nom de la scène) ; 0 sinon. */
+/**
+ * Scène d'ouverture demandée par l'adresse ; 0 sinon. `?sid=7` : l'identifiant de la scène, qui ne change ni quand
+ * on change l'ordre des scènes ni quand on les renomme (liens d'un site) ; `?scene=2` : la place de la scène, ou son nom.
+ */
 function sceneParam(p: Project): number {
-  const v = new URLSearchParams(location.search).get("scene")?.trim() ?? "";
+  const q = new URLSearchParams(location.search);
+  const sid = Number(q.get("sid") ?? "");
+  const byId = Number.isInteger(sid) && sid > 0 ? p.scenes.findIndex((s) => s.id === sid) : -1;
+  if (byId >= 0) return byId;
+  const v = q.get("scene")?.trim() ?? "";
   if (!v) return 0;
   const n = Number(v);
   if (Number.isInteger(n) && n >= 1 && n <= p.scenes.length) return n - 1;

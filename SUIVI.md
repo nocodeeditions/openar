@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.46.0.
+Dernière mise à jour : 3 décembre 2026, version 0.47.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,10 @@ Dernière mise à jour : 3 décembre 2026, version 0.46.0.
 
 ## Fait récemment
 
+- 0.47.0 : **ordre des scènes par glisser-déposer** des onglets (tous les templates ; appui long au doigt ; Alt + ← / →).
+  Lecteur : `&sid=<identifiant de scène>`, stable quand on change l'ordre ou le nom. La page /ar de Punchlines lit
+  l'ordre et les titres des scènes du projet 418zao1qy1 au catalogue (choix (a) de Rudy : une scène sans miniature
+  sur Punchlines n'y apparaît pas) : **changer l'ordre ou un titre dans Sonar, puis republier, suffit**.
 - 0.46.0 : **Cube** (demande de Rudy du 3 décembre, essai validé : passage « Vague », durée réglable) : les 4 tours
   arrêtées à 3 m, une sélection d'environ 115 phrases qui change toutes les 20 s, mise à jour en direct. Tuile « Cube »
   du plugin Punchlines. Tours : ouverture en vague. **À faire par Rudy** : ajouter une scène 4 « Cube » au projet

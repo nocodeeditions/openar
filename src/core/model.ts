@@ -580,6 +580,19 @@ export function newId(p: Project): number {
   return id;
 }
 
+/**
+ * Déplace une scène à la place `to` (0 = première) dans l'ordre des scènes. Les actions « Changer de scène »
+ * visent la scène par son identifiant : elles ne changent pas. Rend faux si rien ne bouge.
+ */
+export function moveScene(p: Project, id: number, to: number): boolean {
+  const from = p.scenes.findIndex((s) => s.id === id);
+  const [scene] = from < 0 ? [] : p.scenes.splice(from, 1);
+  if (!scene) return false;
+  const at = Math.max(0, Math.min(p.scenes.length, Math.round(to)));
+  p.scenes.splice(at, 0, scene);
+  return at !== from;
+}
+
 export function makeNode(p: Project, kind: NodeKind, name: string, pos: Vec3, color: Rgb): SceneNode {
   return { id: newId(p), name, kind, pos, rot: [0, 0, 0], scale: [1, 1, 1], color, visible: true, cast_shadows: true, locked: false, media: defaultMedia() };
 }

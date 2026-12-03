@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.47.0 — 2026-12-03
+
+- **Ordre des scènes par glisser-déposer** (demande de Rudy, tous les templates) : on glisse l'onglet d'une scène à sa nouvelle place, au-dessus de la vue 3D. À la souris, dès qu'on bouge ; sur tablette et téléphone, appui long puis glisser (un glisser rapide fait toujours défiler la barre). La barre défile seule près de ses bords. Au clavier : Alt + ← / → sur l'onglet. Le changement s'annule comme les autres. Les actions « Changer la scène » suivent leur scène (elles la visent par son identifiant). La première scène reste celle où commence la visite. Un projet publié prend le nouvel ordre à sa prochaine publication. Aide (Scènes, Raccourcis) mise à jour.
+- **Lecteur : `&sid=<identifiant>`** ouvre une scène par son identifiant, qui ne change ni quand on change l'ordre des scènes ni quand on les renomme (pour la page /ar de Punchlines, qui lit maintenant l'ordre et les titres des scènes du projet). `&scene=` (place ou nom) marche toujours.
+- **Vérifié** : eslint, tsc, 95 tests (`moveScene`, nouveau `scene-order.test.ts`) ; éditeur en local dans Chrome à 1440 px (glisser à la souris, clic simple, Alt + ←, annuler) et à 390 px en tactile (appui long puis glisser, glisser rapide sans déplacement, pas de débordement). **Non vérifié** : un vrai téléphone, l'éditeur en ligne, `&sid=` dans le lecteur en ligne.
+
 ## 0.46.0 — 2026-12-03
 
 - **Cube de punchlines** (demande de Rudy, essai validé sur la page https://claude.ai/artifact/9nJ96CZF9Zd8o1AEaVHGDS) : nouvelle disposition « Cube » du mur de phrases et tuile « Cube » du plugin Punchlines. Les 4 tours d'1 m, coins à ± 1 m (un carré de 3 m au sol), arrêtées à 3 m de haut : un cube. Environ 115 phrases y tiennent (`fillTowers` dans `wall-layout.ts`) : chacune va sur la tour la moins haute si elle y tient, les petites comblent le haut, et chaque tour est ajustée à 3 m pile. **Nouvelle sélection toutes les 20 s**, les phrases pas encore montrées d'abord (les 289 phrases passent en 3 sélections environ). Une phrase ajoutée sur Punchlines entre aussitôt dans le cube ; une phrase effacée fait refaire la sélection. Réglables dans l'éditeur : hauteur des tours et durée d'une sélection (choix de Rudy), plus les réglages des tours.

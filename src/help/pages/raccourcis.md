@@ -12,6 +12,7 @@ La touche **?** affiche cette page. Sur PC, remplacez ⌘ par Ctrl.
 | F | Cadrer l'objet sélectionné |
 | ⇧F | Cadrer toute la scène |
 | P | Passer de Modifier à Aperçu |
+| Alt + ← / → | Déplacer la scène de l'onglet choisi |
 | Échap | Désélectionner |
 | Suppr | Supprimer l'objet |
 | ⌘Z | Annuler |

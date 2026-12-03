@@ -36,6 +36,7 @@ import { LayersPanel } from "./panels/LayersPanel.tsx";
 import { ASSET_DRAG } from "./panels/MediaLibrary.tsx";
 import { PublishDialog } from "./PublishDialog.tsx";
 import { ScaleLegend } from "./ScaleLegend.tsx";
+import { SceneTabs } from "./SceneTabs.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Splitter, usePanelSizes } from "./Splitter.tsx";
 import { TestDialog } from "./TestDialog.tsx";
@@ -300,11 +301,7 @@ export function Workspace({ ed, onClose }: { ed: Editor; onClose: (thumb: Blob |
       <main className="stage">
         <div className="scenebar">
           <div className="scenebar__tabs" ref={tabsRef}>
-            {st.project.scenes.map((s) => (
-              <button key={s.id} type="button" className={`scene-tab${s.id === scene.id ? " is-on" : ""}`} onClick={() => ed.setScene(s.id)}>
-                {s.name}
-              </button>
-            ))}
+            <SceneTabs ed={ed} scenes={st.project.scenes} current={scene.id} locked={preview} tabsRef={tabsRef} />
             <button type="button" className="scene-tab scene-tab--add" onClick={addScene} disabled={preview}>
               <Plus size={14} /> Scène
             </button>
