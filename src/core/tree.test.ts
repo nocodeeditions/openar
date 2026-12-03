@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { growTree, hangPoint } from "./tree.ts";
+import { growTree, hangPoint, liftTree, treeLift, treeTop } from "./tree.ts";
 
 /** Hasard reproductible pour les tests. */
 function rand(seed: number): () => number {
@@ -55,5 +55,27 @@ describe("Arbre du mur de phrases", () => {
         expect(h.pos.y - len).toBeGreaterThan(0.1);
       }
     }
+  });
+
+  it("texte haut : le tronc s'allonge et même une bande de 7,2 m pend sans toucher le sol ; le pied ne bouge pas", () => {
+    for (const seed of [1, 20, 137, 512, 999]) {
+      const tree = growTree(seed);
+      const top = treeTop(tree);
+      const low = (t: typeof tree) => {
+        const pos = t.geometry.getAttribute("position");
+        const out: number[] = [];
+        for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.5) out.push(pos.getY(i));
+        return out;
+      };
+      const foot = low(tree);
+      const lift = treeLift(tree, 7.2);
+      expect(lift).toBeGreaterThan(1.5);
+      liftTree(tree, lift);
+      expect(treeTop(tree)).toBeCloseTo(top + lift, 3);
+      expect(low(tree)).toEqual(foot);
+      const r = rand(seed);
+      for (let k = 0; k < 20; k++) expect(hangPoint(tree.twigs, 7.2, r).pos.y - 7.2).toBeGreaterThan(0.1);
+    }
+    expect(treeLift(growTree(20), 0.8)).toBe(0);
   });
 });

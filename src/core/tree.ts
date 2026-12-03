@@ -89,6 +89,8 @@ export interface Tree {
   geometry: THREE.BufferGeometry;
   /** Rameaux (branches fines), où les phrases s'accrochent. */
   twigs: TreeTwig[];
+  /** Hauteur de la première fourche, en haut du tronc (m). */
+  fork: number;
 }
 
 /** Profondeur des branches (0 : le tronc). */
@@ -109,7 +111,7 @@ export function growTree(seed: number): Tree {
   const tubes = new Tubes();
   const twigs: TreeTwig[] = [];
 
-  const grow = (start: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, nStr: number, depth: number, phase: number): void => {
+  const grow = (start: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, nStr: number, depth: number, phase: number, onEnd?: (y: number) => void): void => {
     const ctrl = [start.clone()];
     const d = dir.clone();
     const p = start.clone();
@@ -151,6 +153,7 @@ export function growTree(seed: number): Tree {
       tubes.add(pts, rads, depth <= 1 ? 7 : 5);
     }
     if (depth >= 2) twigs.push({ curve, len });
+    onEnd?.(curve.getPointAt(1).y);
     if (depth === MAX_DEPTH) return;
     const end = sp[sp.length - 1];
     const last = fr[fr.length - 1];
@@ -176,7 +179,11 @@ export function growTree(seed: number): Tree {
     }
   };
 
-  grow(new THREE.Vector3(0, 0, 0), UP, TRUNK.height, TRUNK.radius, TRUNK.strands, 0, 0);
+  let fork = TRUNK.height;
+  const trunkEnd = (y: number): void => {
+    fork = y;
+  };
+  grow(new THREE.Vector3(0, 0, 0), UP, TRUNK.height, TRUNK.radius, TRUNK.strands, 0, 0, trunkEnd);
   // Racines : quelques brins qui partent du pied et s'étalent sur le sol.
   for (let k = 0; k < 9; k++) {
     const a = (k / 9) * Math.PI * 2 + rnd() * 0.4;
@@ -198,7 +205,53 @@ export function growTree(seed: number): Tree {
       7,
     );
   }
-  return { geometry: tubes.geometry(), twigs };
+  return { geometry: tubes.geometry(), twigs, fork };
+}
+
+/** Hauteur du pied, que `liftTree` laisse tel quel (évasement et racines). */
+const FOOT = 0.8;
+
+/**
+ * Tronc allongé de `lift` mètres (demande de Rudy, 3 décembre : avec un texte plus haut, les longues phrases ne doivent
+ * pas toucher le sol). Le pied ne bouge pas, le tronc s'étire jusqu'à la fourche, la couronne monte d'autant sans changer
+ * de forme. Modifie l'arbre donné.
+ */
+export function liftTree(tree: Tree, lift: number): void {
+  if (lift <= 0) return;
+  const top = Math.max(tree.fork, FOOT + 0.1);
+  const k = (top + lift - FOOT) / (top - FOOT);
+  const y = (v: number): number => (v <= FOOT ? v : v >= top ? v + lift : FOOT + (v - FOOT) * k);
+  const pos = tree.geometry.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) pos.setY(i, y(pos.getY(i)));
+  pos.needsUpdate = true;
+  tree.geometry.computeBoundingBox();
+  tree.geometry.computeBoundingSphere();
+  for (const t of tree.twigs) {
+    for (const p of t.curve.points) p.y = y(p.y);
+    t.curve.updateArcLengths();
+  }
+  tree.fork += lift;
+}
+
+/** Hauteur où pend une bande de `length` mètres : la garde au sol comprise. */
+function hangNeed(length: number): number {
+  return length + CLEARANCE;
+}
+
+/**
+ * Allongement du tronc pour qu'une bande de `length` mètres trouve encore à pendre sans toucher le sol, sur au moins
+ * le dixième le plus haut des rameaux (la plus longue phrase est souvent seule de sa taille).
+ */
+export function treeLift(tree: Tree, length: number): number {
+  const ys = tree.twigs.flatMap((t) => [0.3, 0.65, 1].map((u) => t.curve.getPointAt(u).y)).sort((a, b) => a - b);
+  const q = ys[Math.floor(ys.length * 0.9)] ?? TREE_HEIGHT * 0.7;
+  return Math.max(0, Math.min(10, hangNeed(length) - q));
+}
+
+/** Haut de l'arbre (m). */
+export function treeTop(tree: Tree): number {
+  if (!tree.geometry.boundingBox) tree.geometry.computeBoundingBox();
+  return tree.geometry.boundingBox?.max.y ?? TREE_HEIGHT;
 }
 
 /**
@@ -248,6 +301,13 @@ export function hangPoint(twigs: readonly TreeTwig[], length: number, rand: () =
   for (let k = 0; k < 40 && p.y - length < CLEARANCE; k++) {
     const q = pick();
     if (q.y > p.y) p = q;
+  }
+  // Phrase plus longue que prévu (ajoutée après coup) : le plus haut des rameaux.
+  if (p.y - length < CLEARANCE) {
+    for (const t of twigs) {
+      const q = t.curve.getPointAt(1);
+      if (q.y > p.y) p = q;
+    }
   }
   const out = new THREE.Vector3(p.x, 0, p.z);
   if (out.lengthSq() < 1e-4) out.set(rand() - 0.5, 0, rand() - 0.5);

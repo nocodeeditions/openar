@@ -32,6 +32,7 @@ import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, scen
 import { sceneRefusal } from "../core/scene-doc.ts";
 import { CAMERA_FEED, FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3, type WallSettings } from "../core/model.ts";
 import { TREE_HEIGHT } from "../core/tree.ts";
+import { PhraseWall } from "../core/wall.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
@@ -667,9 +668,11 @@ function fit3d(): void {
     // Arbre : tout l'arbre et ses bandes qui pendent, vu d'un peu plus bas que son milieu.
     const t = all.find((w) => w.wall.layout === "Tree");
     const k = Math.abs(t?.scale ?? 1) || 1;
-    orbit.dist = Math.min(16, (TREE_HEIGHT * 2.1 + 1) * k * Math.max(1, 0.8 / (innerWidth / Math.max(1, innerHeight))));
+    // Hauteur réelle de l'arbre affiché (tronc allongé si le texte est haut), sinon celle d'un arbre ordinaire.
+    const H = [...views.values()].map((v) => v.media).find((m): m is PhraseWall => m instanceof PhraseWall && m.treeHeight > 0)?.treeHeight ?? TREE_HEIGHT;
+    orbit.dist = Math.min(20, (H * 2.1 + 1) * k * Math.max(1, 0.8 / (innerWidth / Math.max(1, innerHeight))));
     orbit.pitch = 0.18;
-    orbit.target.set(0, (t?.y ?? 0) + TREE_HEIGHT * 0.45 * k, 0);
+    orbit.target.set(0, (t?.y ?? 0) + H * 0.45 * k, 0);
   } else if (walls.includes("Rug")) {
     orbit.dist = 9.5;
     orbit.pitch = 0.7;

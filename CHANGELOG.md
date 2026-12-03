@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.2 — 2026-12-03
+
+- **Arbre : tronc qui s'allonge avec la hauteur du texte** (demande de Rudy, texte passé à 10 cm : les phrases les plus longues touchaient le sol). À l'ouverture, l'arbre mesure sa plus longue phrase ; si le dixième le plus haut de ses rameaux ne suffit pas pour qu'elle pende à 15 cm du sol, le tronc s'étire d'autant (au plus 10 m) : le pied évasé et les racines ne bougent pas, la couronne monte sans changer de forme. Avec 5 cm de texte, l'arbre ne change pas ; à 10 cm, la plus longue phrase de Punchlines (7,2 m) allonge le tronc d'environ 3,3 m, pour un arbre de près de 8 m. Une phrase ajoutée plus tard et plus longue que prévu pend au plus haut des rameaux. La vue 3D du lecteur cadre l'arbre selon sa hauteur réelle.
+- **Vérifié** : eslint, tsc, 111 tests (dont un pour le tronc allongé et une bande de 7,2 m) ; rendu de 289 phrases à 10 cm sur deux arbres dans Chrome sans fenêtre : le bas de la bande la plus basse est à 18 cm du sol. **Non vérifié** : un vrai téléphone.
+
 ## 0.49.1 — 2026-12-03
 
 - **Menu des scènes en colonne à droite** pendant l'expérience (essai de Rudy sur téléphone : le bouton « Tours » était hors de l'écran, la rangée ne défilait pas car elle ne prenait pas les gestes, et « Tapis » touchait le bord). Choix de Rudy : les boutons les uns sous les autres contre le bord droit, à portée du pouce de la main qui tient le téléphone, entre la barre du haut et Photo / Vidéo, partant du bas, tous de la même largeur (44 px de haut). S'ils ne tiennent pas, la colonne défile, avec un fondu du côté où il reste des scènes ; la scène en cours reste visible. Le menu ne prend les gestes que s'il défile (sinon l'espace libre reste à la scène). Le curseur d'exposition (caméras qui le permettent) passe à gauche. Vue 3D (ordinateur) : rangée en bas comme avant, qui défile maintenant elle aussi quand elle déborde.
