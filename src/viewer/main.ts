@@ -30,7 +30,7 @@ import { cardByline, instagramUrl, parseCard } from "../core/card.ts";
 import { BehaviorEngine } from "../core/engine.ts";
 import { bearingDeg, direction, distanceM, formatDistance, isNear, norm360, sceneYaw } from "../core/geo.ts";
 import { sceneRefusal } from "../core/scene-doc.ts";
-import { FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3, type WallSettings } from "../core/model.ts";
+import { CAMERA_FEED, FIT_SIZE, findAsset, geoHeading, geoRadius, isFixedView, parseProject, type Project, type Scene, type Vec3, type WallSettings } from "../core/model.ts";
 import { addLights, NodeView, shadowFloor } from "../core/views.ts";
 import type { Controller } from "../vendor/mindar/mindar-image.prod.js";
 import { type Gps, readExifGps, writeExif } from "./exif.ts";
@@ -420,6 +420,10 @@ function frame(time?: number): void {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 0.1);
   cinema(dt);
+  // L'image de la caméra est-elle derrière la scène ? Les objets qui en tiennent compte le lisent (CAMERA_FEED).
+  const feed = mode === "camera" || mode === "xr" || mode === "8w" || mode === "image";
+  world.userData[CAMERA_FEED] = feed;
+  if (xrWorld) xrWorld.userData[CAMERA_FEED] = feed;
   if (mode === "camera") updateDeviceCamera();
   if (mode === "xr") updateReticle();
   if (!ui.geo.hidden) pointGeoArrow();
@@ -561,7 +565,8 @@ function fit3d(): void {
   if (mode !== "3d") return;
   const all = sceneWalls();
   const walls = all.map((w) => w.wall.layout);
-  const found = all.find((w) => w.wall.layout === "Globe");
+  // Tropiques et orbe : une sphère du même diamètre, à la même hauteur.
+  const found = all.find((w) => w.wall.layout === "Globe" || w.wall.layout === "Orb");
   if (grid3d) grid3d.visible = !walls.includes("Rug");
   if (found) {
     // Tropiques : la sphère entière, vue d'un peu plus haut que son centre (objet monté par sa position compris).

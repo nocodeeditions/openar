@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultWall, parseProject } from "./model.ts";
-import { extractPhrases, fillTowers, hash01, knockoutRuns, layGlobe, layRug, parseLine, stackTowers, towerPositions, TROPIC } from "./wall-layout.ts";
+import * as THREE from "three";
+import { extractPhrases, fillTowers, goldenColor, hash01, knockoutRuns, layGlobe, layRug, orbTerritories, parseLine, stackTowers, towerPositions, TROPIC } from "./wall-layout.ts";
 
 const texts = (data: unknown, field: string, max: number) => extractPhrases(data, field, max).map((p) => p.text);
 
@@ -128,5 +129,47 @@ describe("Tapis", () => {
     expect(layGlobe([...ratios, ...ratios], { radius, max: 10 }).height).toBeLessThan(height);
     expect(layGlobe([4, 4], { radius, max: 10 }).rows).toBe(1);
     expect(layGlobe([], { radius, max: 10 }).bricks).toEqual([]);
+  });
+});
+
+describe("orbe : catégories des phrases", () => {
+  const data = [
+    { text: "une", script: "Latn" },
+    { text: "deux", script: "Arab" },
+    { text: "trois", script: "Latn" },
+    { text: "quatre", script: 7 },
+    { text: "cinq" },
+  ];
+
+  it("lit la catégorie de chaque phrase (texte ou nombre), sinon aucune", () => {
+    expect(extractPhrases(data, "text", 0, "script").map((p) => p.group)).toEqual(["Latn", "Arab", "Latn", "7", ""]);
+    expect(extractPhrases(data, "text", 0).map((p) => p.group)).toEqual(["", "", "", "", ""]);
+  });
+
+  it("compte les phrases dans l'ordre de la palette, catégories vides comprises", () => {
+    const phrases = extractPhrases(data, "text", 0, "script");
+    const palette = [
+      { key: "Arab", color: [1, 2, 3] as [number, number, number] },
+      { key: "Hani", color: [4, 5, 6] as [number, number, number] },
+      { key: "Latn", color: [7, 8, 9] as [number, number, number] },
+    ];
+    expect(orbTerritories(phrases, palette)).toEqual([
+      { key: "Arab", color: [1, 2, 3], count: 1 },
+      { key: "Hani", color: [4, 5, 6], count: 0 },
+      { key: "Latn", color: [7, 8, 9], count: 2 },
+    ]);
+  });
+
+  it("sans palette : les catégories dans l'ordre d'arrivée, couleurs de l'angle d'or", () => {
+    const t = orbTerritories(extractPhrases(data, "text", 0, "script"), []);
+    expect(t.map((x) => [x.key, x.count])).toEqual([["Latn", 2], ["Arab", 1], ["7", 1], ["", 1]]);
+    expect(t[1]?.color).toEqual(goldenColor(1));
+  });
+
+  it("couleurs de l'angle d'or identiques à three.js (setHSL, sans conversion)", () => {
+    for (let i = 0; i < 11; i++) {
+      const c = new THREE.Color().setHSL(((i * 137.508) % 360) / 360, 0.85, 0.6, THREE.LinearSRGBColorSpace);
+      expect(goldenColor(i)).toEqual([c.r, c.g, c.b].map((x) => Math.round(x * 255)));
+    }
   });
 });

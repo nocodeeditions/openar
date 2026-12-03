@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.47.1.
+Dernière mise à jour : 3 décembre 2026, version 0.48.0.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,13 @@ Dernière mise à jour : 3 décembre 2026, version 0.47.1.
 
 ## Fait récemment
 
+- 0.48.0 : **Orbe** (décision de Rudy du 3 décembre : l'orbe chromatique de Sillages seul, sans points ni tracés, dans
+  une scène du projet Punchlines, plus de projet « Sillages » séparé) : disposition « Orbe » du mur de phrases, tuile
+  « Orbe » du plugin Punchlines. Territoires colorés par écriture, en direct. Couleurs pleines sur la caméra et sur le
+  fond blanc de la vue 3D, lumineuses sur fond sombre (souhait de Rudy, **à confirmer sur téléphone**, comme la
+  fluidité : réglage « Densité des particules »). **Avant l'essai** : mettre en ligne Punchlines (`script` dans
+  `/api/ar/punchlines`), sinon l'orbe reste grise. **Ensuite, par Rudy** : ajouter une scène « Orbe » (tuile Orbe) au
+  projet 418zao1qy1, republier, essayer sur téléphone ; miniature et `MINIATURES` de Punchlines après validation.
 - 0.47.1 : éditeur, **cadrage d'ouverture sur toute la scène** (et au changement de scène).
 - 0.47.0 : **ordre des scènes par glisser-déposer** des onglets (tous les templates ; appui long au doigt ; Alt + ← / →).
   Lecteur : `&sid=<identifiant de scène>`, stable quand on change l'ordre ou le nom. La page /ar de Punchlines lit
@@ -204,10 +211,10 @@ Dernière mise à jour : 3 décembre 2026, version 0.47.1.
 
 - Plugin « Punchlines » (Sonar seulement) : deux contenus. **Phrases** : un seul objet (mur de phrases) en trois
   dispositions, tours, sphère, arbre (sphère et arbre à dessiner, formes à choisir avec Rudy). **Orbe chromatique** de
-  la page Sillages (avec points et tracés) : objet propre au plugin, à faire ensuite.
-- Deux projets publiés dans le lecteur Sonar (World) : « Punchlines » (3 scènes, bouton « Changer de scène ») et
-  « Sillages » (l'orbe). Bouton « Retour à Punchlines » (action Ouvrir un lien) dans chaque scène. La page AR de
-  Punchlines ouvre le lecteur sur chaque projet (`/lecteur/?p=…`).
+  la page Sillages : **changé le 3 décembre** (Rudy) : l'orbe seul, sans points, tracés ni leurs interactions, couleurs
+  en direct, dans une scène du projet Punchlines (disposition « Orbe » du mur de phrases, 0.48.0).
+- ~~Deux projets publiés dans le lecteur Sonar : « Punchlines » et « Sillages » (l'orbe)~~ : un seul projet Punchlines
+  (décision du 3 décembre), une scène par sculpture, orbe compris.
 - **Photos** : doivent alimenter Punchlines exactement comme aujourd'hui (pseudo, géolocalisation, `/api/ar-photos`,
   visibles dans Sillages, Escales et la Carte), que le visiteur vienne de Sonar ou de Punchlines. Fait en 0.41.0
   (réglage `photos` du projet, carrées comme Punchlines).

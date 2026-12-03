@@ -2,6 +2,8 @@
 // disposition des bandes.
 // Le dessin (three.js, canvas) est dans wall.ts.
 
+import type { OrbColor, Rgb } from "./model.ts";
+
 /** Une bande placée : phrase, tour, position verticale (centre) et hauteur, en mètres, dans le repère de l'objet. */
 export interface PlacedBand {
   index: number;
@@ -43,6 +45,8 @@ export interface Phrase {
   text: string;
   /** Tracé fourni par la source ; null : la phrase est écrite avec la police du mur. */
   line: PhraseLine | null;
+  /** Catégorie (orbe : champ `group` de la source) ; "" : aucune. */
+  group: string;
 }
 
 /** Bornes d'un tracé reçu (protègent le téléphone d'une source trop lourde). */
@@ -75,9 +79,10 @@ export function parseLine(v: unknown): PhraseLine | null {
 /**
  * Phrases d'une réponse JSON : un tableau de textes, ou d'objets dont on prend le champ `field` (« inputText »),
  * ou un objet qui contient un tel tableau (le premier trouvé). Un objet peut aussi porter le tracé de sa phrase
- * (`line`, voir PhraseLine). Textes vides retirés, `max` au plus (0 : toutes).
+ * (`line`, voir PhraseLine) et sa catégorie (champ `group`, texte ou nombre). Textes vides retirés, `max` au plus
+ * (0 : toutes).
  */
-export function extractPhrases(data: unknown, field: string, max: number): Phrase[] {
+export function extractPhrases(data: unknown, field: string, max: number, group = ""): Phrase[] {
   let list: unknown[] = [];
   if (Array.isArray(data)) list = data;
   else if (isObj(data)) {
@@ -90,7 +95,8 @@ export function extractPhrases(data: unknown, field: string, max: number): Phras
     if (typeof raw !== "string") continue;
     const text = raw.replace(/\s+/g, " ").trim().slice(0, 300);
     if (!text) continue;
-    out.push({ text, line: isObj(item) ? parseLine(item.line) : null });
+    const g = group && isObj(item) ? item[group] : null;
+    out.push({ text, line: isObj(item) ? parseLine(item.line) : null, group: typeof g === "string" ? g.slice(0, 40) : typeof g === "number" ? String(g) : "" });
     if (max > 0 && out.length >= max) break;
   }
   return out;
@@ -299,4 +305,38 @@ export function layGlobe(
     });
   });
   return { bricks, rows: n, height: s.radius * step };
+}
+
+/** Orbe : un territoire coloré (une catégorie) et son nombre de phrases. */
+export interface OrbTerritory {
+  key: string;
+  color: Rgb;
+  count: number;
+}
+
+/** Couleur n° `i` répartie sur le cercle chromatique (angle d'or), vive et claire. */
+export function goldenColor(i: number): Rgb {
+  return hslRgb((i * 137.508) % 360, 0.85, 0.6);
+}
+
+/** Teinte (degrés), saturation et luminosité (0 à 1) → couleur 0–255. */
+export function hslRgb(h: number, s: number, l: number): Rgb {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [f(0), f(8), f(4)];
+}
+
+/**
+ * Orbe : territoires dans l'ordre de la palette (une catégorie sans phrase garde sa place et sa couleur) ; les
+ * phrases d'une catégorie absente de la palette ne comptent pas. Sans palette : les catégories des phrases dans
+ * l'ordre où elles arrivent, en couleurs de l'angle d'or.
+ */
+export function orbTerritories(phrases: readonly Phrase[], palette: readonly OrbColor[]): OrbTerritory[] {
+  const counts = new Map<string, number>();
+  for (const ph of phrases) counts.set(ph.group, (counts.get(ph.group) ?? 0) + 1);
+  if (palette.length) return palette.map((c) => ({ key: c.key, color: c.color, count: counts.get(c.key) ?? 0 }));
+  return [...counts].map(([key, count], i) => ({ key, color: goldenColor(i), count }));
 }

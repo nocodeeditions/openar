@@ -94,9 +94,15 @@ export interface Asset {
  * Dispositions d'un mur de phrases. « Globe » : la bande des Tropiques. « Cube » : les tours arrêtées à une hauteur,
  * remplies d'une sélection de phrases qui change à intervalle régulier.
  */
-export type WallLayout = "Towers" | "Rug" | "Globe" | "Cube";
-export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe", "Cube"];
-export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques", Cube: "Cube" };
+export type WallLayout = "Towers" | "Rug" | "Globe" | "Cube" | "Orb";
+export const WALL_LAYOUTS: readonly WallLayout[] = ["Towers", "Rug", "Globe", "Cube", "Orb"];
+export const WALL_LAYOUT_LABEL: Record<WallLayout, string> = { Towers: "Tours", Rug: "Tapis", Globe: "Tropiques", Cube: "Cube", Orb: "Orbe" };
+
+/** Orbe : une catégorie de phrases (valeur du champ `group`) et la couleur de son territoire. */
+export interface OrbColor {
+  key: string;
+  color: Rgb;
+}
 
 /**
  * Mur de phrases : des bandes de texte qui défilent, placées automatiquement selon une disposition. Les phrases sont
@@ -149,6 +155,18 @@ export interface WallSettings {
   cubeHeight: number;
   /** Cube : durée d'une sélection de phrases, en secondes, avant la suivante. */
   cubeHold: number;
+  /**
+   * Orbe : champ de la catégorie dans chaque objet de la liste (ex. « script ») ; chaque catégorie a son territoire
+   * coloré, qui grandit avec son nombre de phrases. "" : une seule catégorie.
+   */
+  group: string;
+  /**
+   * Orbe : catégories dans l'ordre (place de leur territoire sur la sphère) et leurs couleurs ; vide : celles de la
+   * source, dans l'ordre où elles arrivent, en couleurs réparties sur le cercle chromatique.
+   */
+  palette: OrbColor[];
+  /** Orbe : densité des particules (2,5 : environ 94 000 particules ; elles grossissent quand la densité baisse). */
+  orbDensity: number;
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -157,6 +175,15 @@ export interface WallSettings {
    */
   provider: string;
 }
+
+/**
+ * Clé de `userData` de la scène three.js : vraie quand l'image de la caméra est derrière la scène (réalité augmentée),
+ * quel que soit le moteur qui la dessine (8th Wall, WebXR, caméra + gyroscope, image repère). Posée par le lecteur.
+ */
+export const CAMERA_FEED = "cameraFeed";
+
+/** Catégories de l'orbe, au plus. */
+export const ORB_PALETTE_MAX = 40;
 
 /** Phrases saisies à la main, au plus (les phrases d'une source ne sont pas limitées). */
 export const WALL_TYPED_MAX = 300;
@@ -174,6 +201,7 @@ export const WALL_LIMITS = {
   globeSpin: [0, 30],
   cubeHeight: [0.5, 20],
   cubeHold: [5, 600],
+  orbDensity: [0.5, 4],
   speed: [0, 500],
   max: [0, 100000],
   refresh: [0, 3600],
@@ -202,6 +230,9 @@ export const defaultWall = (): WallSettings => ({
   globeSpin: 1.2,
   cubeHeight: 3,
   cubeHold: 20,
+  group: "",
+  palette: [],
+  orbDensity: 2.5,
   max: 80,
   provider: "",
 });
@@ -638,6 +669,12 @@ const bool = (v: unknown, d: boolean): boolean => (typeof v === "boolean" ? v : 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.find((x) => x === v) ?? d);
 const vec3 = (v: unknown, d: Vec3): Vec3 => (Array.isArray(v) && v.length === 3 ? [num(v[0], d[0]), num(v[1], d[1]), num(v[2], d[2])] : [...d]);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+/** Couleur 0–255 (blanc si illisible). */
+function rgbOf(v: unknown): Rgb {
+  const [r, g, b] = vec3(v, [255, 255, 255]);
+  const c = (x: number) => Math.round(Math.min(255, Math.max(0, x)));
+  return [c(r), c(g), c(b)];
+}
 
 function parseWall(v: Json): WallSettings {
   const d = defaultWall();
@@ -666,6 +703,11 @@ function parseWall(v: Json): WallSettings {
     globeSpin: lim(num(v.globeSpin, d.globeSpin), WALL_LIMITS.globeSpin),
     cubeHeight: lim(num(v.cubeHeight, d.cubeHeight), WALL_LIMITS.cubeHeight),
     cubeHold: lim(num(v.cubeHold, d.cubeHold), WALL_LIMITS.cubeHold),
+    group: str(v.group, d.group).slice(0, 80),
+    palette: arr(v.palette)
+      .flatMap((c) => (isObj(c) && typeof c.key === "string" ? [{ key: c.key.slice(0, 40), color: rgbOf(c.color) }] : []))
+      .slice(0, ORB_PALETTE_MAX),
+    orbDensity: lim(num(v.orbDensity, d.orbDensity), WALL_LIMITS.orbDensity),
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };

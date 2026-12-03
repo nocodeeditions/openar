@@ -1,16 +1,16 @@
 // Plugin intégré Punchlines (contenu) : une section « Punchlines » du panneau Contenu, dont les tuiles ajoutent des
-// sculptures de phrases importées en direct depuis Punchlines (tours, tapis, tropiques, cube). Les phrases ne se saisissent pas dans l'éditeur.
+// sculptures de phrases importées en direct depuis Punchlines (tours, tapis, tropiques, cube, orbe). Les phrases ne se saisissent pas dans l'éditeur.
 // Les photos du projet peuvent aller sur la carte de Punchlines (pseudo, position), carrées comme sur la page AR :
 // proposé d'office à l'ajout des premières tours, et réglable ici.
 // Chargé par le cœur seulement s'il est activé (src/sdk/plugins.ts) ; activé d'office avec le template Sonar.
 
-import { Box, BrickWall, Columns3, Globe } from "lucide-react";
+import { Box, BrickWall, Columns3, Globe, Orbit } from "lucide-react";
 import { Collapsible, type ContentSectionProps, definePlugin, freeSpot, makeNode, Toggle, useEditor } from "../../src/sdk/index.ts";
-import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesRug, punchlinesTowers, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesOrb, punchlinesRug, punchlinesTowers, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 function PunchlinesSection({ ed }: ContentSectionProps) {
   const st = useEditor(ed);
-  const add = (kind: "towers" | "rug" | "globe" | "cube") => {
+  const add = (kind: "towers" | "rug" | "globe" | "cube" | "orb") => {
     let id = 0;
     ed.update((p, scene) => {
       // Première sculpture d'un projet sans réglage de photos : photos comme sur la page AR de Punchlines.
@@ -22,7 +22,9 @@ function PunchlinesSection({ ed }: ContentSectionProps) {
             ? makeNode(p, { Wall: punchlinesGlobe() }, "Tropiques de punchlines", [0, 0, 0], [255, 255, 255])
             : kind === "cube"
               ? makeNode(p, { Wall: punchlinesCube() }, "Cube de punchlines", [0, 0, 0], [255, 255, 255])
-              : makeNode(p, { Wall: punchlinesTowers() }, "Tours de punchlines", freeSpot(scene), [255, 255, 255]);
+              : kind === "orb"
+                ? makeNode(p, { Wall: punchlinesOrb() }, "Orbe des écritures", [0, 0, 0], [255, 255, 255])
+                : makeNode(p, { Wall: punchlinesTowers() }, "Tours de punchlines", freeSpot(scene), [255, 255, 255]);
       scene.nodes.push(n);
       id = n.id;
     });
@@ -55,11 +57,17 @@ function PunchlinesSection({ ed }: ContentSectionProps) {
           </span>
           <span>Cube</span>
         </button>
+        <button type="button" className="tile" onClick={() => add("orb")} title="L'orbe chromatique de la page Sillages : une sphère de particules, un territoire coloré par écriture qui grandit avec ses punchlines, mis à jour en direct">
+          <span className="tile__icon">
+            <Orbit />
+          </span>
+          <span>Orbe</span>
+        </button>
       </div>
       <Toggle label="Photos sur la carte de Punchlines" checked={postsToPunchlines(st.project)} onChange={(v) => ed.update((p) => setPunchlinesPhotos(p, v))} />
       <p className="muted small">Après une photo, le visiteur peut la publier sur Punchlines avec son pseudo et sa position : elle apparaît sur la carte, dans Sillages et Escales. Les photos sont carrées.</p>
       <Toggle label="Retour à Punchlines et menu des sculptures" checked={backToPunchlines(st.project)} onChange={(v) => ed.update((p) => setPunchlinesViewer(p, v))} />
-      <p className="muted small">Un bouton « ‹ Punchlines » ramène à la page AR du site ; un menu passe d'une sculpture à l'autre (une scène par sculpture, nommée Tours, Tapis, Tropiques, Cube…) sans quitter la réalité augmentée.</p>
+      <p className="muted small">Un bouton « ‹ Punchlines » ramène à la page AR du site ; un menu passe d'une sculpture à l'autre (une scène par sculpture, nommée Tours, Tapis, Tropiques, Cube, Orbe…) sans quitter la réalité augmentée.</p>
     </Collapsible>
   );
 }

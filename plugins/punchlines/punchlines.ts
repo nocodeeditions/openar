@@ -2,7 +2,7 @@
 // avec son tracé (police de Punchlines, rectangles inversés, toutes les écritures), dessiné tel quel. Les phrases ne se
 // saisissent jamais dans l'éditeur : le mur ne montre que celles de Punchlines (`provider`).
 
-import { defaultWall, type PhotoPost, type Project, type WallSettings } from "../../src/sdk/index.ts";
+import { defaultWall, goldenColor, type OrbColor, type PhotoPost, type Project, type WallSettings } from "../../src/sdk/index.ts";
 
 export const PUNCHLINES_SITE = "https://punchlines.nocode-editions.com";
 /** Phrases et leurs tracés (sans pseudo ni position), lisibles depuis un autre site. */
@@ -62,6 +62,35 @@ export function punchlinesGlobe(): WallSettings {
  */
 export function punchlinesCube(): WallSettings {
   return { ...punchlinesTowers(), layout: "Cube", cubeHeight: 3, cubeHold: 20 };
+}
+
+/**
+ * Écritures de Punchlines dans l'ordre de la sphère des écritures de Sillages (SCRIPT_ORDER de Punchlines, champ
+ * `script` des phrases) : cet ordre place leurs territoires sur l'orbe.
+ */
+export const PUNCHLINES_SCRIPTS = ["Latn", "Arab", "Deva", "Hani", "Cyrl", "Beng", "Hebr", "Thai", "Hang", "Grek", "Jpan"] as const;
+
+/** Couleurs de Sillages : réparties par l'angle d'or, celles du latin et du coréen échangées (demande de Rudy). */
+export function punchlinesPalette(): OrbColor[] {
+  const colors = PUNCHLINES_SCRIPTS.map((_, i) => goldenColor(i));
+  const latin = PUNCHLINES_SCRIPTS.indexOf("Latn");
+  const korean = PUNCHLINES_SCRIPTS.indexOf("Hang");
+  const a = colors[latin];
+  const b = colors[korean];
+  if (a && b) {
+    colors[latin] = b;
+    colors[korean] = a;
+  }
+  return PUNCHLINES_SCRIPTS.map((key, i) => ({ key, color: colors[i] ?? [255, 255, 255] }));
+}
+
+/**
+ * Orbe chromatique de la page Sillages (décision de Rudy, 3 décembre : l'orbe seul, sans points ni tracés) : un
+ * territoire coloré par écriture, qui grandit avec ses punchlines, mis à jour en direct. 1,5 m de diamètre, 50 cm
+ * au-dessus du sol, un tour en 1 min 25 s environ comme dans Sillages (0,075 rad/s).
+ */
+export function punchlinesOrb(): WallSettings {
+  return { ...punchlinesTowers(), layout: "Orb", group: "script", palette: punchlinesPalette(), globeDiameter: 1.5, globeLift: 0.5, globeSpin: 0.7, orbDensity: 2.5 };
 }
 
 /** Tours comme sur la page AR de Punchlines : 4 tours d'1 m de côté, coins à ±1 m, toutes les phrases (sans limite). */

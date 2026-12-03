@@ -36,7 +36,6 @@ function PhrasesInput({ value, onChange }: { value: string[]; onChange: (v: stri
 }
 
 export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: WallSettings }) {
-  const st = useEditor(ed);
   const set = (fn: (w: WallSettings) => void, merge?: string) =>
     ed.update(
       (_p, s) => {
@@ -45,7 +44,6 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
       },
       merge && `wall-${merge}:${n.id}`,
     );
-  const fonts = st.project.assets.filter((a) => a.kind === "Font");
   return (
     <>
       <h3 className="section-title">Mur de phrases</h3>
@@ -71,6 +69,11 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
               <Field label="Champ du texte" hint="Dans chaque objet de la liste, par exemple « inputText ». Vide : le premier texte trouvé.">
                 <TextInput value={wall.field} placeholder="inputText" maxLength={80} onChange={(v) => set((w) => (w.field = v.trim()))} />
               </Field>
+              {wall.layout === "Orb" ? (
+                <Field label="Champ de la catégorie" hint="Orbe : chaque catégorie (valeur de ce champ) a son territoire coloré, qui grandit avec son nombre de phrases. Vide : une seule catégorie.">
+                  <TextInput value={wall.group} placeholder="script" maxLength={80} onChange={(v) => set((w) => (w.group = v.trim()))} />
+                </Field>
+              ) : null}
               <Field label="Mises à jour en direct (adresse SSE)" hint="Facultatif : à chaque événement, la liste est relue et le mur change aussitôt.">
                 <TextInput value={wall.live} placeholder="/api/events" maxLength={500} onChange={(v) => set((w) => (w.live = v.trim()))} />
               </Field>
@@ -102,6 +105,39 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
         </>
       )}
 
+      {wall.layout === "Orb" ? (
+        <>
+          <h3 className="section-title">Orbe</h3>
+          <p className="muted small">Les phrases ne s'écrivent pas : chaque catégorie de phrases colore un territoire de la sphère, plus grand quand elle a plus de phrases. Couleurs pleines sur la caméra et sur fond clair, lumineuses sur fond sombre.</p>
+          <Field label="Diamètre">
+            <NumberInput value={wall.globeDiameter * 100} min={WALL_LIMITS.globeDiameter[0] * 100} max={WALL_LIMITS.globeDiameter[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.globeDiameter = v / 100), "globeDiameter")} />
+          </Field>
+          <Field label="Hauteur au-dessus du sol" hint="Du sol au bas de l'orbe.">
+            <NumberInput value={wall.globeLift * 100} min={WALL_LIMITS.globeLift[0] * 100} max={WALL_LIMITS.globeLift[1] * 100} step={10} digits={0} unit="cm" onChange={(v) => set((w) => (w.globeLift = v / 100), "globeLift")} />
+          </Field>
+          <Field label="Rotation" hint="Tours par minute, autour d'un axe incliné de 23,4° ; 0 : l'orbe ne tourne pas (ses tourbillons bougent toujours).">
+            <NumberInput value={wall.globeSpin} min={WALL_LIMITS.globeSpin[0]} max={WALL_LIMITS.globeSpin[1]} step={0.1} digits={1} unit="tr/min" onChange={(v) => set((w) => (w.globeSpin = v), "globeSpin")} />
+          </Field>
+          <Field label="Densité des particules" hint="2,5 : environ 94 000 particules. Moins dense, plus fluide sur un téléphone modeste : les particules grossissent.">
+            <NumberInput value={wall.orbDensity} min={WALL_LIMITS.orbDensity[0]} max={WALL_LIMITS.orbDensity[1]} step={0.25} digits={2} onChange={(v) => set((w) => (w.orbDensity = v), "orbDensity")} />
+          </Field>
+        </>
+      ) : (
+        <WallLook ed={ed} wall={wall} set={set} />
+      )}
+      <Field label="Phrases au plus" hint="0 : toutes les phrases, sans limite.">
+        <NumberInput value={wall.max} min={WALL_LIMITS.max[0]} max={WALL_LIMITS.max[1]} step={10} digits={0} onChange={(v) => set((w) => (w.max = Math.round(v)), "max")} />
+      </Field>
+    </>
+  );
+}
+
+/** Mise en forme des phrases écrites et réglages de leur disposition (tout sauf l'orbe). */
+function WallLook({ ed, wall, set }: { ed: Editor; wall: WallSettings; set: (fn: (w: WallSettings) => void, merge?: string) => void }) {
+  const st = useEditor(ed);
+  const fonts = st.project.assets.filter((a) => a.kind === "Font");
+  return (
+    <>
       <h3 className="section-title">Mise en forme</h3>
       <Field label="Police" hint={fonts.length ? undefined : "Importez un fichier .otf, .ttf ou .woff2 (panneau Contenu) pour l'utiliser ici."}>
         <Select value={wall.font} options={[{ value: 0, label: "Police de l'appli" }, ...fonts.map((f) => ({ value: f.id, label: f.name }))]} onChange={(v) => set((w) => (w.font = v))} />
@@ -163,9 +199,6 @@ export function WallSection({ ed, n, wall }: { ed: Editor; n: SceneNode; wall: W
           </Field>
         </>
       )}
-      <Field label="Phrases au plus" hint="0 : toutes les phrases, sans limite.">
-        <NumberInput value={wall.max} min={WALL_LIMITS.max[0]} max={WALL_LIMITS.max[1]} step={10} digits={0} onChange={(v) => set((w) => (w.max = Math.round(v)), "max")} />
-      </Field>
     </>
   );
 }

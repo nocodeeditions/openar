@@ -6,7 +6,8 @@ import type { JsonValue, Project } from "../core/model.ts";
 import type { Editor } from "../editor/state.ts";
 
 export { definePlugin, type ContentSectionProps, type PluginModule, type TargetSectionProps } from "./types.ts";
-export type { JsonValue, PhotoPost, Project, SceneNode, WallSettings } from "../core/model.ts";
+export type { JsonValue, OrbColor, PhotoPost, Project, SceneNode, WallSettings } from "../core/model.ts";
+export { goldenColor } from "../core/wall-layout.ts";
 export { defaultWall, makeNode } from "../core/model.ts";
 export { freeSpot } from "../editor/state.ts";
 export { Collapsible } from "../editor/Collapsible.tsx";

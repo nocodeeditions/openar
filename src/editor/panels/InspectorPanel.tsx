@@ -290,9 +290,11 @@ function NodeInspector({ ed, n }: { ed: Editor; n: SceneNode }) {
           </button>
         </div>
       </Field>
-      <Field label={"Shape" in n.kind || "Text" in n.kind || "Wall" in n.kind ? "Couleur" : "Teinte"} hint={"Wall" in n.kind ? "Bandes de cette couleur avec le texte en noir, une sur deux à l'inverse." : undefined}>
-        <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
-      </Field>
+      {"Wall" in n.kind && n.kind.Wall.layout === "Orb" ? null : (
+        <Field label={"Shape" in n.kind || "Text" in n.kind || "Wall" in n.kind ? "Couleur" : "Teinte"} hint={"Wall" in n.kind ? "Bandes de cette couleur avec le texte en noir, une sur deux à l'inverse." : undefined}>
+          <input className="color" type="color" value={hex(n.color)} onChange={(e) => edit((x) => (x.color = fromHex(e.target.value)), "color")} />
+        </Field>
+      )}
       {showMedia ? <MediaSection ed={ed} n={n} clips={info?.clips ?? 0} edit={edit} /> : null}
       {"Wall" in n.kind ? <WallSection ed={ed} n={n} wall={n.kind.Wall} /> : null}
       <div className="stack">

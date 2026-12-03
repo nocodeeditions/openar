@@ -7,7 +7,8 @@
 import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
-import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
+import { OrbParticles } from "./orb.ts";
+import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, orbTerritories, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
 /** Copie mélangée au hasard (Fisher-Yates). */
 function shuffle<T>(list: readonly T[]): T[] {
@@ -310,7 +311,7 @@ function towerShadow(width: number): THREE.Mesh {
   return m;
 }
 
-/** Ombre ronde et douce sous la sphère des Tropiques (diamètre `size`). */
+/** Ombre ronde et douce sous la sphère des Tropiques et sous l'orbe (diamètre `size`). */
 function roundShadow(size: number): THREE.Mesh {
   const res = 128;
   const c = document.createElement("canvas");
@@ -415,6 +416,8 @@ export class PhraseWall implements Media {
   /** Cube : phrases (clés) déjà montrées depuis le dernier tour complet, et phrases de la liste précédente. */
   private cubeShown = new Set<string>();
   private cubeKeys = new Set<string>();
+  /** Orbe : les particules (les phrases n'y sont pas écrites, elles colorent ses territoires). */
+  private orb: OrbParticles | null = null;
   /** Tracés des phrases du dernier dessin. */
   private arts: { phrases: Phrase[]; arts: Art[] } | null = null;
 
@@ -440,7 +443,7 @@ export class PhraseWall implements Media {
       .map((t) => t.trim())
       .filter((t) => t !== "")
       .slice(0, this.w.max > 0 ? this.w.max : undefined)
-      .map((text) => ({ text, line: null }));
+      .map((text) => ({ text, line: null, group: "" }));
   }
 
   /** Phrases de la source ; null s'il n'y a pas de source ou si elle ne répond pas. */
@@ -452,7 +455,7 @@ export class PhraseWall implements Media {
       const res = await fetch(new URL(this.w.source, location.href), { cache: "no-store", signal: ctrl.signal });
       if (!res.ok) return null;
       const data: unknown = await res.json();
-      return extractPhrases(data, this.w.field, this.w.max);
+      return extractPhrases(data, this.w.field, this.w.max, this.w.group);
     } catch {
       return null;
     } finally {
@@ -482,12 +485,18 @@ export class PhraseWall implements Media {
         if (this.disposed || !phrases || JSON.stringify(phrases) === JSON.stringify(this.phrases)) return;
         this.phrases = phrases;
         this.rebuild(true);
-        this.onRebuild?.();
+        // L'orbe garde ses particules et son matériau : seules leurs couleurs changent.
+        if (!this.orb) this.onRebuild?.();
       });
     }, 400);
   }
 
   private clear(): void {
+    if (this.orb) {
+      this.root.remove(this.orb.object);
+      this.orb.dispose();
+      this.orb = null;
+    }
     for (const o of [...this.root.children]) {
       this.root.remove(o);
       o.traverse((x) => {
@@ -521,6 +530,10 @@ export class PhraseWall implements Media {
    */
   private rebuild(settled: boolean): void {
     const w = this.w;
+    if (w.layout === "Orb") {
+      this.buildOrb();
+      return;
+    }
     // Cube : la sélection en place se replie pendant que la suivante se déplie (buildCube).
     if (w.layout !== "Cube" || !settled) this.clear();
     // Ordre des phrases au hasard, nouveau à chaque ouverture et à chaque changement de la liste (demande de Rudy) ;
@@ -547,6 +560,28 @@ export class PhraseWall implements Media {
     const top = Math.max(0, ...places.map((pl) => pl.y + pl.height / 2));
     this.buildTowers(places, arts, (place, i) => (settled ? -2 * WAVE.unfold : this.waveDelay(place.y, top) + hash01(`${i} vague`) * WAVE.jitter), true);
     if (settled) this.update(0);
+  }
+
+  /**
+   * Orbe : une sphère de particules du diamètre des Tropiques, à la même hauteur, avec la même ombre au sol ; ses territoires (un par catégorie
+   * de phrases) grandissent avec leur nombre de phrases. Une mise à jour ne change que leurs couleurs.
+   */
+  private buildOrb(): void {
+    const w = this.w;
+    if (!this.orb) {
+      this.clear();
+      const orb = new OrbParticles(w.orbDensity);
+      const r = w.globeDiameter / 2;
+      orb.object.position.y = w.globeLift + r;
+      orb.object.scale.setScalar(r);
+      this.root.add(orb.object);
+      this.orb = orb;
+      // Ombre ronde des Tropiques, gardée au sol de la scène même si l'objet est monté par sa position.
+      const shadow = roundShadow(w.globeDiameter * 1.1);
+      this.root.add(shadow);
+      this.ground(shadow);
+    }
+    this.orb.setTerritories(orbTerritories(this.phrases, w.palette));
   }
 
   /** Vague : délai de la bande centrée à la hauteur `y`, sur des tours hautes de `top` (2,4 s au plus pour tout le mur). */
@@ -807,6 +842,7 @@ export class PhraseWall implements Media {
     if (!this.running) return;
     this.time += dt;
     if (this.globe && this.w.globeSpin) this.globe.rotation.y += ((this.w.globeSpin * 2 * Math.PI) / 60) * dt;
+    this.orb?.update(dt, this.w.globeSpin);
     for (const b of [...this.bands, ...this.leaving]) {
       if (b.rate && dt) b.anim.move(b.rate * dt);
       this.pose(b, Math.min(Math.max((this.time - b.delay) / b.dur, 0), 1));
@@ -829,7 +865,7 @@ export class PhraseWall implements Media {
   }
 
   /**
-   * Ombre (tours, Tropiques) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
+   * Ombre (tours, Tropiques, orbe) gardée au sol de la scène, même si l'objet est monté par sa position (son groupe est placé
    * dans la scène) : juste avant chaque dessin, on retranche cette hauteur, à l'échelle de l'objet. Les rotations de
    * l'objet ne sont pas compensées. Avant le dessin : vaut aussi dans l'éditeur, qui n'anime pas les objets en mode Modifier.
    */

@@ -2,6 +2,15 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.48.0 — 2026-12-03
+
+- **Orbe des écritures** (décision de Rudy du 3 décembre : l'orbe chromatique de la page Sillages, seul, sans les points ni les tracés ni leurs interactions, dans une scène du projet Punchlines) : nouvelle disposition « Orbe » du mur de phrases et tuile « Orbe » du plugin Punchlines (1.1.0). Une sphère d'environ 94 000 particules, déformée par des tourbillons qui circulent (même shader et mêmes réglages que la sphère des écritures de Sillages, ramenés à un rayon de 1 : `src/core/orb.ts`). Chaque écriture a son territoire coloré (couleurs et places de Sillages, latin et coréen échangés), qui grandit avec son nombre de punchlines ; **mis à jour en direct** (nouvelle, modifiée ou effacée : seules les couleurs changent, l'orbe continue de tourner). Réglages du plugin : 1,5 m de diamètre, 50 cm au-dessus du sol, 0,7 tr/min autour d'un axe incliné de 23,4° ; réglables dans l'éditeur, avec la densité des particules (plus fluide sur un téléphone modeste). La taille des particules suit l'orbe, quel que soit l'écran.
+- **Fond** (souhait de Rudy, à confirmer sur téléphone) : sur l'image de la caméra et sur le fond blanc de la vue 3D, particules en couleurs pleines (mélange normal) ; lumineuses comme dans Sillages (mélange additif) seulement sur un fond sombre opaque (éditeur, vue 3D d'un projet sans site). Sur une image de caméra simulée, le mélange lumineux délavait les couleurs vers le blanc. Le lecteur signale l'image de la caméra derrière la scène (`CAMERA_FEED`, tous les modes : 8th Wall, WebXR, caméra + gyroscope, image repère).
+- Mur de phrases générique : champ de la catégorie (`group`, ex. « script ») et palette (`palette` : catégories et couleurs, sinon couleurs réparties par l'angle d'or). **Punchlines** doit envoyer l'écriture de chaque phrase (`script` dans `/api/ar/punchlines`, fait dans son dépôt, à mettre en ligne) : sans elle, l'orbe reste grise.
+- **Ombre ronde au sol** sous l'orbe (celle des Tropiques), gardée au sol de la scène même si l'objet est monté par sa position ou mis à l'échelle (vérifié : 1 mm du sol, posée ou montée d'1 m).
+- Éditeur : calque « orbe » avec son icône, pas de champ Couleur pour l'orbe. Vue 3D du lecteur cadrée sur l'orbe comme sur les Tropiques.
+- **Vérifié** : eslint, tsc, 105 tests (`orb.test.ts`, couleurs identiques à three.js, comptage par écriture, palette du plugin) ; rendu de l'orbe (code de Sonar) dans Chrome sans fenêtre avec 279 phrases d'essai, sur fond sombre, fond blanc et image de caméra simulée. **Non vérifié** : un vrai téléphone (fluidité, rendu sur la caméra), l'éditeur et le lecteur en ligne.
+
 ## 0.47.1 — 2026-12-03
 
 - **Éditeur : cadrage d'ouverture sur toute la scène** (demande de Rudy : le projet Punchlines s'ouvrait très près des tours). À l'ouverture d'un projet et au changement de scène, la vue 3D attend que chaque objet soit construit puis cadre l'ensemble (comme ⇧F), au lieu de la position fixe à 1,5 m environ. Une scène vide garde la vue par défaut. Si l'on bouge la vue avant la fin du chargement, rien ne change.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Project } from "../../src/sdk/index.ts";
-import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
+import { goldenColor, type Project } from "../../src/sdk/index.ts";
+import { backToPunchlines, postsToPunchlines, punchlinesCube, punchlinesGlobe, punchlinesOrb, punchlinesPalette, punchlinesRug, punchlinesTowers, PUNCHLINES_LIST, PUNCHLINES_SCRIPTS, setPunchlinesPhotos, setPunchlinesViewer } from "./punchlines.ts";
 
 describe("Tours de punchlines", () => {
   it("lit seulement Punchlines, sans phrase saisie", () => {
@@ -65,5 +65,24 @@ describe("Retour à Punchlines", () => {
   it("règle le cube comme demandé par Rudy : 4 tours de 3 m, nouvelle sélection toutes les 20 s", () => {
     const w = punchlinesCube();
     expect([w.layout, w.provider, w.max, w.towers, w.spacing, w.width, w.cubeHeight, w.cubeHold]).toEqual(["Cube", "Punchlines", 0, 4, 1, 1, 3, 20]);
+  });
+});
+
+describe("Orbe des écritures", () => {
+  it("compte les punchlines par écriture, en direct, comme Sillages", () => {
+    const w = punchlinesOrb();
+    expect([w.layout, w.group, w.source, w.provider, w.max]).toEqual(["Orb", "script", PUNCHLINES_LIST, "Punchlines", 0]);
+    expect(w.events).toEqual(["new-punchline", "update-punchline", "delete-punchline"]);
+    expect([w.globeDiameter, w.globeLift, w.globeSpin, w.orbDensity]).toEqual([1.5, 0.5, 0.7, 2.5]);
+  });
+
+  it("garde l'ordre et les couleurs de Sillages (latin et coréen échangés)", () => {
+    const pal = punchlinesPalette();
+    expect(pal.map((c) => c.key)).toEqual([...PUNCHLINES_SCRIPTS]);
+    // Teinte n° i : i × 137,508° ; saturation 85 %, luminosité 60 %. Latin (0°) et coréen (n° 8) échangés.
+    expect(pal[0]?.color).toEqual(goldenColor(8));
+    expect(pal[8]?.color).toEqual([240, 66, 66]);
+    expect(pal[1]?.color).toEqual(goldenColor(1));
+    expect(new Set(pal.map((c) => c.color.join())).size).toBe(11);
   });
 });

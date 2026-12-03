@@ -274,7 +274,7 @@ function targetIn(scene: Scene, objId: number, field: string): number {
 function kindLabel(p: Project, k: NodeKind): string {
   if ("Shape" in k) return SHAPE_LABEL[k.Shape];
   if ("Text" in k) return `texte « ${k.Text.text} »`;
-  if ("Wall" in k) return `mur de phrases (${k.Wall.source ? "source en direct" : `${k.Wall.texts.length} phrases saisies`})`;
+  if ("Wall" in k) return `${k.Wall.layout === "Orb" ? "orbe de phrases" : "mur de phrases"} (${k.Wall.source ? "source en direct" : `${k.Wall.texts.length} phrases saisies`})`;
   const assetId = nodeAssetId(k);
   const a = assetId === null ? undefined : findAsset(p, assetId);
   return a ? `${a.kind} « ${a.name} »` : "fichier manquant";
