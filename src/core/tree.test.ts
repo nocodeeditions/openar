@@ -57,24 +57,21 @@ describe("Arbre du mur de phrases", () => {
     }
   });
 
-  it("texte haut : une ou deux branches montent pour une bande de 7,2 m, le reste de l'arbre ne change pas", () => {
+  it("texte haut : une branche maîtresse monte pour une bande de 7,2 m, le reste de l'arbre ne change pas", () => {
     for (const seed of [1, 20, 137, 512, 999]) {
       const base = growTree(seed);
-      const { reach, limbs } = treeReach(base, [0.5, 1, 7.2]);
+      const reach = treeReach(base, 7.2);
       expect(reach).toBeCloseTo(7.35, 5);
-      expect(limbs).toBe(1);
-      const tall = growTree(seed, reach, limbs);
+      const tall = growTree(seed, reach);
       const a = base.geometry.getAttribute("position");
       const b = tall.geometry.getAttribute("position");
       expect(b.count).toBeGreaterThan(a.count);
       expect(Array.from(b.array.slice(0, a.array.length))).toEqual(Array.from(a.array));
       expect(tall.fork).toBe(base.fork);
+      expect(tall.twigs.length).toBeGreaterThan(base.twigs.length + 10);
       const r = rand(seed);
       for (let k = 0; k < 20; k++) expect(hangPoint(tall.twigs, 7.2, r).pos.y - 7.2).toBeGreaterThan(0.1);
-      // Une phrase courte ne monte pas sur la branche haute.
-      const top = Math.max(...base.twigs.map((t) => t.curve.getPointAt(1).y));
-      for (let k = 0; k < 40; k++) expect(hangPoint(tall.twigs, 0.5, r).pos.y).toBeLessThan(top + 0.2);
     }
-    expect(treeReach(growTree(20), [0.8, 1.2])).toEqual({ reach: 0, limbs: 0 });
+    expect(treeReach(growTree(20), 0.8)).toBe(0);
   });
 });

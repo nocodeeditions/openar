@@ -693,10 +693,10 @@ function fit3d(): void {
     orbit.pitch = 0.75;
     orbit.target.set(0, main.y, 0);
   } else if (g.layout === "Cube") {
-    // Cube (3 m de large et de haut) : son pied et sa hauteur.
-    orbit.dist = frame(3, 0.85);
+    // Cube : son pied et sa hauteur, d'après ses réglages (tours aux coins à ± `spacing`, arrêtées à `cubeHeight`).
+    orbit.dist = frame(Math.max(2 * g.spacing + g.width, g.cubeHeight), 0.85);
     orbit.pitch = 0.28;
-    orbit.target.set(0, main.y + 1.5 * k, 0);
+    orbit.target.set(0, main.y + (g.cubeHeight / 2) * k, 0);
   } else {
     // Tours : plus reculées que les autres, elles sont très hautes (choix de Rudy du 03/12).
     orbit.dist = 7.5;

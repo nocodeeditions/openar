@@ -81,6 +81,14 @@ describe("mur de phrases", () => {
     const k = p.scenes[0]?.nodes[0]?.kind;
     expect(k && "Wall" in k ? k.Wall : null).toMatchObject({ ...defaultWall(), towers: 8, speed: 0, source: "/api/generations", field: "inputText", events: ["new-punchline"] });
   });
+
+  it("arbre : phrases trop longues sur une branche maîtresse par défaut, ou en boucle au sol", () => {
+    const tree = (v: unknown) => {
+      const k = parseProject({ format: "ar/1", name: "A", scenes: [{ id: 1, nodes: [{ id: 2, kind: { Wall: { layout: "Tree", treeLong: v } } }] }] }).scenes[0]?.nodes[0]?.kind;
+      return k && "Wall" in k ? k.Wall.treeLong : null;
+    };
+    expect([tree(undefined), tree("Ground"), tree("Branch"), tree("autre")]).toEqual(["Branch", "Ground", "Branch", "Branch"]);
+  });
 });
 
 describe("Tapis", () => {

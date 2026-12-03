@@ -191,6 +191,16 @@ function WallLook({ ed, wall, set }: { ed: Editor; wall: WallSettings; set: (fn:
           <Field label="Hauteur du texte" hint="Chaque phrase pend en bande verticale, aussi longue qu'elle : les longues s'accrochent plus haut.">
             <NumberInput value={wall.treeLine * 100} min={WALL_LIMITS.treeLine[0] * 100} max={WALL_LIMITS.treeLine[1] * 100} step={0.5} digits={1} unit="cm" onChange={(v) => set((w) => (w.treeLine = v / 100), "treeLine")} />
           </Field>
+          <Field label="Phrases trop longues" hint="Pour celles qui toucheraient le sol depuis les branches : une branche maîtresse monte assez haut pour elles, ou elles pendent jusqu'au sol et s'y couchent en boucle.">
+            <Select
+              value={wall.treeLong}
+              options={[
+                { value: "Branch", label: "Branche maîtresse" },
+                { value: "Ground", label: "Boucle au sol" },
+              ]}
+              onChange={(v) => set((w) => (w.treeLong = v))}
+            />
+          </Field>
           <Field label="Rythme" hint="À l'ouverture, les phrases se déroulent une à une, à cet intervalle. Une phrase ajoutée se déroule aussitôt ; une phrase effacée tombe.">
             <NumberInput value={wall.treePace} min={WALL_LIMITS.treePace[0]} max={WALL_LIMITS.treePace[1]} step={0.05} digits={2} unit="s" onChange={(v) => set((w) => (w.treePace = v), "treePace")} />
           </Field>

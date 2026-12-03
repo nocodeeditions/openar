@@ -380,6 +380,39 @@ function treeShadow(size: number): THREE.Mesh {
   return m;
 }
 
+/** Arbre, boucle au sol : hauteur où se couche la bande (au-dessus de l'ombre). */
+const GROUND_GAP = 0.012;
+
+/**
+ * Arbre, phrase trop longue (« boucle au sol », demande de Rudy du 3 décembre) : la bande pend sur `drop` mètres, se
+ * courbe et se couche au sol, face vers le ciel, en s'enroulant sur près d'un tour. Axes de la bande accrochée : x vers
+ * le bas, z vers l'extérieur de l'arbre.
+ */
+function groundBand(len: number, line: number, drop: number): THREE.BufferGeometry {
+  const r = Math.min(0.25, drop * 0.5);
+  const s0 = drop - r;
+  const arc = (Math.PI / 2) * r;
+  const rest = Math.max(0, len - s0 - arc);
+  const R = Math.max(0.5, rest / (1.6 * Math.PI));
+  const geo = new THREE.PlaneGeometry(len, line, Math.max(8, Math.ceil(len / 0.04)), 1);
+  geo.translate(len / 2, 0, 0);
+  const pos = geo.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const s = pos.getX(i);
+    const v = pos.getY(i);
+    if (s <= s0) continue;
+    if (s <= s0 + arc) {
+      const th = (s - s0) / r;
+      pos.setXYZ(i, s0 + r * Math.sin(th), v, r * (1 - Math.cos(th)));
+    } else {
+      const phi = (s - s0 - arc) / R;
+      pos.setXYZ(i, drop, R * (1 - Math.cos(phi)) + Math.cos(phi) * v, r + R * Math.sin(phi) - Math.sin(phi) * v);
+    }
+  }
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 /**
  * Brique des Tropiques courbée sur la sphère de rayon `r` (dans les deux sens) : `reps` répétitions de la phrase sur sa
  * longueur. Vue de dehors, la phrase se lit de gauche à droite ; de dedans, à l'envers (comme les tours).
@@ -429,6 +462,8 @@ interface Leaf {
   quat: THREE.Quaternion;
   phase: number;
   fall: number;
+  /** Couchée au sol en partie : ne se balance pas. */
+  still: boolean;
 }
 
 interface Band {
@@ -765,13 +800,11 @@ export class PhraseWall implements Media {
       this.treeSeed = w.treeSeed || this.treeSeed || 1 + Math.floor(Math.random() * 999);
       tree = growTree(this.treeSeed);
       // Texte haut : une ou deux branches de plus montent assez haut pour les plus longues phrases, et elles seules y pendent (le tronc ne change pas).
-      const { reach, limbs } = treeReach(
-        tree,
-        arts.map((a) => (a.pw / a.h) * w.treeLine),
-      );
+      const longest = arts.reduce((m, a) => Math.max(m, (a.pw / a.h) * w.treeLine), 0);
+      const reach = w.treeLong === "Branch" ? treeReach(tree, longest) : 0;
       if (reach) {
         tree.geometry.dispose();
-        tree = growTree(this.treeSeed, reach, limbs);
+        tree = growTree(this.treeSeed, reach);
       }
       const mesh = new THREE.Mesh(tree.geometry, treeMaterial());
       // Après les bandes : l'arbre translucide ne cache pas les phrases derrière ses brins.
@@ -795,20 +828,23 @@ export class PhraseWall implements Media {
       const art = arts[i];
       if (!art || !tree) return;
       const len = (art.pw / art.h) * w.treeLine;
-      const hang = hangPoint(tree.twigs, len);
+      const ground = w.treeLong === "Ground";
+      const hang = hangPoint(tree.twigs, len, Math.random, !ground);
+      // Trop longue pour l'arbre (« boucle au sol ») : elle pend jusqu'au sol et s'y couche.
+      const drop = ground && hang.pos.y - len < GROUND_GAP ? hang.pos.y - GROUND_GAP : 0;
       const dark = Math.random() < 0.5;
       const anim = new BandTexture(art, dark ? TREE_INK : this.color, dark ? this.color : TREE_INK, Math.random(), true);
       // Attachée par son bout du haut : l'axe x de la bande descend de la branche.
-      const geo = new THREE.PlaneGeometry(len, w.treeLine);
-      geo.translate(len / 2, 0, 0);
+      const geo = drop > 0 ? groundBand(len, w.treeLine, drop) : new THREE.PlaneGeometry(len, w.treeLine);
+      if (!drop) geo.translate(len / 2, 0, 0);
       const group = new THREE.Group();
       group.add(new THREE.Mesh(geo, anim.material));
       group.position.copy(hang.pos);
       group.quaternion.copy(hang.quat);
       this.root.add(group);
-      const place: PlacedBand = { index: i, tower: 0, level: 0, x: hang.pos.x, y: hang.pos.y, z: hang.pos.z, height: len };
+      const place: PlacedBand = { index: i, tower: 0, level: 0, x: hang.pos.x, y: hang.pos.y, z: hang.pos.z, height: drop || len };
       const delay = settled ? this.time : TREE.lead + n * w.treePace;
-      const band: Band = { place, group, anim, rate: w.speed * art.unit, delay, wait: settled ? 0 : delay, motion: "reveal", dur: Math.max(TREE.min, len / TREE.speed), from: 0, leaf: { quat: hang.quat.clone(), phase: Math.random() * 6.3, fall: 0 } };
+      const band: Band = { place, group, anim, rate: w.speed * art.unit, delay, wait: settled ? 0 : delay, motion: "reveal", dur: Math.max(TREE.min, len / TREE.speed), from: 0, leaf: { quat: hang.quat.clone(), phase: Math.random() * 6.3, fall: 0, still: drop > 0 } };
       this.bands.push(band);
       this.leaves.set(k, band);
       this.pose(band, this.running ? 0 : 1);
@@ -1013,7 +1049,7 @@ export class PhraseWall implements Media {
       // Arbre : les bandes accrochées se balancent un peu au vent (torsion autour de leur axe).
       const leaf = b.motion === "reveal" ? b.leaf : undefined;
       const m = leaf ? b.group.children[0] : undefined;
-      if (leaf && m) {
+      if (leaf && m && !leaf.still) {
         m.rotation.x = Math.sin(this.time * 1.3 + leaf.phase) * 0.18;
         m.rotation.y = Math.sin(this.time * 0.9 + leaf.phase * 1.7) * 0.03;
       }

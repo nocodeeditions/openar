@@ -19,6 +19,13 @@ Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche 
 - **Tapis toujours lisible à l'ouverture** : le point de vue revient à chaque changement de scène du même côté de la sculpture, celui d'où les phrases du tapis se lisent à l'endroit (rotation de l'objet dans la scène comprise). Avant, la caméra gardait l'angle de la scène précédente (ou de la rotation lente du plein écran) et le tapis pouvait s'ouvrir à l'envers.
 - **Vérifié** : eslint, tsc, tests. **Non vérifié** : rendu à l'écran.
 
+## 0.50.0 — 2026-12-03
+
+- **Arbre : réglage « Phrases trop longues »**, au choix dans l'éditeur (retour de Rudy sur la 0.49.3 : les branches hautes faisaient des antennes nues ; essai comparé https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm, Rudy aime les deux et veut garder le choix). Concerne seulement les phrases qui toucheraient le sol depuis les branches (texte haut : à 10 cm, la phrase de 7,2 m et quelques-unes d'environ 4 m) ; l'arbre, son tronc et son pied bonsaï ne changent pas.
+  - **Branche maîtresse** (par défaut) : une seule branche part de la fourche et prolonge l'arbre en pointe, torsadée et coudée comme le tronc, avec des branches tout du long, de plus en plus courtes vers la cime. Elle porte des phrases ordinaires sur toute sa hauteur et les plus longues à sa cime. Remplace les une ou deux branches hautes nues de la 0.49.3.
+  - **Boucle au sol** : pas de branche de plus. La phrase trop longue pend jusqu'au sol, s'y courbe et s'y couche face vers le ciel, en s'enroulant sur près d'un tour ; elle ne se balance pas.
+- **Vérifié** : eslint, tsc (appli et serveur), 112 tests (dont la lecture du réglage), build ; rendu des deux options avec 289 phrases à 10 cm sur deux arbres dans Chrome sans fenêtre (code de Sonar). **Non vérifié** : le réglage dans l'éditeur dans un navigateur, un vrai téléphone.
+
 ## 0.49.3 — 2026-12-03
 
 - **Cartel du lecteur : marges autour de la miniature et du bouton Fermer** (demande de Rudy : la miniature touchait le cadre en haut, Fermer le touchait en bas). Même marge (20 px) en haut, à gauche, à droite et en bas ; la miniature ne dépasse plus 45 % de la hauteur de l'écran (sur un écran bas, elle rapetisse et se centre). Quand le cartel est plus haut que l'écran, c'est le fond qui défile, et non plus le cartel : ses marges du haut et du bas restent en place.

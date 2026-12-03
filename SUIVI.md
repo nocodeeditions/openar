@@ -42,6 +42,8 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.7.
   rouleau ; une phrase ajoutée se déroule (sans message), une phrase effacée **tombe** tout droit (validé par Rudy).
   Scène « Arbre » (id 13) publiée et validée par Rudy le 3 décembre. Miniature faite le 3 décembre (Punchlines
   f75cf5b : `assets/images/ar/ar-arbre.webp`, arbre n° 20 en plongée sur fond blanc, scène 13 dans `MINIATURES`).
+  Texte passé à 10 cm par Rudy : tronc étiré (0.49.2) refusé, branches hautes nues (0.49.3) jugées « antennes » ;
+  0.50.0 : réglage « Phrases trop longues » (Branche maîtresse par défaut, ou Boucle au sol), Rudy aime les deux.
 - **Orbe terminée et validée par Rudy le 3 décembre** : scène 11 « Orbe » du projet 418zao1qy1 publiée ; miniature
   `assets/images/ar/ar-orbe.webp` de Punchlines (vue 3D en plongée sur fond noir et grille blanche, seule tuile non
   blanche, gardée ainsi), scène 11 dans `MINIATURES` : tuile « Orbe » en ligne sur /ar (Cube, Tropiques, Orbe, Tapis,

@@ -184,6 +184,11 @@ export interface WallSettings {
   treeLine: number;
   /** Arbre : secondes entre deux phrases qui se déroulent, à l'ouverture. */
   treePace: number;
+  /**
+   * Arbre, phrases trop longues pour lui : une branche maîtresse monte assez haut (« Branch »), ou la bande pend
+   * jusqu'au sol et s'y couche en boucle (« Ground »).
+   */
+  treeLong: "Branch" | "Ground";
   /** Nombre maximal de phrases affichées (0 : toutes, sans limite). */
   max: number;
   /**
@@ -270,6 +275,7 @@ export const defaultWall = (): WallSettings => ({
   treeSeed: 0,
   treeLine: 0.05,
   treePace: 0.25,
+  treeLong: "Branch",
   max: 80,
   provider: "",
 });
@@ -755,6 +761,7 @@ function parseWall(v: Json): WallSettings {
     treeSeed: Math.round(lim(num(v.treeSeed, d.treeSeed), WALL_LIMITS.treeSeed)),
     treeLine: lim(num(v.treeLine, d.treeLine), WALL_LIMITS.treeLine),
     treePace: lim(num(v.treePace, d.treePace), WALL_LIMITS.treePace),
+    treeLong: v.treeLong === "Ground" ? "Ground" : "Branch",
     max: Math.round(lim(num(v.max, d.max), WALL_LIMITS.max)),
     provider: str(v.provider, d.provider).slice(0, 60),
   };
