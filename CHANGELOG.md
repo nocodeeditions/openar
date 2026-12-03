@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.7 — 2026-12-03
+
+- **Liste « World » du lecteur Sonar refaite comme la page /ar de Punchlines** (demande de Rudy). En-tête comme la page d'un projet : « ‹ Retour » en texte gris en haut à gauche (comme « ‹ Sonar »), titre « World » centré en italique (comme le nom du projet). **Logo du thème en tête de la liste**, comme sur la page d'un projet (pour tout thème qui a un logo : Sonar, AiR, Okto.it ; plus bas sur téléphone, sous le bouton de retour). Vignettes carrées bordées de blanc (miniature carrée, comme la couverture du projet), titre en capitales espacées et ligne « auteurs · année » en dessous, couleurs inversées au survol. Grille centrée prévue pour beaucoup de projets : vignettes de 180 à 220 px (5 par ligne à 1440 px), 2 par ligne sur téléphone ; un projet seul est centré. Le bouton Quick Look et la distance (projets géolocalisés) restent dans la vignette. Seulement le thème Sonar (et AiR qui le reprend).
+- **Vérifié** : rendu dans Chrome sans fenêtre (styles du lecteur et du thème Sonar) avec 1 puis 11 projets, à 390 px et 1440 px : pas de débordement, cibles ≥ 44 px. **Non vérifié** : un vrai téléphone.
+
 ## 0.49.6 — 2026-12-03
 
 - **Cartel du lecteur à la largeur de sa miniature** (demande de Rudy : sur un écran bas, la miniature réduite laissait de grandes marges de côté). Le cartel prend la largeur de la miniature plus ses marges : même marge (20 px) en haut, à gauche et à droite (280 px de large au moins, 420 px au plus). Le texte passe donc sur plus de lignes.

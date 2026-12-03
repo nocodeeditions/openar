@@ -35,6 +35,15 @@
         box.className = "theme-parts";
         box.innerHTML = t.html;
         overlay.appendChild(box);
+        // Liste « World » : le logo du thème en tête, comme sur la page d'un projet (sans la mention du bas).
+        var logo = box.querySelector(".logo");
+        var head = document.querySelector("#list header");
+        if (logo && head) {
+          var top = document.createElement("div");
+          top.className = "theme-parts";
+          top.appendChild(logo.cloneNode(true));
+          head.insertBefore(top, head.firstChild);
+        }
       }
     }
     window.arTheme = function (id) {
@@ -198,6 +207,13 @@
   @media (max-width:600px){
     #overlay.has-back{padding-top:calc(136px + env(safe-area-inset-top))}
     #overlay.has-back .logo{top:calc(68px + env(safe-area-inset-top))}
+  }
+  /* Liste « World » avec le logo du thème : logo centré en haut, titre en dessous, comme la page d'un projet (logo plus
+     bas sur téléphone, sous le bouton de retour). */
+  #list header:has(.logo){position:relative;justify-content:center;padding-top:calc(96px + env(safe-area-inset-top))}
+  @media (max-width:600px){
+    #list header:has(.logo){padding-top:calc(132px + env(safe-area-inset-top))}
+    #list header .logo{top:calc(68px + env(safe-area-inset-top))}
   }
   #mode,#allow{white-space:pre-line}
   #made-with.is-floating{position:absolute;left:0;right:0;margin:0 auto;padding:0 16px;box-sizing:border-box;text-align:center}

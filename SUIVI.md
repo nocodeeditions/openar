@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.49.1.
+Dernière mise à jour : 3 décembre 2026, version 0.49.7.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,8 @@ Dernière mise à jour : 3 décembre 2026, version 0.49.1.
 
 ## Fait récemment
 
+- 0.49.7 : **liste « World » du lecteur Sonar comme la page /ar de Punchlines** (vignettes carrées bordées, titres en
+  capitales, grille centrée de 180–220 px, 2 par ligne sur téléphone), prête pour beaucoup de projets.
 - 0.49.1 : menu des scènes du lecteur **en colonne à droite** pendant l'expérience (choix de Rudy : à portée du
   pouce ; défile au-delà de l'écran, fondu, curseur d'exposition à gauche) ; la vue 3D garde la rangée en bas.
   Lecture de scene.json réessayée deux fois, puis « Connexion impossible » + Réessayer (au lieu de « n'est plus en

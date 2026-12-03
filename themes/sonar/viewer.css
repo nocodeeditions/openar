@@ -8,8 +8,33 @@ html[data-theme~=sonar] #overlay p{color:#bdbdbd}
 html[data-theme~=sonar] #start,html[data-theme~=sonar] #retry,html[data-theme~=sonar] #choose button{background:#fff;color:#000;min-height:52px;font-size:14px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
 html[data-theme~=sonar] #quicklook,html[data-theme~=sonar] .card__alt,html[data-theme~=sonar] #geo-here,html[data-theme~=sonar] #list-back,html[data-theme~=sonar] #bar button,html[data-theme~=sonar] .bar__back{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 html[data-theme~=sonar] #list{background:#000}
-html[data-theme~=sonar] #list h2{font-weight:500;font-size:20px}
-html[data-theme~=sonar] .card__pic{background:#1a1a1a}
+/* Liste « World » : en-tête comme la page d'un projet (« ‹ Retour » en texte gris en haut à gauche comme « ‹ Sonar »,
+   titre centré en italique comme celui du projet), vignettes comme la page /ar de Punchlines (demande de Rudy,
+   3 décembre) : grille centrée de vignettes carrées bordées de blanc (220 px au plus, 2 par ligne sur téléphone), titre
+   en capitales sous la miniature, couleurs inversées au survol. Prévue pour beaucoup de projets. */
+html[data-theme~=sonar] #list header{position:relative;justify-content:center;padding:calc(64px + env(safe-area-inset-top)) 24px 8px}
+html[data-theme~=sonar] #list header:has(.logo){padding-top:calc(96px + env(safe-area-inset-top))}
+html[data-theme~=sonar] #list-back{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top));background:none;color:#bdbdbd;border:0;padding:0 4px;font-size:11px;letter-spacing:.14em;transition:color .15s}
+html[data-theme~=sonar] #list-back:hover,html[data-theme~=sonar] #list-back:focus-visible{color:#fff;outline:none}
+html[data-theme~=sonar] #list h2{font-style:italic;font-weight:500;font-size:26px;line-height:1.2;letter-spacing:.02em}
+html[data-theme~=sonar] #cards{grid-template-columns:repeat(auto-fit,minmax(180px,220px));justify-content:center;gap:20px;padding:40px 48px calc(72px + env(safe-area-inset-bottom))}
+html[data-theme~=sonar] .card{gap:0;border:1px solid #fff;background:#000}
+html[data-theme~=sonar] .card__main{flex:1;gap:0;color:#fff;transition:background .15s,color .15s}
+html[data-theme~=sonar] .card__main:hover,html[data-theme~=sonar] .card__main:focus-visible{background:#fff;color:#000;outline:none}
+html[data-theme~=sonar] .card__pic{aspect-ratio:1;background:#1a1a1a;border-bottom:1px solid #fff}
+html[data-theme~=sonar] .card__name{margin:10px 12px 0;font-size:11px;font-weight:400;line-height:1.4;letter-spacing:.14em;text-transform:uppercase}
+html[data-theme~=sonar] .card__by,html[data-theme~=sonar] .card__dist{margin:4px 12px 0;font-size:12px;letter-spacing:.04em;opacity:.65}
+html[data-theme~=sonar] .card__main>:last-child{margin-bottom:12px}
+html[data-theme~=sonar] .card__alt{align-self:stretch;border:0;border-top:1px solid #fff;font-size:10px;letter-spacing:.12em}
+html[data-theme~=sonar] .card__alt:hover,html[data-theme~=sonar] .card__alt:focus-visible{background:#fff;color:#000;outline:none}
+@media (max-width:600px){
+  html[data-theme~=sonar] #list header{padding:calc(60px + env(safe-area-inset-top)) 16px 4px}
+  html[data-theme~=sonar] #list header:has(.logo){padding-top:calc(132px + env(safe-area-inset-top))}
+  html[data-theme~=sonar] #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:24px 16px calc(40px + env(safe-area-inset-bottom))}
+  html[data-theme~=sonar] .card__name{margin:8px 10px 0}
+  html[data-theme~=sonar] .card__by,html[data-theme~=sonar] .card__dist{margin:3px 10px 0;font-size:11px}
+  html[data-theme~=sonar] .card__main>:last-child{margin-bottom:10px}
+}
 html[data-theme~=sonar] .brand{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
 html[data-theme~=sonar] .brand svg{display:block;height:18px;width:auto}
 html[data-theme~=sonar] .shoot__modes,html[data-theme~=sonar] #shoot-time,html[data-theme~=sonar] #photo-img,html[data-theme~=sonar] #photo-video{border-radius:0}
