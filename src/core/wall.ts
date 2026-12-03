@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
 import { OrbParticles } from "./orb.ts";
-import { growTree, hangPoint, liftTree, type Tree, treeLift, treeMaterial, treeTop } from "./tree.ts";
+import { growTree, hangPoint, type Tree, treeMaterial, treeReach, treeTop } from "./tree.ts";
 import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, orbTerritories, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
 /** Copie mélangée au hasard (Fisher-Yates). */
@@ -489,7 +489,7 @@ export class PhraseWall implements Media {
     private readonly color: Rgb,
   ) {}
 
-  /** Arbre : sa hauteur (m), tronc allongé compris ; 0 pour les autres dispositions. Le lecteur cadre la vue 3D dessus. */
+  /** Arbre : sa hauteur (m), branches hautes comprises ; 0 pour les autres dispositions. Le lecteur cadre la vue 3D dessus. */
   get treeHeight(): number {
     return this.tree ? treeTop(this.tree) : 0;
   }
@@ -764,9 +764,15 @@ export class PhraseWall implements Media {
     if (!tree) {
       this.treeSeed = w.treeSeed || this.treeSeed || 1 + Math.floor(Math.random() * 999);
       tree = growTree(this.treeSeed);
-      // Tronc allongé si la plus longue phrase ne trouve pas assez de rameaux assez hauts (texte haut).
-      const longest = arts.reduce((m, a) => Math.max(m, (a.pw / a.h) * w.treeLine), 0);
-      liftTree(tree, treeLift(tree, longest));
+      // Texte haut : une ou deux branches de plus montent assez haut pour les plus longues phrases, et elles seules y pendent (le tronc ne change pas).
+      const { reach, limbs } = treeReach(
+        tree,
+        arts.map((a) => (a.pw / a.h) * w.treeLine),
+      );
+      if (reach) {
+        tree.geometry.dispose();
+        tree = growTree(this.treeSeed, reach, limbs);
+      }
       const mesh = new THREE.Mesh(tree.geometry, treeMaterial());
       // Après les bandes : l'arbre translucide ne cache pas les phrases derrière ses brins.
       mesh.renderOrder = 1;

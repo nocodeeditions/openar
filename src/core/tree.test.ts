@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { growTree, hangPoint, liftTree, treeLift, treeTop } from "./tree.ts";
+import { growTree, hangPoint, treeReach } from "./tree.ts";
 
 /** Hasard reproductible pour les tests. */
 function rand(seed: number): () => number {
@@ -57,25 +57,24 @@ describe("Arbre du mur de phrases", () => {
     }
   });
 
-  it("texte haut : le tronc s'allonge et même une bande de 7,2 m pend sans toucher le sol ; le pied ne bouge pas", () => {
+  it("texte haut : une ou deux branches montent pour une bande de 7,2 m, le reste de l'arbre ne change pas", () => {
     for (const seed of [1, 20, 137, 512, 999]) {
-      const tree = growTree(seed);
-      const top = treeTop(tree);
-      const low = (t: typeof tree) => {
-        const pos = t.geometry.getAttribute("position");
-        const out: number[] = [];
-        for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.5) out.push(pos.getY(i));
-        return out;
-      };
-      const foot = low(tree);
-      const lift = treeLift(tree, 7.2);
-      expect(lift).toBeGreaterThan(1.5);
-      liftTree(tree, lift);
-      expect(treeTop(tree)).toBeCloseTo(top + lift, 3);
-      expect(low(tree)).toEqual(foot);
+      const base = growTree(seed);
+      const { reach, limbs } = treeReach(base, [0.5, 1, 7.2]);
+      expect(reach).toBeCloseTo(7.35, 5);
+      expect(limbs).toBe(1);
+      const tall = growTree(seed, reach, limbs);
+      const a = base.geometry.getAttribute("position");
+      const b = tall.geometry.getAttribute("position");
+      expect(b.count).toBeGreaterThan(a.count);
+      expect(Array.from(b.array.slice(0, a.array.length))).toEqual(Array.from(a.array));
+      expect(tall.fork).toBe(base.fork);
       const r = rand(seed);
-      for (let k = 0; k < 20; k++) expect(hangPoint(tree.twigs, 7.2, r).pos.y - 7.2).toBeGreaterThan(0.1);
+      for (let k = 0; k < 20; k++) expect(hangPoint(tall.twigs, 7.2, r).pos.y - 7.2).toBeGreaterThan(0.1);
+      // Une phrase courte ne monte pas sur la branche haute.
+      const top = Math.max(...base.twigs.map((t) => t.curve.getPointAt(1).y));
+      for (let k = 0; k < 40; k++) expect(hangPoint(tall.twigs, 0.5, r).pos.y).toBeLessThan(top + 0.2);
     }
-    expect(treeLift(growTree(20), 0.8)).toBe(0);
+    expect(treeReach(growTree(20), [0.8, 1.2])).toEqual({ reach: 0, limbs: 0 });
   });
 });

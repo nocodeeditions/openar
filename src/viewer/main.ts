@@ -646,43 +646,61 @@ function sceneWalls(): { wall: WallSettings; y: number; scale: number }[] {
 }
 
 /**
- * Vue 3D adaptée à la scène : fond noir pour une orbe (look3d), sphère des Tropiques ou orbe entière, point de vue reculé pour les tours (on voit leur pied et leur hauteur) et le tapis (vu
- * d'un peu plus haut, sans grille dessous) ; les autres scènes gardent la vue de départ.
+ * Vue 3D adaptée à la scène : fond noir pour une orbe (look3d), grille absente sous un tapis (déjà un sol). Les
+ * sculptures s'ouvrent au même cadrage, celui des Tropiques et de l'orbe (demande de Rudy du 03/12), sauf les tours,
+ * très hautes, vues de plus loin : recul de
+ * 1,3 × leur taille + 1 m, un peu plus sur un écran étroit pour garder la largeur. Le visiteur arrive toujours du même
+ * côté de l'objet, celui d'où le tapis se lit à l'endroit (rotation de l'objet comprise) ; les autres scènes gardent
+ * la vue en cours.
  */
 function fit3d(): void {
   if (mode !== "3d") return;
   const all = sceneWalls();
   const walls = all.map((w) => w.wall.layout);
-  // Tropiques et orbe : une sphère du même diamètre, à la même hauteur.
-  const found = all.find((w) => w.wall.layout === "Globe" || w.wall.layout === "Orb");
   look3d(walls.includes("Orb"));
   if (grid3d) grid3d.visible = !walls.includes("Rug");
-  if (found) {
-    // Tropiques : la sphère entière, vue d'un peu plus haut que son centre (objet monté par sa position compris).
-    const g = found.wall;
-    const k = Math.abs(found.scale) || 1;
-    orbit.dist = g.globeDiameter * k * 1.3 + 1;
+  const main =
+    all.find((w) => w.wall.layout === "Globe" || w.wall.layout === "Orb") ??
+    all.find((w) => w.wall.layout === "Tree") ??
+    all.find((w) => w.wall.layout === "Rug") ??
+    all.find((w) => w.wall.layout === "Cube" || w.wall.layout === "Towers");
+  if (!main) return;
+  const g = main.wall;
+  const k = Math.abs(main.scale) || 1;
+  const narrow = (need: number) => Math.max(1, need / (innerWidth / Math.max(1, innerHeight)));
+  /** Recul pour une sculpture de taille `size` (m), comme les Tropiques : 2,5 m vus à 4,25 m. */
+  const frame = (size: number, need = 0.8) => Math.min(20, (size * 1.3 + 1) * k * narrow(need));
+  if (g.layout === "Globe" || g.layout === "Orb") {
+    // La sphère entière, vue d'un peu plus haut que son centre (objet monté par sa position compris).
+    orbit.dist = (g.globeDiameter * 1.3 + 1) * k;
     orbit.pitch = 0.3;
-    orbit.target.set(0, found.y + (g.globeLift + g.globeDiameter / 2) * k, 0);
-  } else if (walls.includes("Tree")) {
-    // Arbre : tout l'arbre et ses bandes qui pendent, vu d'un peu plus bas que son milieu.
-    const t = all.find((w) => w.wall.layout === "Tree");
-    const k = Math.abs(t?.scale ?? 1) || 1;
-    // Hauteur réelle de l'arbre affiché (tronc allongé si le texte est haut), sinon celle d'un arbre ordinaire.
+    orbit.target.set(0, main.y + (g.globeLift + g.globeDiameter / 2) * k, 0);
+  } else if (g.layout === "Tree") {
+    // Tout l'arbre et ses bandes qui pendent, vu d'un peu plus bas que son milieu. Hauteur réelle de l'arbre affiché
+    // (branches hautes si le texte est haut), sinon celle d'un arbre ordinaire.
     const H = [...views.values()].map((v) => v.media).find((m): m is PhraseWall => m instanceof PhraseWall && m.treeHeight > 0)?.treeHeight ?? TREE_HEIGHT;
-    orbit.dist = Math.min(20, (H * 2.1 + 1) * k * Math.max(1, 0.8 / (innerWidth / Math.max(1, innerHeight))));
+    orbit.dist = frame(H);
     orbit.pitch = 0.18;
-    orbit.target.set(0, (t?.y ?? 0) + H * 0.45 * k, 0);
-  } else if (walls.includes("Rug")) {
-    orbit.dist = 9.5;
-    orbit.pitch = 0.7;
-    orbit.target.set(0, 0, 0);
-  } else if (walls.includes("Towers") || walls.includes("Cube")) {
-    // Cube : ses 3 m de large entiers, même sur un écran étroit (téléphone en hauteur).
-    orbit.dist = walls.includes("Cube") ? Math.min(13, 7.5 * Math.max(1, 0.85 / (innerWidth / Math.max(1, innerHeight)))) : 7.5;
+    orbit.target.set(0, main.y + H * 0.45 * k, 0);
+  } else if (g.layout === "Rug") {
+    // Vu d'assez haut pour lire les rangées ; le tapis (7,5 m de large par défaut, vu à 7 m) remplit l'écran.
+    orbit.dist = Math.min(20, (g.rugWidth * 0.93) * k * narrow(1.2));
+    orbit.pitch = 0.75;
+    orbit.target.set(0, main.y, 0);
+  } else if (g.layout === "Cube") {
+    // Cube (3 m de large et de haut) : son pied et sa hauteur.
+    orbit.dist = frame(3, 0.85);
+    orbit.pitch = 0.28;
+    orbit.target.set(0, main.y + 1.5 * k, 0);
+  } else {
+    // Tours : plus reculées que les autres, elles sont très hautes (choix de Rudy du 03/12).
+    orbit.dist = 7.5;
     orbit.pitch = 0.28;
     orbit.target.set(0, 1.6, 0);
-  } else return;
+  }
+  // Même côté pour toutes : le tapis se lit de face (texte le long de son axe X, lu depuis son côté +Z).
+  const node = project?.scenes[sceneIndex]?.nodes.find((n) => "Wall" in n.kind && n.kind.Wall === g);
+  orbit.yaw = 0.55 + (node?.rot[1] ?? 0) * (Math.PI / 180);
   placeOrbitCamera();
 }
 
