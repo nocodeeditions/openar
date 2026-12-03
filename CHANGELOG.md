@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.49.3 — 2026-12-03
+
+- **Cartel du lecteur : marges autour de la miniature et du bouton Fermer** (demande de Rudy : la miniature touchait le cadre en haut, Fermer le touchait en bas). Même marge (20 px) en haut, à gauche, à droite et en bas ; la miniature ne dépasse plus 45 % de la hauteur de l'écran (sur un écran bas, elle rapetisse et se centre). Quand le cartel est plus haut que l'écran, c'est le fond qui défile, et non plus le cartel : ses marges du haut et du bas restent en place.
+- **Vérifié** : eslint, tsc, tests ; rendu du cartel (thème Sonar) dans Chrome sans fenêtre à 390 × 844, 390 × 560 et 1440 × 900. **Non vérifié** : un vrai téléphone.
+
 ## 0.49.2 — 2026-12-03
 
 - **Arbre : tronc qui s'allonge avec la hauteur du texte** (demande de Rudy, texte passé à 10 cm : les phrases les plus longues touchaient le sol). À l'ouverture, l'arbre mesure sa plus longue phrase ; si le dixième le plus haut de ses rameaux ne suffit pas pour qu'elle pende à 15 cm du sol, le tronc s'étire d'autant (au plus 10 m) : le pied évasé et les racines ne bougent pas, la couronne monte sans changer de forme. Avec 5 cm de texte, l'arbre ne change pas ; à 10 cm, la plus longue phrase de Punchlines (7,2 m) allonge le tronc d'environ 3,3 m, pour un arbre de près de 8 m. Une phrase ajoutée plus tard et plus longue que prévu pend au plus haut des rameaux. La vue 3D du lecteur cadre l'arbre selon sa hauteur réelle.
