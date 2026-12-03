@@ -33,8 +33,8 @@ Dernière mise à jour : 3 décembre 2026, version 0.47.1.
   arrêtées à 3 m, une sélection d'environ 115 phrases qui change toutes les 20 s, mise à jour en direct. Tuile « Cube »
   du plugin Punchlines. Tours : ouverture en vague. **À faire par Rudy** : ajouter une scène 4 « Cube » au projet
   418zao1qy1 (tuile Cube) et republier (garder l'ordre Tours, Tapis, Tropiques), l'essayer sur téléphone. **Ensuite** :
-  miniature (vue 3D en plongée sur fond blanc, comme les autres), à ajouter dans `MINIATURES` de
-  `src/features/arChoix/arChoixMain.js` de Punchlines (par identifiant de scène) : la tuile apparaît alors seule (0.47.0).
+  ~~miniature~~ faite le 3 décembre (`assets/images/ar/ar-cube.webp` de Punchlines, scène 9 dans `MINIATURES`) : tuile
+  « Cube » en ligne sur /ar ; tuiles sur une ligne sur ordinateur quel que soit leur nombre.
 - 0.45.6 : une carte de la liste « World » du lecteur ouvre la page du projet (`?p=`), comme les liens du site
   Punchlines (menu des scènes, retour, photos). Projet « Test » (et « test image ») encore au catalogue Sonar : fichiers
   toujours en ligne ; à masquer par Rudy (bouton Catalogue, compte administrateur WordPress).
