@@ -91,17 +91,22 @@ export function Vec3Input({ value, onChange, step, unit, digits, labels = ["X", 
 
 function useDropdown() {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const toggle = () => {
     if (open) { setOpen(false); return; }
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const listH = 320;
-    const spaceBelow = window.innerHeight - r.bottom;
-    const top = spaceBelow >= 120 ? r.bottom + 2 : r.top - listH - 2;
-    const left = Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8);
-    setPos({ top, left, width: r.width });
+    // La liste s'ouvre sous le champ s'il y a la place, sinon au-dessus,
+    // collée au champ (ancrée par le bas : sa hauteur réelle importe peu).
+    const margin = 8;
+    const spaceBelow = window.innerHeight - r.bottom - margin;
+    const spaceAbove = r.top - margin;
+    const below = spaceBelow >= 240 || spaceBelow >= spaceAbove;
+    const left = Math.max(margin, Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - margin));
+    setPos(below
+      ? { top: r.bottom + 2, left, minWidth: r.width, maxHeight: Math.min(320, spaceBelow - 2) }
+      : { bottom: window.innerHeight - r.top + 2, left, minWidth: r.width, maxHeight: Math.min(320, spaceAbove - 2) });
     setOpen(true);
   };
   useEffect(() => {
@@ -133,7 +138,7 @@ export function Select<T extends string | number>({ value, options, onChange }: 
         <div
           className="select__list"
           role="listbox"
-          style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
+          style={pos}
           onPointerDown={(e) => e.stopPropagation()}
         >
           {options.map((o) => (
@@ -178,7 +183,7 @@ export function DropdownMenu<T extends string>({
         <div
           className="select__list"
           role="menu"
-          style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
+          style={pos}
           onPointerDown={(e) => e.stopPropagation()}
         >
           {options.map((o, i) => {
