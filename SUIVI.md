@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 4 décembre 2026, version 0.50.3 (suivi resserré : l'historique est dans `CHANGELOG.md`).
+Dernière mise à jour : 4 décembre 2026, version 0.50.7 (suivi resserré : l'historique est dans `CHANGELOG.md`).
 
 ## Ce qu'est l'appli
 
@@ -24,8 +24,8 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.3 (suivi resserré : l'h
 
 ## Où on en est (4 décembre 2026)
 
-- **En ligne : 0.50.3** (photo qui plantait après plusieurs changements de scène : mémoire rendue, voir CHANGELOG),
-  validée sur téléphone par Rudy. Dépôts propres, rien en attente d'envoi.
+- **En ligne : 0.50.7** (Arbre : racines de vieil arbre au lieu des « tentacules », essai validé par Rudy sur la page
+  d'essai ; pas encore vu sur téléphone). Dépôts propres, rien en attente d'envoi.
 - **Les six sculptures Punchlines sont faites et validées** : Cube, Tours, Tapis, Tropiques, Orbe, Arbre (détail
   plus bas). Lecteur : un seul bouton « Scènes » en bas à droite pendant l'expérience (0.50.2), rangée de scènes en
   bas dans la vue 3D sur ordinateur, liste « World » comme la page /ar de Punchlines (0.49.7).
@@ -84,9 +84,10 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.3 (suivi resserré : l'h
 - **Page /ar de Punchlines** : lit l'ordre et les titres des scènes au catalogue (changer dans Sonar puis republier
   suffit) ; liens par `&sid=<id>` ; une scène n'apparaît que si son id est dans `MINIATURES` (arChoixMain.js).
   Les miniatures sont servies « immutable » : **changer leur `?v=`** (ar-choix.html et `MINIATURES`) à chaque
-  miniature refaite (actuellement `?v=20261204d` pour l'Arbre). Ancienne page 8th Wall archivée (repère Git
+  miniature refaite (actuellement `?v=20261204e` pour l'Arbre, refaite avec les racines de la 0.50.7). Ancienne page 8th Wall archivée (repère Git
   `archive-ar-classique` de Punchlines).
-- Arbre : forme au hasard à chaque ouverture, **ne jamais étirer le tronc** ; « Phrases trop longues » en Branche
+- Arbre : forme au hasard à chaque ouverture, **ne jamais étirer le tronc**, racines courtes et torsadées de vieil
+  arbre (jamais de fines racines en étoile : « tentacules ») ; « Phrases trop longues » en Branche
   maîtresse (par défaut) ou Boucle au sol.
 - **Photos** : alimentent Punchlines comme aujourd'hui (`/api/ar-photos` : Sillages, Escales, Carte), réglage
   « Photos carrées » du projet.
