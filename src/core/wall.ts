@@ -383,17 +383,56 @@ function treeShadow(size: number): THREE.Mesh {
 /** Arbre, boucle au sol : hauteur où se couche la bande (au-dessus de l'ombre). */
 const GROUND_GAP = 0.012;
 
+/** Arbre, phrase couchée au sol : direction de la bande (radians, autour de la verticale) selon la distance au sol. */
+type GroundPath = (u: number) => number;
+
+/**
+ * Forme d'une phrase couchée au sol, tirée au hasard (demande de Rudy du 4 décembre) : droite, ondulée, en arc doux,
+ * en S ou en boucle. `rest` : longueur couchée (m).
+ */
+function groundPath(rest: number, rand: () => number): GroundPath {
+  const side = rand() < 0.5 ? -1 : 1;
+  const r = rand();
+  if (r < 0.22) return () => 0;
+  if (r < 0.5) {
+    const amp = 0.25 + rand() * 0.4;
+    const wave = 0.7 + rand() * 1.1;
+    const ph = rand() * 6.3;
+    return (u) => side * amp * (Math.sin((2 * Math.PI * u) / wave + ph) - Math.sin(ph));
+  }
+  if (r < 0.7) {
+    const k = side / (1.5 + rand() * 3);
+    return (u) => k * u;
+  }
+  if (r < 0.85) {
+    const k = side / (0.9 + rand() * 1.2);
+    const mid = rest * (0.35 + rand() * 0.3);
+    return (u) => (u < mid ? k * u : k * (2 * mid - u));
+  }
+  const k = side / Math.max(0.5, rest / (1.6 * Math.PI));
+  return (u) => k * u;
+}
+
 /**
  * Arbre, phrase trop longue (« boucle au sol », demande de Rudy du 3 décembre) : la bande pend sur `drop` mètres, se
- * courbe et se couche au sol, face vers le ciel, en s'enroulant sur près d'un tour. Axes de la bande accrochée : x vers
- * le bas, z vers l'extérieur de l'arbre.
+ * courbe et se couche au sol, face vers le ciel, en suivant une forme tirée au hasard (groundPath). Axes de la bande
+ * accrochée : x vers le bas, z vers l'extérieur de l'arbre.
  */
-function groundBand(len: number, line: number, drop: number): THREE.BufferGeometry {
+function groundBand(len: number, line: number, drop: number, rand: () => number = Math.random): THREE.BufferGeometry {
   const r = Math.min(0.25, drop * 0.5);
   const s0 = drop - r;
   const arc = (Math.PI / 2) * r;
   const rest = Math.max(0, len - s0 - arc);
-  const R = Math.max(0.5, rest / (1.6 * Math.PI));
+  const heading = groundPath(rest, rand);
+  // Chemin au sol, pas à pas : position (z, y) et direction.
+  const step = 0.02;
+  const n = Math.ceil(rest / step) + 1;
+  const path: { z: number; y: number; phi: number }[] = [{ z: r, y: 0, phi: heading(0) }];
+  for (let k = 1; k <= n; k++) {
+    const prev = path[k - 1] ?? { z: r, y: 0, phi: 0 };
+    const phi = heading((k - 0.5) * step);
+    path.push({ z: prev.z + Math.cos(phi) * step, y: prev.y + Math.sin(phi) * step, phi: heading(k * step) });
+  }
   const geo = new THREE.PlaneGeometry(len, line, Math.max(8, Math.ceil(len / 0.04)), 1);
   geo.translate(len / 2, 0, 0);
   const pos = geo.getAttribute("position");
@@ -405,8 +444,15 @@ function groundBand(len: number, line: number, drop: number): THREE.BufferGeomet
       const th = (s - s0) / r;
       pos.setXYZ(i, s0 + r * Math.sin(th), v, r * (1 - Math.cos(th)));
     } else {
-      const phi = (s - s0 - arc) / R;
-      pos.setXYZ(i, drop, R * (1 - Math.cos(phi)) + Math.cos(phi) * v, r + R * Math.sin(phi) - Math.sin(phi) * v);
+      const f = (s - s0 - arc) / step;
+      const a = path[Math.min(n, Math.floor(f))] ?? path[0];
+      const b = path[Math.min(n, Math.floor(f) + 1)] ?? a;
+      if (!a || !b) continue;
+      const t = f - Math.floor(f);
+      const z = a.z + (b.z - a.z) * t;
+      const y = a.y + (b.y - a.y) * t;
+      const phi = a.phi + (b.phi - a.phi) * t;
+      pos.setXYZ(i, drop, y + Math.cos(phi) * v, z - Math.sin(phi) * v);
     }
   }
   geo.computeBoundingSphere();
@@ -831,7 +877,8 @@ export class PhraseWall implements Media {
       const ground = w.treeLong === "Ground";
       const hang = hangPoint(tree.twigs, len, Math.random, !ground);
       // Trop longue pour l'arbre (« boucle au sol ») : elle pend jusqu'au sol et s'y couche.
-      const drop = ground && hang.pos.y - len < GROUND_GAP ? hang.pos.y - GROUND_GAP : 0;
+      // Un peu plus haut ou plus bas d'une bande à l'autre : celles qui se croisent au sol ne se mélangent pas.
+      const drop = ground && hang.pos.y - len < GROUND_GAP ? hang.pos.y - GROUND_GAP - Math.random() * 0.01 : 0;
       const dark = Math.random() < 0.5;
       const anim = new BandTexture(art, dark ? TREE_INK : this.color, dark ? this.color : TREE_INK, Math.random(), true);
       // Attachée par son bout du haut : l'axe x de la bande descend de la branche.

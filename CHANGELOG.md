@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.1 — 2026-12-04
+
+- **Arbre, Boucle au sol : formes au hasard** (demande de Rudy, validée sur l'essai https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm) : une phrase couchée au sol ne fait plus toujours une boucle. Chacune tire sa forme : droite, ondulée (quelques vagues plus ou moins larges), arc doux à gauche ou à droite, en S, ou boucle (plus rare). Les bandes couchées sont à des hauteurs très légèrement différentes : celles qui se croisent ne clignotent pas.
+- **Vérifié** : eslint, tsc, 112 tests ; rendu de l'option sur quatre arbres à 10 cm dans Chrome sans fenêtre. **Non vérifié** : un vrai téléphone.
+
 ## 0.50.0 — 2026-12-03
 
 - **Arbre : réglage « Phrases trop longues »**, au choix dans l'éditeur (retour de Rudy sur la 0.49.3 : les branches hautes faisaient des antennes nues ; essai comparé https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm, Rudy aime les deux et veut garder le choix). Concerne seulement les phrases qui toucheraient le sol depuis les branches (texte haut : à 10 cm, la phrase de 7,2 m et quelques-unes d'environ 4 m) ; l'arbre, son tronc et son pied bonsaï ne changent pas.
