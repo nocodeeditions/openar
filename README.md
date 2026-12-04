@@ -154,3 +154,13 @@ Compressor) et en WebM. Conseillé : 10 Mo par vidéo, 1080p au plus, 30 Mo pour
 Le dossier exporté est statique (`index.html`, `viewer.js`, `scene.json`, `assets/`, `qrcode.png`). Il doit être servi
 en **HTTPS** (la caméra et WebXR l'exigent). Ouvrir `index.html` directement depuis le disque ne marche pas. Le suivi
 du sol 8th Wall y est chargé depuis jsDelivr, comme sur la cible de diffusion.
+
+## Licence
+
+Le code de ce dépôt est publié sous licence **MIT** (fichier [`LICENSE`](LICENSE)) : chacun peut le réutiliser, le
+modifier et le redistribuer, à condition de garder la mention du copyright et de la licence.
+
+Restent sous leur propre licence, hors MIT :
+- `src/vendor/mindar/` : MindAR, avec sa licence dans le dossier ;
+- le moteur 8th Wall, qui n'est pas dans ce dépôt (chargé depuis jsDelivr, voir « 8th Wall » plus haut) ;
+- les noms et logos (Open AR, Sonar, AiR, okto.it, Punchlines…), qui ne sont pas couverts par la licence du code.

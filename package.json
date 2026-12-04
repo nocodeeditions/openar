@@ -2,6 +2,7 @@
   "name": "ar",
   "version": "0.50.7",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Éditeur de scènes de réalité augmentée (PWA hors ligne) avec export WebAR à héberger soi-même",
   "scripts": {
