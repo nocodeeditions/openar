@@ -26,6 +26,8 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.7 (suivi resserré : l'h
 
 - **En ligne : 0.50.7** (Arbre : racines de vieil arbre au lieu des « tentacules », essai validé par Rudy sur la page
   d'essai ; pas encore vu sur téléphone). Dépôts propres, rien en attente d'envoi.
+- Sol de l'Arbre qui clignotait par carrés sur iPhone : corrigé en 0.50.5 (le sol d'ombre n'inscrit plus sa
+  profondeur), validé par Rudy sur téléphone.
 - **Les six sculptures Punchlines sont faites et validées** : Cube, Tours, Tapis, Tropiques, Orbe, Arbre (détail
   plus bas). Lecteur : un seul bouton « Scènes » en bas à droite pendant l'expérience (0.50.2), rangée de scènes en
   bas dans la vue 3D sur ordinateur, sans bouton « Scènes » (0.50.6, validé par Rudy), liste « World » comme la page /ar de Punchlines (0.49.7).
