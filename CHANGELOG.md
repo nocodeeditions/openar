@@ -2,6 +2,12 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.3 — 2026-12-04
+
+- **Lecteur, photo qui plantait après plusieurs changements de scène** (signalé par Rudy sur téléphone) : l'iPhone manquait de mémoire au déclenchement et relançait la page. Trois fuites corrigées : (1) en suivi du sol (8th Wall), la photo passait par notre second rendu, caché, qui gardait ensuite une copie de toute la sculpture dans la carte graphique et un tampon plein écran ; la photo utilise maintenant un rendu jetable dont la mémoire est rendue aussitôt, et notre rendu caché passe à 1 × 1 pixel tant que 8th Wall dessine ; (2) les canevas des textures (une par phrase, des centaines par sculpture) gardaient leur mémoire jusqu'au ramasse-miettes : elle est rendue dès qu'on quitte la scène ; (3) même chose pour les ombres et le halo de l'Orbe.
+- `?debug` : ligne « mémoire » (textures et formes gardées par la carte graphique au moment de la photo), pour voir si le compte grimpe d'une scène à l'autre.
+- **Vérifié** : eslint, tsc, 112 tests. **Non vérifié** : un vrai téléphone.
+
 ## 0.50.2 — 2026-12-04
 
 - **Lecteur, bouton « Scènes »** (demande de Rudy) : pendant l'expérience, les scènes ne sont plus affichées en permanence. Un seul bouton « Scènes », en bas à droite à hauteur du déclencheur, déplie la colonne des scènes (même place qu'avant, défilement et fondu s'il y en a beaucoup) ; elle se replie dès qu'une scène est choisie (ou au second appui), pour libérer la vue. La vue 3D sur ordinateur garde sa rangée de scènes en bas.

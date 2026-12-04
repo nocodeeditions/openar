@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { type Asset, FIT_SIZE, findAsset, type MediaSettings, type Project, type SceneNode, type Shape, type SpriteSheet } from "./model.ts";
+import { releaseTexture } from "./release.ts";
 import { PhraseWall } from "./wall.ts";
 
 const DEG = Math.PI / 180;
@@ -436,7 +437,7 @@ export class NodeView {
       (o.geometry as THREE.BufferGeometry).dispose();
     });
     for (const { m } of this.materials) {
-      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) releaseTexture(v);
       m.dispose();
     }
   }

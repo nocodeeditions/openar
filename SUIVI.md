@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 4 décembre 2026, version 0.50.2 (suivi resserré : l'historique est dans `CHANGELOG.md`).
+Dernière mise à jour : 4 décembre 2026, version 0.50.3 (suivi resserré : l'historique est dans `CHANGELOG.md`).
 
 ## Ce qu'est l'appli
 
@@ -24,7 +24,8 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.2 (suivi resserré : l'h
 
 ## Où on en est (4 décembre 2026)
 
-- **En ligne : 0.50.2**, validée sur téléphone par Rudy. Dépôts ar-app et punchlines propres, rien en attente d'envoi.
+- **En ligne : 0.50.3** (photo qui plantait après plusieurs changements de scène : mémoire rendue, voir CHANGELOG),
+  à essayer sur téléphone par Rudy ; 0.50.2 validée.
 - **Les six sculptures Punchlines sont faites et validées** : Cube, Tours, Tapis, Tropiques, Orbe, Arbre (détail
   plus bas). Lecteur : un seul bouton « Scènes » en bas à droite pendant l'expérience (0.50.2), rangée de scènes en
   bas dans la vue 3D sur ordinateur, liste « World » comme la page /ar de Punchlines (0.49.7).

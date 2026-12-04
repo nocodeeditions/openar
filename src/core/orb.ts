@@ -10,6 +10,7 @@
 
 import * as THREE from "three";
 import { CAMERA_FEED } from "./model.ts";
+import { releaseTexture } from "./release.ts";
 import type { OrbTerritory } from "./wall-layout.ts";
 
 /** Rayon de la sphère de référence : ses réglages en distances sont ramenés à un rayon de 1. */
@@ -461,7 +462,7 @@ export class OrbParticles {
     this.material.dispose();
     for (const o of this.object.children) if (o instanceof THREE.Mesh && o.geometry instanceof THREE.BufferGeometry) o.geometry.dispose();
     this.coreMaterial.dispose();
-    this.haloMaterial.map?.dispose();
+    releaseTexture(this.haloMaterial.map);
     this.haloMaterial.dispose();
   }
 }

@@ -1020,6 +1020,8 @@ let xr8: XR8Api | null = null;
 let xrCam: THREE.PerspectiveCamera | null = null;
 /** Scène three.js du moteur (photo : rendue une seconde fois en haute définition). */
 let xrWorld: THREE.Scene | null = null;
+/** Rendu du moteur (?debug : textures et formes gardées dans la carte graphique, au moment de la photo). */
+let xrRenderer: THREE.WebGLRenderer | null = null;
 
 /**
  * Taille du canevas de 8th Wall en pixels de l'écran (le moteur ne la règle pas lui-même). Le moteur recopie cette
@@ -1060,6 +1062,8 @@ async function start8w(): Promise<void> {
   fit8w();
   ui.xr8.hidden = false;
   renderer.domElement.style.display = "none";
+  // Notre rendu ne sert plus tant que 8th Wall dessine : sa mémoire plein écran est rendue.
+  renderer.setSize(1, 1);
   ui.credit.hidden = false;
   try {
     await new Promise<void>((resolve, reject) => {
@@ -1081,6 +1085,7 @@ async function start8w(): Promise<void> {
           x.XrController.updateCameraProjectionMatrix({ origin: s.camera.position, facing: s.camera.quaternion });
           xrCam = s.camera;
           xrWorld = s.scene;
+          xrRenderer = s.renderer;
           window.clearTimeout(timer);
           resolve();
         },
@@ -1123,9 +1128,11 @@ function stop8w(): void {
   xr8 = null;
   xrCam = null;
   xrWorld = null;
+  xrRenderer = null;
   ui.xr8.hidden = true;
   ui.credit.hidden = true;
   renderer.domElement.style.display = "";
+  renderer.setSize(window.innerWidth, window.innerHeight);
   if (root.parent !== world) {
     root.removeFromParent();
     world.add(root);
@@ -1197,7 +1204,7 @@ function preload8w(dev: Device): void {
 function resizeView(): void {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (mode !== "8w" || !xr8) renderer.setSize(window.innerWidth, window.innerHeight);
   if (mode === "image") fitImageCamera();
   if (mode === "8w") fit8w();
 }
@@ -1693,6 +1700,13 @@ async function cameraShot(video: HTMLVideoElement): Promise<CameraShot> {
   }
 }
 
+/** Réduction du rendu des objets pour une photo w × h (limites des cartes graphiques des téléphones). */
+function photoScale(r: THREE.WebGLRenderer, w: number, h: number): number {
+  const k = Math.min(1, Math.min(PHOTO_3D_MAX, r.capabilities.maxTextureSize) / Math.max(w, h), Math.sqrt(PHOTO_3D_PIXELS / (w * h)));
+  diag("objets", `rendus en ${Math.round(w * k)}×${Math.round(h * k)} pour une photo de ${w}×${h}`);
+  return k;
+}
+
 /** Les objets, rendus à nouveau à la taille de la photo (fond transparent), dessinés sur `g`. */
 function drawObjects(g: CanvasRenderingContext2D, w: number, h: number, fx = 1, fy = 1): void {
   const scene = mode === "8w" && xrWorld ? xrWorld : world;
@@ -1705,8 +1719,32 @@ function drawObjects(g: CanvasRenderingContext2D, w: number, h: number, fx = 1, 
     cam.projectionMatrix.premultiply(new THREE.Matrix4().makeScale(1 / fx, 1 / fy, 1));
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
-  const k = Math.min(1, Math.min(PHOTO_3D_MAX, renderer.capabilities.maxTextureSize) / Math.max(w, h), Math.sqrt(PHOTO_3D_PIXELS / (w * h)));
-  diag("objets", `rendus en ${Math.round(w * k)}×${Math.round(h * k)} pour une photo de ${w}×${h}`);
+  // 8th Wall dessine la scène avec son propre rendu ; le nôtre, caché, gardait après chaque photo une seconde copie de
+  // toute la sculpture dans la carte graphique, et un tampon plein écran. Un rendu jetable, dont la mémoire est rendue
+  // aussitôt la photo faite : l'iPhone plantait (page relancée) à la photo après quelques changements de scène.
+  if (mode === "8w") {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    try {
+      r.shadowMap.enabled = true;
+      const k = photoScale(r, w, h);
+      r.setPixelRatio(1);
+      r.setSize(Math.round(w * k), Math.round(h * k), false);
+      r.setClearColor(0x000000, 0);
+      r.render(scene, cam);
+      g.drawImage(r.domElement, 0, 0, w, h);
+    } finally {
+      if (cropped) {
+        cam.projectionMatrix.copy(proj);
+        cam.projectionMatrixInverse.copy(projInv);
+      }
+      r.dispose();
+      r.forceContextLoss();
+      r.domElement.width = 1;
+      r.domElement.height = 1;
+    }
+    return;
+  }
+  const k = photoScale(renderer, w, h);
   const color = renderer.getClearColor(new THREE.Color());
   const alpha = renderer.getClearAlpha();
   const display = renderer.domElement.style.display;
@@ -1903,6 +1941,8 @@ async function takePhoto(): Promise<void> {
     ui.flash.classList.add("is-on");
     window.setTimeout(() => ui.flash.classList.remove("is-on"), 60);
     const at = new Date();
+    const mem = (mode === "8w" ? xrRenderer : renderer)?.info.memory;
+    if (mem) diag("mémoire", `${mem.textures} textures, ${mem.geometries} formes`);
     const c = await capture();
     if (!c) throw new Error("photo impossible");
     const jpeg = await new Promise<Blob | null>((resolve) => c.canvas.toBlob(resolve, "image/jpeg", 0.95));

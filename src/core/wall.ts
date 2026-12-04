@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { findAsset, type Project, type Rgb, type WallSettings } from "./model.ts";
 import type { AssetUrl, Media } from "./views.ts";
 import { OrbParticles } from "./orb.ts";
+import { releaseTexture } from "./release.ts";
 import { growTree, hangPoint, type Tree, treeMaterial, treeReach, treeTop } from "./tree.ts";
 import { extractPhrases, fillTowers, type GlobeBrick, hash01, knockoutRuns, layGlobe, layRug, orbTerritories, type Phrase, type PhraseLine, type PlacedBand, stackTowers } from "./wall-layout.ts";
 
@@ -308,8 +309,8 @@ class BandTexture {
   }
 
   dispose(): void {
-    this.text.dispose();
-    this.mask?.dispose();
+    releaseTexture(this.text);
+    releaseTexture(this.mask);
     this.material.dispose();
   }
 }
@@ -653,7 +654,7 @@ export class PhraseWall implements Media {
         const g: unknown = x.geometry;
         if (g instanceof THREE.BufferGeometry) g.dispose();
         const m: unknown = x.material;
-        if (m instanceof THREE.MeshBasicMaterial) m.map?.dispose();
+        if (m instanceof THREE.MeshBasicMaterial) releaseTexture(m.map);
         if (m instanceof THREE.Material) m.dispose();
       });
     }
