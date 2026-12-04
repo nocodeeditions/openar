@@ -1,6 +1,6 @@
 // Arbre du mur de phrases (disposition « Tree », demande de Rudy du 3 décembre, essai validé sur
 // https://claude.ai/artifact/NCa21WK1msie3dXmd3smhm) : un arbre fantôme, translucide et bleuté, au tronc de brins
-// torsadés, pied large façon bonsaï, racines étalées. Les phrases y pendent en bandes verticales (wall.ts).
+// torsadés, pied large façon bonsaï, racines courtes de vieil arbre. Les phrases y pendent en bandes verticales (wall.ts).
 // La forme vient d'un numéro : un même numéro donne toujours le même arbre.
 
 import * as THREE from "three";
@@ -37,6 +37,18 @@ function frames(pts: readonly THREE.Vector3[]): Frame[] {
     out.push({ T, N, B: new THREE.Vector3().crossVectors(T, N) });
   }
   return out;
+}
+
+/**
+ * Bout arrondi : le rayon se referme sur les `n` premiers points (et les `n` derniers si `both`). Un tube épais laissé
+ * ouvert montre son bord en polygone pointu à travers la matière translucide.
+ */
+function capped(rads: readonly number[], n: number, both = false): number[] {
+  const last = rads.length - 1;
+  return rads.map((r, i) => {
+    const u = Math.min(1, i / n, both ? (last - i) / n : 1);
+    return r * Math.max(0.15, Math.sqrt(1 - (1 - u) ** 2));
+  });
 }
 
 /** Les tubes de l'arbre, mis bout à bout dans une seule géométrie. */
@@ -158,11 +170,18 @@ export function growTree(seed: number, reach = 0): Tree {
         const foot = Math.max(0, 1 - t / 0.3);
         const flare = depth === 0 ? 1 + 2.2 * foot ** 2 : 1;
         const R = rad * taper * flare * (1 + knot(t)) * (0.6 + 0.3 * Math.sin(7 * t + s * 1.7) + (depth <= 1 ? 0.28 * Math.sin(13 * t + s * 2.3) ** 2 : 0));
-        const a = (2 * Math.PI * s) / nStr + phase + twist * t + (depth <= 1 ? 0.7 * Math.sin(4.5 * t + s * 2.1) : 0);
-        pts.push(c.clone().add(f.N.clone().multiplyScalar(Math.cos(a) * R)).add(f.B.clone().multiplyScalar(Math.sin(a) * R)));
-        rads.push(rad * 0.4 * taper * (depth === 0 ? 1 + 1.1 * foot : 1) * (1 + 0.5 * knot(t)) * (0.7 + 0.45 * Math.sin(5 * t + s * 1.3) ** 2));
+        // Au pied du tronc, la torsade démarre doucement : les brins descendent presque droit au sol au lieu d'en faire
+        // le tour à plat (le tube s'y repliait en voiles plats).
+        const tw = depth === 0 && t < 0.3 ? (t * t) / 0.6 : depth === 0 ? t - 0.15 : t;
+        const a = (2 * Math.PI * s) / nStr + phase + twist * tw + (depth <= 1 ? 0.7 * Math.sin(4.5 * t + s * 2.1) : 0);
+        const pt = c.clone().add(f.N.clone().multiplyScalar(Math.cos(a) * R)).add(f.B.clone().multiplyScalar(Math.sin(a) * R));
+        const r = rad * 0.4 * taper * (depth === 0 ? 1 + 1.1 * foot : 1) * (1 + 0.5 * knot(t)) * (0.7 + 0.45 * Math.sin(5 * t + s * 1.3) ** 2);
+        // Pied : les brins reposent sur le sol, arrondis (écrasés à plat, ils faisaient des pétales pointus).
+        if (depth === 0) pt.y = Math.max(pt.y, r * 0.8);
+        pts.push(pt);
+        rads.push(r);
       });
-      tubes.add(pts, rads, depth <= 1 ? 7 : 5);
+      tubes.add(pts, depth === 0 ? capped(rads, 4) : rads, depth <= 1 ? 7 : 5);
     }
     if (depth >= 2) twigs.push({ curve, len });
     onEnd?.(curve.getPointAt(1));
@@ -209,26 +228,50 @@ export function growTree(seed: number, reach = 0): Tree {
     fork = p;
   };
   grow(new THREE.Vector3(0, 0, 0), UP, TRUNK.height, TRUNK.radius, TRUNK.strands, 0, 0, trunkEnd);
-  // Racines : quelques brins qui partent du pied et s'étalent sur le sol.
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * Math.PI * 2 + rnd() * 0.4;
-    const L = 1 + rnd() * 0.7;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
+  // Racines d'un vieil arbre (Rudy, 4 décembre : les fines racines en étoile faisaient « tentacules ») : quelques
+  // contreforts courts et épais, d'écarts et de longueurs inégaux, en brins torsadés comme le tronc, qui plongent vite
+  // vers le sol et s'y terminent émoussés.
+  const nRoots = 5 + Math.floor(rnd() * 3);
+  const turn = rnd() * 6.3;
+  for (let k = 0; k < nRoots; k++) {
+    const a = turn + (2 * Math.PI * (k + (rnd() - 0.5) * 0.5)) / nRoots;
+    const L = 0.85 + rnd() * 0.55;
+    const rad = 0.1 + rnd() * 0.06;
+    const u = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const v = new THREE.Vector3(-u.z, 0, u.x);
+    const bend = (rnd() - 0.5) * 0.35;
     const curve = new THREE.CatmullRomCurve3(
       [
-        [0.12, 0.75],
-        [0.42, 0.25],
-        [L * 0.6, 0.03],
-        [L, -0.03],
-      ].map(([r = 0, y = 0]) => new THREE.Vector3(c * r, y, s * r)),
+        [0.3, 0.6, 0],
+        [0.55, 0.34, bend * 0.3],
+        [L * 0.8, 0.14, bend * 0.8 + (rnd() - 0.5) * 0.1],
+        [L, 0.05, bend],
+      ].map(([r = 0, y = 0, w = 0]) => u.clone().multiplyScalar(r).add(v.clone().multiplyScalar(w)).setY(y)),
     );
-    const pts = curve.getSpacedPoints(28);
-    tubes.add(
-      pts,
-      pts.map((_, i) => 0.1 * (1 - (i / 28) * 0.85)),
-      7,
-    );
+    const segs = 24;
+    const sp = curve.getSpacedPoints(segs);
+    const fr = frames(sp);
+    const nStr = 3;
+    const phase = rnd() * 6.3;
+    const lump = 0.3 + rnd() * 0.4;
+    for (let s = 0; s < nStr; s++) {
+      const pts: THREE.Vector3[] = [];
+      const rads: number[] = [];
+      sp.forEach((c, i) => {
+        const f = fr[i];
+        if (!f) return;
+        const t = i / segs;
+        const knot = 0.35 * Math.exp(-(((t - lump) / 0.1) ** 2));
+        const R = rad * (1 - 0.45 * t) * (0.55 + 0.25 * Math.sin(6 * t + s * 2.1)) * (1 + knot);
+        const ang = (2 * Math.PI * s) / nStr + phase + Math.PI * 1.2 * t;
+        const r = rad * 0.55 * (1 - 0.5 * t) * (1 + knot) * (0.8 + 0.3 * Math.sin(5 * t + s * 1.7) ** 2);
+        const pt = c.clone().add(f.N.clone().multiplyScalar(Math.cos(ang) * R)).add(f.B.clone().multiplyScalar(Math.sin(ang) * R));
+        pt.y = Math.max(pt.y, r * 0.8);
+        pts.push(pt);
+        rads.push(r);
+      });
+      tubes.add(pts, capped(rads, 3, true), 7);
+    }
   }
   // Branche maîtresse, tirée à part : l'arbre lui-même reste celui du numéro `seed`.
   const target = reach + 0.3;

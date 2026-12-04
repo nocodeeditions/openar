@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.7 — 2026-12-04
+
+- **Arbre, racines qui faisaient « tentacules »** (vidéo de Rudy sur iPhone) : les 9 racines fines, en étoile régulière et effilées en pointe, sont remplacées par 5 à 7 contreforts de vieil arbre : courts, épais, d'écarts et de longueurs inégaux, en brins torsadés comme le tronc, avec un nœud, qui plongent vite vers le sol et s'y terminent arrondis. Au pied du tronc, les brins descendent presque droit (la torsade démarre doucement) et reposent sur le sol au lieu d'y être écrasés ; leurs bouts sont arrondis : tubes épais laissés ouverts, ils se voyaient en voiles pointus à travers la matière translucide. Hauteur du tronc, branches et accroche des phrases inchangées. Essai validé par Rudy sur la page d'essai de l'Arbre.
+- **Vérifié** : eslint, tsc, 112 tests, rendu de trois arbres hors appli. **Non vérifié** : un vrai téléphone.
+
 ## 0.50.6 — 2026-12-04
 
 - **Vue 3D sur ordinateur, bouton « Scènes » en trop** (capture de Rudy) : le bouton qui replie le menu des scènes, prévu pour le téléphone seulement, apparaissait aussi en bas à droite sur ordinateur, par-dessus le bouton plein écran, et la rangée des scènes n'était pas affichée. Le menu était réglé avant que la page passe en vue 3D ; il est maintenant réglé de nouveau à ce moment-là : sur ordinateur, la rangée des scènes en bas, sans bouton « Scènes ».
