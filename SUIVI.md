@@ -26,8 +26,9 @@ Dernière mise à jour : 3 décembre 2026, version 0.50.0.
 
 - **Mise en ligne bloquée le 3 décembre au soir** : sur okto, les constructions de la 0.49.7 et des quatre envois
   suivants (tapis à 8 m, deux mises à jour du suivi, 0.50.0) ont échoué sans journal d'erreur, alors que le build
-  passe sur un clone propre (eslint, tsc, 112 tests). Le site est resté en 0.49.6. Relancé avec le commit de
-  correction de version (0.50.0 dans `package.json`, CHANGELOG remis dans l'ordre).
+  passe sur un clone propre (eslint, tsc, 112 tests). Le site est resté en 0.49.6. Panne d'okto (l'appli
+  punchlines échouait en même temps) : un commit vide envoyé le 4 décembre à 7 h a été construit, **0.50.0 en
+  ligne** (check.txt : eslint, tsc, tests à 0).
 - 0.50.0 : arbre, réglage **« Phrases trop longues »** (Branche maîtresse par défaut, ou Boucle au sol), au choix
   dans l'éditeur. Vue 3D : tapis ouvert à 8 m (au lieu de 7 m).
 - 0.49.6 et 0.49.3 (cartel) : **cartel du lecteur** à la largeur de sa miniature, mêmes marges tout autour, longue
