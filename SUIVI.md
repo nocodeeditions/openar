@@ -25,7 +25,7 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.3 (suivi resserré : l'h
 ## Où on en est (4 décembre 2026)
 
 - **En ligne : 0.50.3** (photo qui plantait après plusieurs changements de scène : mémoire rendue, voir CHANGELOG),
-  à essayer sur téléphone par Rudy ; 0.50.2 validée.
+  validée sur téléphone par Rudy. Dépôts propres, rien en attente d'envoi.
 - **Les six sculptures Punchlines sont faites et validées** : Cube, Tours, Tapis, Tropiques, Orbe, Arbre (détail
   plus bas). Lecteur : un seul bouton « Scènes » en bas à droite pendant l'expérience (0.50.2), rangée de scènes en
   bas dans la vue 3D sur ordinateur, liste « World » comme la page /ar de Punchlines (0.49.7).
