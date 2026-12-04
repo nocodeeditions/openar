@@ -3,7 +3,7 @@
 État du projet, décisions prises avec Rudy et Oktopod, et ce qui reste à faire. À lire avant de reprendre le travail,
 à tenir à jour à chaque étape importante. Le détail de chaque version est dans `CHANGELOG.md`.
 
-Dernière mise à jour : 3 décembre 2026, version 0.50.0.
+Dernière mise à jour : 4 décembre 2026, version 0.50.2.
 
 ## Ce qu'est l'appli
 
@@ -24,6 +24,16 @@ Dernière mise à jour : 3 décembre 2026, version 0.50.0.
 
 ## Fait récemment
 
+- 0.50.2 (4 décembre) : **bouton « Scènes »** dans le lecteur (demande de Rudy) : pendant l'expérience, un seul bouton
+  en bas à droite, à hauteur du déclencheur ; un appui déplie la colonne des scènes, qui se replie dès qu'une scène est
+  choisie (ou au second appui). La vue 3D sur ordinateur garde sa rangée en bas. **En ligne et validé sur téléphone par
+  Rudy le 4 décembre.**
+- **Miniature de l'Arbre refaite** à la version 0.50 (arbre n° 20, cadrage d'ouverture, Punchlines 3f350ae), en ligne
+  le 4 décembre. Les miniatures de /ar sont servies « immutable » (un an de cache) : les téléphones gardaient les
+  anciennes. Elles portent maintenant `?v=20261204` (ar-choix.html et `MINIATURES` d'arChoixMain.js) : **changer ce
+  numéro à chaque miniature refaite.**
+- 0.50.1 : arbre, phrases couchées au sol (Boucle au sol) en formes au hasard : droite, ondulée, arc, S, boucle.
+- La liste « World » de la 0.49.7 (Retour à gauche, titre centré) est en ligne depuis le 4 décembre à 7 h.
 - **Mise en ligne bloquée le 3 décembre au soir** : sur okto, les constructions de la 0.49.7 et des quatre envois
   suivants (tapis à 8 m, deux mises à jour du suivi, 0.50.0) ont échoué sans journal d'erreur, alors que le build
   passe sur un clone propre (eslint, tsc, 112 tests). Le site est resté en 0.49.6. Panne d'okto (l'appli
