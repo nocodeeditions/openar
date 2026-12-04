@@ -70,8 +70,8 @@ Dernière mise à jour : 4 décembre 2026, version 0.50.2 (suivi resserré : l'h
    partagé. (Mode Image, World, photo et vidéo essayés par Rudy le 30 novembre : tout marche.)
 3. **Nombre d'images repères** : mesurer au-delà de combien d'images du catalogue la reconnaissance ralentit sur
    téléphone (avant une exposition).
-4. Projets « Test » et « test image » encore au catalogue Sonar : à masquer par Rudy (bouton Catalogue, compte
-   administrateur WordPress), s'il ne l'a pas déjà fait.
+
+(Projets « Test » et « test image » masqués du catalogue Sonar par Rudy, 4 décembre.)
 
 ## Sculptures Punchlines
 
