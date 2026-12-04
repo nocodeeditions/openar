@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.5 — 2026-12-04
+
+- **Arbre, sol qui clignotait** (vidéo de Rudy sur iPhone) : les racines posées à plat sur le sol disparaissaient par carrés d'une image à l'autre. Le sol d'ombre, invisible, était à la même hauteur et inscrivait sa profondeur : les deux se battaient. Il ne l'inscrit plus (lecteur et éditeur) ; les ombres portées restent affichées.
+- **Vérifié** : eslint, tsc, 112 tests. **Non vérifié** : un vrai téléphone.
+
 ## 0.50.4 — 2026-12-04
 
 - **Éditeur, menus déroulants qui s'ouvraient trop haut** (signalé par Rudy sur « Lissage ») : quand la place manquait sous le champ, la liste s'ouvrait au-dessus mais était placée comme si elle mesurait toujours 320 px, d'où un grand vide entre le champ et une liste courte. Elle est maintenant collée au champ, s'ouvre du côté où il y a le plus de place (en dessous s'il y a au moins 240 px) et sa hauteur s'ajuste à la place disponible. Vaut pour tous les déroulants de l'éditeur (listes de choix, ajout de déclencheur ou d'action) et tous les templates.

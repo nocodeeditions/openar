@@ -459,8 +459,12 @@ export function addLights(world: THREE.Scene): THREE.DirectionalLight {
   return sun;
 }
 
+/**
+ * Sol d'ombre : il n'écrit pas dans le tampon de profondeur. Sinon ce qui est posé à plat sur le sol (racines de l'Arbre,
+ * ombres) se bat avec lui à la même hauteur et clignote par carrés sur iPhone (vidéo de Rudy du 4 décembre).
+ */
 export function shadowFloor(): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.3 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.3, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.receiveShadow = true;
   return m;
