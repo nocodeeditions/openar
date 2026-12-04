@@ -790,7 +790,8 @@ function start3d(): void {
   // Ordinateur : l'aide reste en bandeau en haut jusqu'à ce qu'on la ferme ; plein écran en bas à droite ; menu des
   // scènes en bas.
   document.documentElement.classList.add("view3d");
-  fitSceneMenu();
+  // Le menu a pu être réglé avant (barre montée avant la vue 3D) : sans ça, le bouton « Scènes » du téléphone restait.
+  showSceneMenu(sceneMenuOn);
   document.documentElement.classList.toggle("view-light", tu);
   ui.help3dText.textContent = say("Faites glisser pour tourner, molette pour approcher, cliquez sur les objets", "Cliquer-glisser : orbiter — Molette : zoom");
   ui.help3d.hidden = false;

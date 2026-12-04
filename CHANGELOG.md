@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.6 — 2026-12-04
+
+- **Vue 3D sur ordinateur, bouton « Scènes » en trop** (capture de Rudy) : le bouton qui replie le menu des scènes, prévu pour le téléphone seulement, apparaissait aussi en bas à droite sur ordinateur, par-dessus le bouton plein écran, et la rangée des scènes n'était pas affichée. Le menu était réglé avant que la page passe en vue 3D ; il est maintenant réglé de nouveau à ce moment-là : sur ordinateur, la rangée des scènes en bas, sans bouton « Scènes ».
+- **Vérifié** : eslint, tsc, tests. **Non vérifié** : dans un navigateur.
+
 ## 0.50.5 — 2026-12-04
 
 - **Arbre, sol qui clignotait** (vidéo de Rudy sur iPhone) : les racines posées à plat sur le sol disparaissaient par carrés d'une image à l'autre. Le sol d'ombre, invisible, était à la même hauteur et inscrivait sa profondeur : les deux se battaient. Il ne l'inscrit plus (lecteur et éditeur) ; les ombres portées restent affichées.
