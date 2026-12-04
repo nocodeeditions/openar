@@ -190,8 +190,12 @@
   html.is-full #bar,html.is-full #scene-menu,html.is-full #help3d,html.is-full #fullscreen,html.is-full #hint{opacity:0;pointer-events:none;transition:opacity .35s}
   html.is-full.ui-shown #bar,html.is-full.ui-shown #scene-menu,html.is-full.ui-shown #fullscreen{opacity:1;pointer-events:auto}
   html.is-full.ui-shown #fullscreen{opacity:.45}
-  #scene-menu button{pointer-events:auto;flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;font-size:14px;cursor:pointer}
-  #scene-menu button[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff;font-weight:600}
+  #scene-menu button,#scene-toggle{pointer-events:auto;flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;font-size:14px;cursor:pointer}
+  #scene-menu button[aria-pressed="true"],#scene-toggle[aria-expanded="true"]{background:#fff;color:#111;border-color:#fff;font-weight:600}
+  /* Pendant l'expérience : un seul bouton « Scènes » en bas à droite, à hauteur du déclencheur, qui déplie la colonne
+     des scènes au-dessus et la replie au second appui, pour laisser la vue libre (demande de Rudy, 4 décembre). */
+  #scene-toggle{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));z-index:6;min-height:44px}
+  #scene-toggle[hidden]{display:none}
   /* Téléphone : « Recommencer » réduit à sa flèche, pour que la barre tienne sur une ligne. */
   #restart{display:inline-flex;align-items:center;justify-content:center;gap:8px}
   .bar__icon{width:18px;height:18px;flex:none}
@@ -388,6 +392,7 @@ si on vous le demande.</p>
   <button id="info" type="button" hidden aria-label="Infos du projet" title="Infos du projet">i</button>
 </div>
 <div id="scene-menu" hidden role="group" aria-label="Scènes"></div>
+<button id="scene-toggle" type="button" hidden aria-expanded="false" aria-controls="scene-menu">Scènes</button>
 <div id="help3d" hidden><p id="help3d-text"></p><button id="help3d-close" type="button" aria-label="Fermer l'aide">✕</button></div>
 <button id="fullscreen" type="button" hidden aria-label="Plein écran" title="Plein écran"><svg class="fs__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="fs__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
 <div id="info-card" hidden role="dialog" aria-modal="true" aria-labelledby="info-title">

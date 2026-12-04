@@ -100,6 +100,7 @@ const ui = {
   backLink: el("back-link", HTMLAnchorElement),
   overlayBack: el("overlay-back", HTMLAnchorElement),
   sceneMenu: el("scene-menu", HTMLDivElement),
+  sceneToggle: el("scene-toggle", HTMLButtonElement),
   madeWith: el("made-with", HTMLParagraphElement),
   help3d: el("help3d", HTMLDivElement),
   help3dText: el("help3d-text", HTMLParagraphElement),
@@ -512,6 +513,11 @@ function buildSceneMenu(p: Project): void {
     b.addEventListener("pointerup", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => {
       e.stopPropagation();
+      // Le choix fait, la colonne se replie : il ne reste que le bouton « Scènes » (demande de Rudy, 4 décembre).
+      if (sceneMenuOpen) {
+        sceneMenuOpen = false;
+        showSceneMenu(sceneMenuOn);
+      }
       if (i === sceneIndex) return;
       void loadScene(i).then(() => {
         if (sceneIndex === i) entryIndex = i;
@@ -529,12 +535,26 @@ function markSceneMenu(): void {
   });
   fitSceneMenu();
 }
+/** Menu des scènes proposé (projet à plusieurs scènes, scène posée) ; déplié ou non par le bouton « Scènes ». */
+let sceneMenuOn = false;
+let sceneMenuOpen = false;
 function showSceneMenu(on: boolean): void {
-  ui.sceneMenu.hidden = !on;
+  sceneMenuOn = on;
+  // Vue 3D : la rangée des scènes reste en bas. Pendant l'expérience : un bouton « Scènes » déplie la colonne.
+  const folding = !document.documentElement.classList.contains("view3d");
+  ui.sceneToggle.hidden = !(on && folding);
+  ui.sceneToggle.setAttribute("aria-expanded", String(sceneMenuOpen));
+  ui.sceneMenu.hidden = !(on && (!folding || sceneMenuOpen));
   // Colonne des scènes à droite (pendant l'expérience) : le curseur d'exposition passe à gauche.
   document.documentElement.classList.toggle("has-scene-menu", on);
-  if (on) markSceneMenu();
+  if (!ui.sceneMenu.hidden) markSceneMenu();
 }
+ui.sceneToggle.addEventListener("pointerup", (e) => e.stopPropagation());
+ui.sceneToggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  sceneMenuOpen = !sceneMenuOpen;
+  showSceneMenu(sceneMenuOn);
+});
 /**
  * Le menu ne prend les gestes que s'il a de quoi défiler (sinon l'espace autour des boutons reste à la scène) ; fondu
  * en haut ou en bas s'il reste des scènes cachées de ce côté.

@@ -2,6 +2,11 @@
 
 Versions 0.1 à 0.19 : `CHANGELOG-0.1-0.19.md` (la fenêtre Nouveautés affiche les deux fichiers).
 
+## 0.50.2 — 2026-12-04
+
+- **Lecteur, bouton « Scènes »** (demande de Rudy) : pendant l'expérience, les scènes ne sont plus affichées en permanence. Un seul bouton « Scènes », en bas à droite à hauteur du déclencheur, déplie la colonne des scènes (même place qu'avant, défilement et fondu s'il y en a beaucoup) ; elle se replie dès qu'une scène est choisie (ou au second appui), pour libérer la vue. La vue 3D sur ordinateur garde sa rangée de scènes en bas.
+- **Vérifié** : eslint, tsc, 112 tests. **Non vérifié** : un vrai téléphone.
+
 ## 0.50.1 — 2026-12-04
 
 - **Arbre, Boucle au sol : formes au hasard** (demande de Rudy, validée sur l'essai https://claude.ai/artifact/QSyVgtZNWLXUoDrvwMfCHm) : une phrase couchée au sol ne fait plus toujours une boucle. Chacune tire sa forme : droite, ondulée (quelques vagues plus ou moins larges), arc doux à gauche ou à droite, en S, ou boucle (plus rare). Les bandes couchées sont à des hauteurs très légèrement différentes : celles qui se croisent ne clignotent pas.
